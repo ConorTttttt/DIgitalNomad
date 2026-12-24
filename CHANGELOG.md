@@ -2,6 +2,13 @@
 
 All notable changes to NomadHQ are documented in this file.
 
+## Unreleased — Live Weather & Air Quality
+
+### Added
+- **Compare Weather (`WeatherComparePanel.tsx`)**: opens from Explore and Saved. Compares up to 6 cities side by side with current conditions, European AQI and a 7-day forecast, sortable by warmest, lowest rain or cleanest air, in °C or °F.
+- **Weather on destination cards and profiles (`WeatherDisplay.tsx`)**: a temperature pill in Explore → Discover and Saved, and a live forecast card in the destination profile, separate from the historical climate notes.
+- **Open-Meteo service (`weatherService.ts`, `useWeather.ts`)**: no API key. Many cities share one request per endpoint. Results are cached for 30 minutes in `localStorage` only, outside backups and Cloud Sync, and cleared by **Delete All Local Data**. Offline, saved readings show their age for up to 24 hours.
+
 ## Unreleased — Google Calendar, Live Exchange Rates & Redesign
 
 ### Added

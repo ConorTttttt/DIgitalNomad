@@ -31,6 +31,10 @@ This document tracks verified limitations, compliance boundaries, and remaining 
 - **Details**: NomadHQ is architected as a local-first single-user/personal application. Server proxy routes (`/api/places/*`, `/api/assistant`) enforce `X-NomadHQ-Client: web`, same-origin `Origin` verification, per-IP sliding-window rate limits, a server-wide UTC daily request cap (`GOOGLE_PLACES_DAILY_LIMIT`, default `250`), `Cache-Control: no-store`, and an optional `API_PROXY_TOKEN` bearer token.
 - **Deployment guidance**: Because the browser SPA does not hold user accounts, if you deploy NomadHQ publicly for multiple untrusted users, place `/api/*` behind an authenticating reverse proxy (or enable user authentication) and configure strict Google Cloud API key restrictions and billing alerts.
 
+### 1.6 Weather Icons at Night
+- **Status**: Known limitation.
+- **Details**: Clear skies use the sun icon at any hour, because day/night is not requested from Open-Meteo.
+
 ---
 
 ## 2. Build Tooling & Dependency Advisories

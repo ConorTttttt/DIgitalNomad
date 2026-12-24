@@ -14,6 +14,7 @@ import type { Destination } from '../../types/nomad';
 import { convertWorkingHours } from '../../utils/timezoneEngine';
 import { convertCurrency, formatMoney } from '../../utils/budgetEngine';
 import { evaluateDestinationMatch } from '../../utils/destinationScoring';
+import { DestinationWeatherCard } from '../shared/WeatherDisplay';
 import { ACCOMMODATION_PROVIDERS } from '../../services/accommodationProviders';
 import {
   climateTone,
@@ -194,7 +195,7 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-[#E2DDD5] px-4 py-2.5 dark:border-[#332F2A]">
+        <div className="flex shrink-0 gap-1.5 overflow-x-auto border-b border-[#E2DDD5] px-4 py-2.5 dark:border-[#332F2A]">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -223,6 +224,10 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
                 ))}
               </ul>
             </div>
+          )}
+
+          {(tab === 'overview' || tab === 'weather') && (
+            <DestinationWeatherCard key={destination.id} destination={destination} />
           )}
 
           {tab === 'overview' && (

@@ -108,6 +108,11 @@ Because Google does not offer a real-time two-way personal Saved Lists API for G
 
 ## 3. Other Existing & Planned Integrations
 
+- **Open-Meteo weather and air quality (`src/services/weatherService.ts`)**: called directly from the browser with no key.
+  - Sends only destination coordinates, rounded to two decimal places. No notes, saved places or account details. As with any web request, Open-Meteo sees the device's IP address.
+  - `https://api.open-meteo.com/v1/forecast` and `https://air-quality-api.open-meteo.com/v1/air-quality`, one batched request each with a 6-second timeout. Requests run only while a view showing weather is open.
+  - Cached for 30 minutes in `localStorage` (`nomadhq_weather_cache_v1`); never written to backups or Cloud Firestore.
+  - Attribution is required (CC BY 4.0) and shown in the comparison panel and destination profile. The free API is for non-commercial use; a commercial NomadHQ would need a paid Open-Meteo plan.
 - **OpenStreetMap + Leaflet**: Default zero-key interactive map and click-to-pin coordinate picker (`InteractiveMap`, `PinPickerMap`).
 - **Optional Gemini Planning Assistant (`/api/assistant`)**: Enabled only when `GEMINI_API_KEY` is configured on the server; never writes saved places without explicit user preview and confirmation.
 - **Accommodation Providers (`src/services/accommodationProviders.ts`)**: Honest external redirect links + user-entered manual quotes for Booking.com, Hostelworld, Airbnb, and Agoda (no fabricated live availability).

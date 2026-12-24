@@ -30,6 +30,7 @@ import {
 } from '../services/exchangeRatesService';
 import { clearCachedGoogleCalendarEvents } from '../services/googleCalendarService';
 import { localStorageAdapter } from '../services/storageAdapter';
+import { clearWeatherCache } from '../services/weatherService';
 import { resolveDestinations } from '../utils/resolveDestinations';
 import {
   formatFirestoreErrorMessage,
@@ -1481,6 +1482,7 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (syncEnabled) pauseCloudSync();
         const cleared = localStorageAdapter.clear();
         clearCachedGoogleCalendarEvents();
+        clearWeatherCache();
         setState(cleared);
         setExchangeRatesError(null);
       },

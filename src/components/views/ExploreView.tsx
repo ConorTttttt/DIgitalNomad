@@ -11,6 +11,7 @@ import {
   Globe2,
   Inbox,
   AlertTriangle,
+  CloudSun,
 } from 'lucide-react';
 import { useNomad } from '../../context/NomadContext';
 import type { Continent, Destination, SavedPlace } from '../../types/nomad';
@@ -20,6 +21,9 @@ import { parseDestinationResearchImport } from '../../services/storageAdapter';
 import { CountriesPanel } from './CountriesPanel';
 import { ResearchInbox } from './ResearchPanel';
 import { InteractiveMap } from '../shared/InteractiveMap';
+import { WeatherComparePanel } from '../shared/WeatherComparePanel';
+import { weatherAriaSuffix, WeatherPill } from '../shared/WeatherDisplay';
+import { useTemperatureUnit, useWeather } from '../../hooks/useWeather';
 import {
   climateTone,
   DestinationVisual,
@@ -47,6 +51,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   const { state, allDestinations, toggleSaveDestination, importCustomDestinations } = useNomad();
   const [subTab, setSubTab] = useState<'countries' | 'inbox' | 'discover' | 'calendar' | 'compare' | 'import'>('countries');
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+
+  const [weatherOpen, setWeatherOpen] = useState(false);
+  const temperatureUnit = useTemperatureUnit();
+  // One batch for every city, so changing filters never sends another request
+  const liveWeather = useWeather(allDestinations, subTab === 'discover' && viewMode === 'list');
 
   // Filter controls
   const [search, setSearch] = useState('');
@@ -217,6 +226,15 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             Open a country to see its cities, or research somewhere new ({allDestinations.length} cities so far; unknowns clearly marked).
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setWeatherOpen(true)}
+          className="we-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold"
+        >
+          <CloudSun className="h-3.5 w-3.5" strokeWidth={1.5} />
+          Compare Weather
+        </button>
 
         <div className="flex flex-wrap items-center gap-1 rounded-[12px] bg-[#EFECE6] p-1 dark:bg-[#2A2723]">
           {[
@@ -441,7 +459,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                       type="button"
                       onClick={() => onOpenDestination(dest.id)}
                       className="block text-left"
-                      aria-label={`Open ${dest.city}, ${dest.country} profile`}
+                      aria-label={`Open ${dest.city}, ${dest.country} profile${weatherAriaSuffix(liveWeather.data[dest.id], temperatureUnit, liveWeather.now)}`}
                     >
                       <DestinationVisual
                         destination={dest}
@@ -450,12 +468,20 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                         cappedByRisk={match.cappedByRisk}
                         tags={cardTags}
                         topLeftBadge={
-                          isSaved ? (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-[#52947E]/50 bg-[#2F5D50]/85 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
-                              <Bookmark className="h-3 w-3" strokeWidth={1.5} />
-                              Saved
-                            </span>
-                          ) : undefined
+                          <>
+                            {isSaved && (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-[#52947E]/50 bg-[#2F5D50]/85 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+                                <Bookmark className="h-3 w-3" strokeWidth={1.5} />
+                                Saved
+                              </span>
+                            )}
+                            <WeatherPill
+                              entry={liveWeather.data[dest.id]}
+                              unit={temperatureUnit}
+                              now={liveWeather.now}
+                              failed={liveWeather.failed}
+                            />
+                          </>
                         }
                       />
                     </button>
@@ -809,6 +835,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           </button>
         </form>
       )}
+
+      {weatherOpen && <WeatherComparePanel onClose={() => setWeatherOpen(false)} />}
     </div>
   );
 };

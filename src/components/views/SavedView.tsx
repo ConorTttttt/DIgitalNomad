@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Bookmark,
+  CloudSun,
   Columns,
   Edit3,
   ExternalLink,
@@ -22,6 +23,9 @@ import {
   SemanticLabel,
 } from '../shared/StatusText';
 import { InteractiveMap } from '../shared/InteractiveMap';
+import { WeatherComparePanel } from '../shared/WeatherComparePanel';
+import { weatherAriaSuffix, WeatherPill } from '../shared/WeatherDisplay';
+import { useTemperatureUnit, useWeather } from '../../hooks/useWeather';
 import { PlaceEditorModal } from '../modals/PlaceEditorModal';
 import { GoogleMapsHubPanel } from './GoogleMapsHubPanel';
 import {
@@ -82,6 +86,13 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
         match: evaluateDestinationMatch(dest, state.preferences, state.exchangeRates, currentMonth),
       }));
   }, [allDestinations, state.savedDestinationIds, state.preferences, state.exchangeRates]);
+
+  const [weatherOpen, setWeatherOpen] = useState(false);
+  const temperatureUnit = useTemperatureUnit();
+  const liveWeather = useWeather(
+    savedDestinationCards.map(({ dest }) => dest),
+    tab === 'places'
+  );
 
   const cities = useMemo(
     () => Array.from(new Set(state.savedPlaces.map((p) => p.city))).sort(),
@@ -222,6 +233,14 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
             <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
             Add Place Manually
           </button>
+          <button
+            type="button"
+            onClick={() => setWeatherOpen(true)}
+            className="we-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold"
+          >
+            <CloudSun className="h-3.5 w-3.5" strokeWidth={1.5} />
+            Compare Weather
+          </button>
         </div>
       </div>
 
@@ -304,7 +323,7 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
                         type="button"
                         onClick={() => setCityFilter(isFilteredCity ? 'all' : dest.city)}
                         className="block w-full text-left"
-                        aria-label={`Filter saved places by ${dest.city}`}
+                        aria-label={`Filter saved places by ${dest.city}${weatherAriaSuffix(liveWeather.data[dest.id], temperatureUnit, liveWeather.now)}`}
                       >
                         <DestinationVisual
                           destination={dest}
@@ -318,25 +337,33 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
                               : 'Budget unknown',
                           ]}
                           topLeftBadge={
-                            <span
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleSaveDestination(dest.id);
-                              }}
-                              role="button"
-                              tabIndex={0}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
+                            <>
+                              <span
+                                onClick={(e) => {
                                   e.stopPropagation();
                                   toggleSaveDestination(dest.id);
-                                }
-                              }}
-                              className="inline-flex items-center gap-1 rounded-full border border-[#52947E]/50 bg-[#2F5D50]/85 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md hover:bg-[#2F5D50]"
-                            >
-                              <Bookmark className="h-3 w-3" strokeWidth={1.5} />
-                              Saved
-                            </span>
+                                }}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    toggleSaveDestination(dest.id);
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1 rounded-full border border-[#52947E]/50 bg-[#2F5D50]/85 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md hover:bg-[#2F5D50]"
+                              >
+                                <Bookmark className="h-3 w-3" strokeWidth={1.5} />
+                                Saved
+                              </span>
+                              <WeatherPill
+                                entry={liveWeather.data[dest.id]}
+                                unit={temperatureUnit}
+                                now={liveWeather.now}
+                                failed={liveWeather.failed}
+                              />
+                            </>
                           }
                         />
                       </button>
@@ -900,6 +927,8 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
         initialPlace={editingPlace}
         onClose={() => setEditorOpen(false)}
       />
+
+      {weatherOpen && <WeatherComparePanel onClose={() => setWeatherOpen(false)} />}
     </div>
   );
 };
