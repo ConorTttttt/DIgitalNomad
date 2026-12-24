@@ -11,6 +11,7 @@ import {
   placeIsInCity,
   type CountryRecord,
 } from '../../utils/countries';
+import { CountryPlanning } from './CountryPlanning';
 import { AddResearch, ResearchList } from './ResearchPanel';
 import { PLACE_CATEGORY_META, remoteWorkPermissionMeta, SemanticLabel } from '../shared/StatusText';
 
@@ -179,6 +180,8 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, onBack, onOpenDestin
           {country.saved ? 'Saved country' : 'Save country'}
         </button>
       </div>
+
+      <CountryPlanning country={country} onOpenDestination={onOpenDestination} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className={`${CARD} p-4`}>

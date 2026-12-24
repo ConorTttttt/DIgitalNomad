@@ -83,6 +83,25 @@ export function countryImmigration(cities: Destination[]) {
   return { city: best.city, immigration: best.immigration, conflicting: visaFreeDays.size > 1 || remoteWork.size > 1 };
 }
 
+/** Real currencies the planner cannot convert; cities there are recorded in US or Singapore dollars. */
+const UNSUPPORTED_CURRENCIES: Record<string, string> = {
+  'country-bolivia': 'boliviano (BOB)',
+  'country-brunei': 'Brunei dollar (BND)',
+  'country-guyana': 'Guyanese dollar (GYD)',
+  'country-paraguay': 'guaraní (PYG)',
+  'country-suriname': 'Surinamese dollar (SRD)',
+};
+
+/** Currencies recorded for a country's cities, plus the riel, used alongside US dollars in Cambodia. */
+export function countryCurrencies({ id, cities }: Pick<CountryRecord, 'id' | 'cities'>): {
+  currencies: CurrencyCode[];
+  unsupported: string | null;
+} {
+  const currencies = new Set(cities.map((d) => d.localCurrency));
+  if (id === 'country-cambodia') currencies.add('KHR');
+  return { currencies: [...currencies], unsupported: UNSUPPORTED_CURRENCIES[id] ?? null };
+}
+
 const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 export const isBuiltInDestination = (id: string) => ALL_INITIAL_DESTINATIONS.some((d) => d.id === id);

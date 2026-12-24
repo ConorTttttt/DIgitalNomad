@@ -6,6 +6,7 @@ All notable changes to NomadHQ are documented in this file.
 
 ### Added
 - **Compare Weather (`WeatherComparePanel.tsx`)**: opens from Explore and Saved. Compares up to 6 cities side by side with current conditions, European AQI and a 7-day forecast, sortable by warmest, lowest rain or cleanest air, in °C or °F.
+- **Weather and exchange rate on country pages (`CountryPlanning.tsx`)**: current weather and AQI for each city, a 7-day comparison of that country's cities, and a two-way currency converter using the planner's rates. Demo and manual rates are labelled, and countries whose own currency is unsupported say so.
 - **Weather on destination cards and profiles (`WeatherDisplay.tsx`)**: a temperature pill in Explore → Discover and Saved, and a live forecast card in the destination profile, separate from the historical climate notes.
 - **Open-Meteo service (`weatherService.ts`, `useWeather.ts`)**: no API key. Many cities share one request per endpoint. Results are cached for 30 minutes in `localStorage` only, outside backups and Cloud Sync, and cleared by **Delete All Local Data**. Offline, saved readings show their age for up to 24 hours.
 

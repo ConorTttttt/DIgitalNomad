@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL_INITIAL_DESTINATIONS } from '../data/destinations';
 import { createInitialAppState } from '../data/seedData';
-import { buildCountries, countryId, countryImmigration, createDestination } from './countries';
+import { buildCountries, countryId, countryImmigration, createDestination, countryCurrencies } from './countries';
+import { formatExchangeAmount, getExchangeRate } from './budgetEngine';
 
 test('countries group cities, places and notes, including countries with nothing yet', () => {
   const state = createInitialAppState();
@@ -39,4 +40,22 @@ test('cities only conflict when recorded visa details differ', () => {
   const withDays = (visaFreeDays?: number) => ({ ...bangkok, immigration: { ...bangkok.immigration, visaFreeDays } });
   assert.equal(countryImmigration([withDays(60), withDays(undefined)])!.conflicting, false);
   assert.equal(countryImmigration([withDays(60), withDays(30)])!.conflicting, true);
+});
+
+test('country currencies cover dual use and flag unsupported ones', () => {
+  const at = (id: string, ...codes: string[]) =>
+    countryCurrencies({ id, cities: codes.map((localCurrency) => ({ localCurrency })) as never });
+  assert.deepEqual(at('country-thailand', 'THB', 'THB'), { currencies: ['THB'], unsupported: null });
+  assert.deepEqual(at('country-cambodia', 'USD').currencies, ['USD', 'KHR']);
+  assert.match(at(countryId('Bolivia'), 'USD').unsupported!, /BOB/);
+});
+
+test('exchange rates are never assumed, and small amounts stay readable', () => {
+  const rates = { ratesFromGBP: { GBP: 1, THB: 50, VND: 32000 } } as never;
+  assert.equal(getExchangeRate('GBP', 'THB', rates), 50);
+  assert.equal(getExchangeRate('THB', 'GBP', rates), 0.02);
+  assert.equal(getExchangeRate('GBP', 'USD', rates), null);
+  assert.equal(formatExchangeAmount(32000, 'VND'), '₫32,000');
+  assert.equal(formatExchangeAmount(1 / 32000, 'GBP'), '£0.000031');
+  assert.equal(formatExchangeAmount(0, 'GBP'), '£0');
 });

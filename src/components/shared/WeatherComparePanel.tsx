@@ -24,13 +24,18 @@ const SORTS: { id: WeatherSort; label: string }[] = [
 const MUTED = 'text-[#57534E] dark:text-[#A8A29E]';
 const PRIMARY = 'text-[#1C1917] dark:text-[#F5F2EB]';
 
-export const WeatherComparePanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const WeatherComparePanel: React.FC<{
+  /** Cities to start with, instead of the saved ones. */
+  initialIds?: string[];
+  onClose: () => void;
+}> = ({ initialIds, onClose }) => {
   const { state, allDestinations } = useNomad();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const unit = useTemperatureUnit();
 
   const available = useMemo(() => allDestinations.filter(hasWeatherCoordinates), [allDestinations]);
   const [selectedIds, setSelectedIds] = useState<string[]>(() => {
+    if (initialIds) return initialIds.slice(0, MAX_CITIES);
     const saved = available.filter((d) => state.savedDestinationIds.includes(d.id));
     return (saved.length > 0 ? saved.slice(0, MAX_CITIES) : available.slice(0, DEFAULT_CITIES)).map((d) => d.id);
   });

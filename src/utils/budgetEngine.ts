@@ -85,6 +85,24 @@ export function formatMoney(amount: number, currency: CurrencyCode, maximumFract
   return `${symbol}${formatted}`;
 }
 
+/** Units of `to` per one `from`, or null when either rate is missing, rather than assuming 1:1. */
+export function getExchangeRate(
+  from: CurrencyCode,
+  to: CurrencyCode,
+  rates: ExchangeRatesConfig
+): number | null {
+  if (from === to) return 1;
+  const fromRate = rates.ratesFromGBP[from];
+  const toRate = rates.ratesFromGBP[to];
+  return fromRate > 0 && toRate > 0 ? toRate / fromRate : null;
+}
+
+/** Keeps small amounts readable (0.022) and drops meaningless decimals from large ones. */
+export function formatExchangeAmount(amount: number, currency: CurrencyCode): string {
+  const digits = amount >= 1000 || amount === 0 ? 0 : amount >= 1 ? 2 : Math.min(8, 1 - Math.floor(Math.log10(amount)));
+  return formatMoney(amount, currency, digits);
+}
+
 export function normalizePriceToMonthly(
   amount: number | undefined,
   frequency: PricingFrequency,
