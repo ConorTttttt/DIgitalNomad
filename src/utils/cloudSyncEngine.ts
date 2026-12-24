@@ -509,12 +509,20 @@ export function sanitizeSettingsForCloudSync(
   state: NomadAppState,
   overrideUpdatedAt?: string
 ): CloudSettingsRecord {
+  const isManualFx =
+    state.exchangeRates.exchangeRateSource === 'manual' || state.exchangeRates.mode === 'manual';
+  const firestoreExchangeRates: ExchangeRatesConfig = {
+    mode: isManualFx ? 'manual' : 'demonstration',
+    lastUpdated: clampString(state.exchangeRates.lastUpdated || '2026-03-01', 40) || '2026-03-01',
+    ratesFromGBP: stripUndefinedDeep(state.exchangeRates.ratesFromGBP),
+  };
+
   return stripUndefinedDeep({
     id: 'preferences',
     theme: state.theme === 'dark' ? 'dark' : 'light',
     schemaVersion: CURRENT_SCHEMA_VERSION,
     preferences: stripUndefinedDeep(state.preferences),
-    exchangeRates: stripUndefinedDeep(state.exchangeRates),
+    exchangeRates: firestoreExchangeRates,
     clientUpdatedAt: normalizeIsoTimestamp(overrideUpdatedAt || state.preferences.updatedAt),
   });
 }
@@ -986,14 +994,34 @@ export function reconstructStateFromCloudSnapshot(
       ? { ...fallbackState.preferences, ...settings.preferences }
       : fallbackState.preferences,
     exchangeRates: settings?.exchangeRates
-      ? {
-          ...fallbackState.exchangeRates,
-          ...settings.exchangeRates,
-          ratesFromGBP: {
-            ...fallbackState.exchangeRates.ratesFromGBP,
-            ...(settings.exchangeRates.ratesFromGBP || {}),
-          },
-        }
+      ? settings.exchangeRates.mode === 'manual'
+        ? {
+            ...fallbackState.exchangeRates,
+            ...settings.exchangeRates,
+            mode: 'manual',
+            exchangeRateSource: 'manual',
+            exchangeRatesUpdatedAt:
+              fallbackState.exchangeRates.exchangeRateSource === 'manual'
+                ? (fallbackState.exchangeRates.exchangeRatesUpdatedAt ?? settings.clientUpdatedAt)
+                : settings.clientUpdatedAt,
+            ratesFromGBP: {
+              ...fallbackState.exchangeRates.ratesFromGBP,
+              ...(settings.exchangeRates.ratesFromGBP || {}),
+            },
+          }
+        : fallbackState.exchangeRates.exchangeRateSource === 'live'
+          ? fallbackState.exchangeRates
+          : {
+              ...fallbackState.exchangeRates,
+              ...settings.exchangeRates,
+              mode: 'demonstration',
+              exchangeRateSource: 'demo',
+              exchangeRatesUpdatedAt: null,
+              ratesFromGBP: {
+                ...fallbackState.exchangeRates.ratesFromGBP,
+                ...(settings.exchangeRates.ratesFromGBP || {}),
+              },
+            }
       : fallbackState.exchangeRates,
     savedDestinationIds,
     destinationNotes,

@@ -397,11 +397,14 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="place-editor-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161513]/65 p-4 backdrop-blur-xs overflow-y-auto"
     >
-      <div className="my-6 w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-[#0F172A]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-          <h2 id="place-editor-title" className="text-base font-bold text-slate-900 dark:text-white">
+      <div className="we-card my-6 w-full max-w-2xl p-6 shadow-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2DDD5] pb-3 dark:border-[#332F2A]">
+          <h2
+            id="place-editor-title"
+            className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB]"
+          >
             {initialPlace ? `Edit ${initialPlace.name}` : 'Add Saved Place'}
           </h2>
           <div className="flex items-center gap-2">
@@ -413,100 +416,104 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                   country: country.trim() || undefined,
                   lat: parsedLat !== undefined && !Number.isNaN(parsedLat) ? parsedLat : undefined,
                   lng: parsedLng !== undefined && !Number.isNaN(parsedLng) ? parsedLng : undefined,
-                  googlePlaceId: isValidGooglePlaceId(googlePlaceId) ? googlePlaceId.trim() : undefined,
+                  googlePlaceId: isValidGooglePlaceId(googlePlaceId)
+                    ? googlePlaceId.trim()
+                    : undefined,
                 })}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50 dark:border-slate-700 dark:bg-slate-800 dark:text-teal-400"
+                className="we-chip-sage inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold"
               >
                 Open in Google Maps
-                <ExternalLink className="h-3 w-3" />
+                <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
               </a>
             )}
             <button
               type="button"
               onClick={onClose}
               aria-label="Close place editor"
-              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+              className="rounded-[10px] p-2 text-[#57534E] hover:bg-[#EFECE6] transition-colors duration-150 dark:text-[#A8A29E] dark:hover:bg-[#2A2723]"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" strokeWidth={1.5} />
             </button>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4 max-h-[75vh] overflow-y-auto pr-1">
           {formError && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+            <div className="rounded-xl border border-[#B91C1C]/25 bg-[#B91C1C]/8 px-3 py-2 text-xs text-[#B91C1C] dark:border-[#EF4444]/30 dark:bg-[#EF4444]/12 dark:text-[#EF4444]">
               {formError}
             </div>
           )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Name *
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               />
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Category
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as PlaceCategory)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               >
                 {Object.entries(PLACE_CATEGORY_META).map(([key, meta]) => (
-                  <option key={key} value={key}>{meta.label}</option>
+                  <option key={key} value={key}>
+                    {meta.label}
+                  </option>
                 ))}
               </select>
             </label>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               City
               <input
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               />
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Country
               <input
                 type="text"
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               />
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Neighbourhood
               <input
                 type="text"
                 value={neighbourhood}
                 onChange={(e) => setNeighbourhood(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               />
             </label>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Address
               <input
                 type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               />
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Latitude (optional)
               <input
                 type="number"
@@ -517,10 +524,10 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                   setCoordsEditedOrigin('user_manual');
                 }}
                 placeholder="Leave blank if unpinned"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm font-mono tabular-nums"
               />
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Longitude (optional)
               <input
                 type="number"
@@ -531,24 +538,24 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                   setCoordsEditedOrigin('user_manual');
                 }}
                 placeholder="Leave blank if unpinned"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm font-mono tabular-nums"
               />
             </label>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2 dark:border-slate-800 dark:bg-slate-900/50">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+          <div className="rounded-xl border border-[#E2DDD5] bg-[#F7F5F0]/70 p-3.5 space-y-2 dark:border-[#332F2A] dark:bg-[#161513]/60">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Google Maps Reference — Place ID (separate from your OpenStreetMap pin &amp; personal notes)
               <input
                 type="text"
                 value={googlePlaceId}
                 onChange={(e) => setGooglePlaceId(e.target.value)}
                 placeholder="e.g. ChIJ..."
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-xs font-mono"
               />
             </label>
             {initialPlace?.coordinatesOrigin === 'google_places_api' && (
-              <p className="text-[11px] text-amber-800 dark:text-amber-300">
+              <p className="text-[11px] text-[#B45309] dark:text-[#F59E0B]">
                 Legacy Google Places coordinates are hidden from OpenStreetMap for Google Maps Platform compliance. Drop a manual OpenStreetMap pin below if you want this place plotted on the local map.
               </p>
             )}
@@ -576,7 +583,7 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
           />
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Price
               <input
                 type="number"
@@ -584,27 +591,47 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                 min={0}
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm font-mono tabular-nums"
               />
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Currency
               <select
                 value={priceCurrency}
                 onChange={(e) => setPriceCurrency(e.target.value as CurrencyCode)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm font-mono"
               >
-                {(['GBP', 'USD', 'EUR', 'THB', 'VND', 'MYR', 'IDR', 'JPY', 'KRW', 'TWD', 'LKR', 'NPR', 'COP', 'ARS', 'BRL'] as CurrencyCode[]).map((c) => (
-                  <option key={c} value={c}>{c}</option>
+                {(
+                  [
+                    'GBP',
+                    'USD',
+                    'EUR',
+                    'THB',
+                    'VND',
+                    'MYR',
+                    'IDR',
+                    'JPY',
+                    'KRW',
+                    'TWD',
+                    'LKR',
+                    'NPR',
+                    'COP',
+                    'ARS',
+                    'BRL',
+                  ] as CurrencyCode[]
+                ).map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
                 ))}
               </select>
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Frequency
               <select
                 value={pricingFrequency}
                 onChange={(e) => setPricingFrequency(e.target.value as PricingFrequency)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               >
                 <option value="month">Month</option>
                 <option value="week">Week</option>
@@ -614,44 +641,46 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                 <option value="unknown">Unknown</option>
               </select>
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Status
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as PlaceStatus)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               >
                 {Object.entries(PLACE_STATUS_LABELS).map(([k, v]) => (
-                  <option key={k} value={k}>{v.label}</option>
+                  <option key={k} value={k}>
+                    {v.label}
+                  </option>
                 ))}
               </select>
             </label>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Opening hours
               <input
                 type="text"
                 value={openingHours}
                 onChange={(e) => setOpeningHours(e.target.value)}
                 placeholder="e.g. 08:00–22:00 or 24/7"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm font-mono tabular-nums"
               />
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Priority
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as PlacePriority)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               >
                 <option value="high">High</option>
                 <option value="medium">Medium</option>
                 <option value="low">Low</option>
               </select>
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Personal rating (1–5)
               <input
                 type="number"
@@ -659,26 +688,28 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                 max={5}
                 value={rating}
                 onChange={(e) => setRating(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm font-mono tabular-nums"
               />
             </label>
           </div>
 
           {/* Category-specific fields */}
           {category === 'coworking' && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3 dark:border-slate-800 dark:bg-slate-900/60">
-              <p className="text-xs font-semibold text-slate-900 dark:text-white">Coworking details</p>
+            <div className="rounded-xl border border-[#E2DDD5] bg-[#F7F5F0]/70 p-4 space-y-3 dark:border-[#332F2A] dark:bg-[#161513]/60">
+              <p className="font-display text-xs font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
+                Coworking details
+              </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <label className="block text-xs text-slate-600 dark:text-slate-300">
+                <label className="block text-xs text-[#57534E] dark:text-[#A8A29E]">
                   Download speed (Mbps)
                   <input
                     type="number"
                     value={cwDownload}
                     onChange={(e) => setCwDownload(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    className="we-input mt-1 w-full px-2.5 py-1.5 text-sm font-mono tabular-nums"
                   />
                 </label>
-                <label className="block text-xs text-slate-600 dark:text-slate-300">
+                <label className="block text-xs text-[#57534E] dark:text-[#A8A29E]">
                   Opens (hour 0–23)
                   <input
                     type="number"
@@ -686,10 +717,10 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                     max={23}
                     value={cwOpenHour}
                     onChange={(e) => setCwOpenHour(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    className="we-input mt-1 w-full px-2.5 py-1.5 text-sm font-mono tabular-nums"
                   />
                 </label>
-                <label className="block text-xs text-slate-600 dark:text-slate-300">
+                <label className="block text-xs text-[#57534E] dark:text-[#A8A29E]">
                   Closes (hour 1–24)
                   <input
                     type="number"
@@ -697,41 +728,109 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                     max={24}
                     value={cwCloseHour}
                     onChange={(e) => setCwCloseHour(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    className="we-input mt-1 w-full px-2.5 py-1.5 text-sm font-mono tabular-nums"
                   />
                 </label>
               </div>
-              <div className="flex flex-wrap gap-4 text-xs text-slate-700 dark:text-slate-300">
-                <label className="flex items-center gap-1.5"><input type="checkbox" checked={cw24h} onChange={(e) => setCw24h(e.target.checked)} className="accent-teal-600" /> 24-hour access</label>
-                <label className="flex items-center gap-1.5"><input type="checkbox" checked={cwCallBooths} onChange={(e) => setCwCallBooths(e.target.checked)} className="accent-teal-600" /> Private call booths</label>
-                <label className="flex items-center gap-1.5"><input type="checkbox" checked={cwBackupPower} onChange={(e) => setCwBackupPower(e.target.checked)} className="accent-teal-600" /> Backup electricity</label>
+              <div className="flex flex-wrap gap-4 text-xs text-[#1C1917] dark:text-[#F5F2EB]">
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={cw24h}
+                    onChange={(e) => setCw24h(e.target.checked)}
+                    className="accent-[#2F5D50] dark:accent-[#52947E]"
+                  />{' '}
+                  24-hour access
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={cwCallBooths}
+                    onChange={(e) => setCwCallBooths(e.target.checked)}
+                    className="accent-[#2F5D50] dark:accent-[#52947E]"
+                  />{' '}
+                  Private call booths
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={cwBackupPower}
+                    onChange={(e) => setCwBackupPower(e.target.checked)}
+                    className="accent-[#2F5D50] dark:accent-[#52947E]"
+                  />{' '}
+                  Backup electricity
+                </label>
               </div>
             </div>
           )}
 
           {category === 'gym' && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5 dark:border-slate-800 dark:bg-slate-900/60">
-              <p className="text-xs font-semibold text-slate-900 dark:text-white">Gym facilities</p>
-              <div className="flex flex-wrap gap-4 text-xs text-slate-700 dark:text-slate-300">
-                <label className="flex items-center gap-1.5"><input type="checkbox" checked={gym24h} onChange={(e) => setGym24h(e.target.checked)} className="accent-teal-600" /> 24-hour access</label>
-                <label className="flex items-center gap-1.5"><input type="checkbox" checked={gymFreeWeights} onChange={(e) => setGymFreeWeights(e.target.checked)} className="accent-teal-600" /> Free weights</label>
-                <label className="flex items-center gap-1.5"><input type="checkbox" checked={gymPool} onChange={(e) => setGymPool(e.target.checked)} className="accent-teal-600" /> Swimming pool</label>
-                <label className="flex items-center gap-1.5"><input type="checkbox" checked={gymSauna} onChange={(e) => setGymSauna(e.target.checked)} className="accent-teal-600" /> Sauna</label>
-                <label className="flex items-center gap-1.5"><input type="checkbox" checked={gymAC} onChange={(e) => setGymAC(e.target.checked)} className="accent-teal-600" /> Air conditioning</label>
+            <div className="rounded-xl border border-[#E2DDD5] bg-[#F7F5F0]/70 p-4 space-y-2.5 dark:border-[#332F2A] dark:bg-[#161513]/60">
+              <p className="font-display text-xs font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
+                Gym facilities
+              </p>
+              <div className="flex flex-wrap gap-4 text-xs text-[#1C1917] dark:text-[#F5F2EB]">
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={gym24h}
+                    onChange={(e) => setGym24h(e.target.checked)}
+                    className="accent-[#2F5D50] dark:accent-[#52947E]"
+                  />{' '}
+                  24-hour access
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={gymFreeWeights}
+                    onChange={(e) => setGymFreeWeights(e.target.checked)}
+                    className="accent-[#2F5D50] dark:accent-[#52947E]"
+                  />{' '}
+                  Free weights
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={gymPool}
+                    onChange={(e) => setGymPool(e.target.checked)}
+                    className="accent-[#2F5D50] dark:accent-[#52947E]"
+                  />{' '}
+                  Swimming pool
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={gymSauna}
+                    onChange={(e) => setGymSauna(e.target.checked)}
+                    className="accent-[#2F5D50] dark:accent-[#52947E]"
+                  />{' '}
+                  Sauna
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={gymAC}
+                    onChange={(e) => setGymAC(e.target.checked)}
+                    className="accent-[#2F5D50] dark:accent-[#52947E]"
+                  />{' '}
+                  Air conditioning
+                </label>
               </div>
             </div>
           )}
 
           {isAccommodation && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3 dark:border-slate-800 dark:bg-slate-900/60">
-              <p className="text-xs font-semibold text-slate-900 dark:text-white">Accommodation specifics</p>
+            <div className="rounded-xl border border-[#E2DDD5] bg-[#F7F5F0]/70 p-4 space-y-3 dark:border-[#332F2A] dark:bg-[#161513]/60">
+              <p className="font-display text-xs font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
+                Accommodation specifics
+              </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <label className="block text-xs text-slate-600 dark:text-slate-300">
+                <label className="block text-xs text-[#57534E] dark:text-[#A8A29E]">
                   Type
                   <select
                     value={accomType}
                     onChange={(e) => setAccomType(e.target.value as AccommodationType)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    className="we-input mt-1 w-full px-2.5 py-1.5 text-sm"
                   >
                     <option value="furnished_apartment">Furnished apartment</option>
                     <option value="coliving">Coliving</option>
@@ -740,54 +839,105 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                     <option value="hostel_dorm">Hostel dorm</option>
                   </select>
                 </label>
-                <label className="block text-xs text-slate-600 dark:text-slate-300">
+                <label className="block text-xs text-[#57534E] dark:text-[#A8A29E]">
                   Internet speed (Mbps)
                   <input
                     type="number"
                     value={accomWifi}
                     onChange={(e) => setAccomWifi(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    className="we-input mt-1 w-full px-2.5 py-1.5 text-sm font-mono tabular-nums"
                   />
                 </label>
-                <label className="block text-xs text-slate-600 dark:text-slate-300">
+                <label className="block text-xs text-[#57534E] dark:text-[#A8A29E]">
                   Cancellation terms
                   <input
                     type="text"
                     value={accomCancel}
                     onChange={(e) => setAccomCancel(e.target.value)}
                     placeholder="e.g. Free up to 7d"
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    className="we-input mt-1 w-full px-2.5 py-1.5 text-sm"
                   />
                 </label>
               </div>
-              <div className="flex flex-wrap gap-4 text-xs text-slate-700 dark:text-slate-300">
-                <label className="flex items-center gap-1.5"><input type="checkbox" checked={accomDesk} onChange={(e) => setAccomDesk(e.target.checked)} className="accent-teal-600" /> Dedicated workspace</label>
-                <label className="flex items-center gap-1.5"><input type="checkbox" checked={accomKitchen} onChange={(e) => setAccomKitchen(e.target.checked)} className="accent-teal-600" /> Kitchen</label>
-                <label className="flex items-center gap-1.5"><input type="checkbox" checked={accomWasher} onChange={(e) => setAccomWasher(e.target.checked)} className="accent-teal-600" /> Washing machine</label>
-                <label className="flex items-center gap-1.5"><input type="checkbox" checked={accomCoworkingInc} onChange={(e) => setAccomCoworkingInc(e.target.checked)} className="accent-teal-600" /> Coworking included</label>
-                <label className="flex items-center gap-1.5"><input type="checkbox" checked={accomGymInc} onChange={(e) => setAccomGymInc(e.target.checked)} className="accent-teal-600" /> Gym included</label>
+              <div className="flex flex-wrap gap-4 text-xs text-[#1C1917] dark:text-[#F5F2EB]">
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={accomDesk}
+                    onChange={(e) => setAccomDesk(e.target.checked)}
+                    className="accent-[#2F5D50] dark:accent-[#52947E]"
+                  />{' '}
+                  Dedicated workspace
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={accomKitchen}
+                    onChange={(e) => setAccomKitchen(e.target.checked)}
+                    className="accent-[#2F5D50] dark:accent-[#52947E]"
+                  />{' '}
+                  Kitchen
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={accomWasher}
+                    onChange={(e) => setAccomWasher(e.target.checked)}
+                    className="accent-[#2F5D50] dark:accent-[#52947E]"
+                  />{' '}
+                  Washing machine
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={accomCoworkingInc}
+                    onChange={(e) => setAccomCoworkingInc(e.target.checked)}
+                    className="accent-[#2F5D50] dark:accent-[#52947E]"
+                  />{' '}
+                  Coworking included
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={accomGymInc}
+                    onChange={(e) => setAccomGymInc(e.target.checked)}
+                    className="accent-[#2F5D50] dark:accent-[#52947E]"
+                  />{' '}
+                  Gym included
+                </label>
               </div>
             </div>
           )}
 
           {/* Multiple external provider links */}
-          <div className="rounded-xl border border-slate-200 p-3.5 space-y-2.5 dark:border-slate-800">
-            <p className="text-xs font-semibold text-slate-900 dark:text-white">
+          <div className="rounded-xl border border-[#E2DDD5] p-3.5 space-y-2.5 dark:border-[#332F2A]">
+            <p className="font-display text-xs font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
               External booking &amp; reference links ({providerLinks.length})
             </p>
             {providerLinks.map((lnk) => (
-              <div key={lnk.id} className="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+              <div
+                key={lnk.id}
+                className="flex items-center justify-between gap-2 text-xs text-[#57534E] dark:text-[#A8A29E]"
+              >
                 <span className="truncate">
-                  <strong>{lnk.provider}</strong>: {lnk.url}
-                  {lnk.quotedPrice ? ` (${lnk.quotedPrice} ${lnk.currency || ''})` : ''}
+                  <strong className="text-[#1C1917] dark:text-[#F5F2EB]">{lnk.provider}</strong>:{' '}
+                  {lnk.url}
+                  {lnk.quotedPrice ? (
+                    <span className="font-mono tabular-nums">
+                      {' '}
+                      ({lnk.quotedPrice} {lnk.currency || ''})
+                    </span>
+                  ) : (
+                    ''
+                  )}
                 </span>
                 <button
                   type="button"
                   onClick={() => setProviderLinks((prev) => prev.filter((x) => x.id !== lnk.id))}
                   aria-label={`Remove ${lnk.provider} link`}
-                  className="text-red-600 hover:text-red-700"
+                  className="text-[#B91C1C] hover:opacity-80 dark:text-[#EF4444]"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </button>
               </div>
             ))}
@@ -795,7 +945,7 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
               <select
                 value={newLinkProvider}
                 onChange={(e) => setNewLinkProvider(e.target.value as BookingProviderName)}
-                className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input px-2 py-1.5 text-xs"
               >
                 <option value="Booking.com">Booking.com</option>
                 <option value="Airbnb">Airbnb</option>
@@ -809,14 +959,14 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                 value={newLinkUrl}
                 onChange={(e) => setNewLinkUrl(e.target.value)}
                 placeholder="https://..."
-                className="sm:col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input sm:col-span-2 px-2.5 py-1.5 text-xs"
               />
               <button
                 type="button"
                 onClick={addProviderLink}
-                className="inline-flex items-center justify-center gap-1 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
+                className="we-btn-secondary inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
                 Add Link
               </button>
             </div>
@@ -825,7 +975,9 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
           {/* Multi-collection & multi-trip assignment without duplication */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <p className="text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Collections</p>
+              <p className="text-xs font-medium text-[#57534E] dark:text-[#A8A29E] mb-1.5">
+                Collections
+              </p>
               <div className="flex flex-wrap gap-1.5">
                 {state.collections.map((c) => {
                   const active = collectionIds.includes(c.id);
@@ -834,10 +986,8 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                       key={c.id}
                       type="button"
                       onClick={() => toggleId(c.id, collectionIds, setCollectionIds)}
-                      className={`rounded-md border px-2.5 py-1 text-xs ${
-                        active
-                          ? 'border-teal-600 bg-teal-600/10 text-teal-800 dark:text-teal-300'
-                          : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-400'
+                      className={`px-3 py-1 text-xs font-medium ${
+                        active ? 'we-chip-sage font-semibold' : 'we-chip-neutral'
                       }`}
                     >
                       {c.name}
@@ -847,7 +997,7 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
               </div>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Trips</p>
+              <p className="text-xs font-medium text-[#57534E] dark:text-[#A8A29E] mb-1.5">Trips</p>
               <div className="flex flex-wrap gap-1.5">
                 {state.trips.map((t) => {
                   const active = tripIds.includes(t.id);
@@ -856,10 +1006,8 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                       key={t.id}
                       type="button"
                       onClick={() => toggleId(t.id, tripIds, setTripIds)}
-                      className={`rounded-md border px-2.5 py-1 text-xs ${
-                        active
-                          ? 'border-teal-600 bg-teal-600/10 text-teal-800 dark:text-teal-300'
-                          : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-400'
+                      className={`px-3 py-1 text-xs font-medium ${
+                        active ? 'we-chip-sage font-semibold' : 'we-chip-neutral'
                       }`}
                     >
                       {t.name}
@@ -871,38 +1019,35 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Tags (comma separated)
               <input
                 type="text"
                 value={tagsText}
                 onChange={(e) => setTagsText(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               />
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Personal notes
               <input
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               />
             </label>
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <div className="flex justify-end gap-2 border-t border-[#E2DDD5] pt-4 dark:border-[#332F2A]">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="we-btn-secondary px-4 py-2 text-sm"
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              className="rounded-lg bg-teal-600 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-700"
-            >
+            <button type="submit" className="we-btn-primary px-5 py-2 text-sm">
               Save Place
             </button>
           </div>

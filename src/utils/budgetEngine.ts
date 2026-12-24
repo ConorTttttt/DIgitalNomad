@@ -35,6 +35,8 @@ export const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
 export const DEFAULT_DEMO_EXCHANGE_RATES: ExchangeRatesConfig = {
   mode: 'demonstration',
   lastUpdated: '2026-03-01',
+  exchangeRateSource: 'demo',
+  exchangeRatesUpdatedAt: null,
   ratesFromGBP: {
     GBP: 1,
     USD: 1.27,

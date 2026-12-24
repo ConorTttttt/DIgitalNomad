@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
   Database,
   Download,
   Moon,
   Plug,
+  RefreshCw,
   RotateCcw,
   Sun,
   Trash2,
@@ -20,6 +22,11 @@ import type {
   LifestyleInterest,
   UserPreferences,
 } from '../../types/nomad';
+import {
+  CORE_EXCHANGE_CURRENCIES,
+  formatExchangeRatesUpdatedCaption,
+  getExchangeRateSource,
+} from '../../services/exchangeRatesService';
 import { exportPlacesToEnhancedCSV } from '../../utils/googleMapsIntegration';
 import { PWAInstallButton } from '../../hooks/usePWA';
 import { SemanticLabel } from '../shared/StatusText';
@@ -72,15 +79,24 @@ const PLANNED_INTEGRATIONS = [
 export const ProfileView: React.FC = () => {
   const {
     state,
+    cloudSync,
     updatePreferences,
     toggleTheme,
     updateExchangeRates,
+    refreshExchangeRates,
+    exchangeRatesLoading,
+    exchangeRatesError,
     resetToDemoData,
     clearAllLocalData,
     importBackupJSON,
     exportBackupJSON,
   } = useNomad();
   const { preferences, exchangeRates, theme, savedPlaces } = state;
+  const exchangeRateSource = getExchangeRateSource(exchangeRates);
+  const exchangeRatesCaption = formatExchangeRatesUpdatedCaption(
+    exchangeRates,
+    cloudSync.isOnline
+  );
 
   const [draft, setDraft] = useState<UserPreferences>(preferences);
   const [savedNotice, setSavedNotice] = useState('');
@@ -171,9 +187,12 @@ export const ProfileView: React.FC = () => {
   const handleRateChange = (code: CurrencyCode, val: string) => {
     const num = Number(val);
     if (Number.isNaN(num) || num <= 0) return;
+    const nowIso = new Date().toISOString();
     updateExchangeRates({
       mode: 'manual',
-      lastUpdated: new Date().toISOString().slice(0, 10),
+      exchangeRateSource: 'manual',
+      exchangeRatesUpdatedAt: nowIso,
+      lastUpdated: nowIso.slice(0, 10),
       ratesFromGBP: {
         ...exchangeRates.ratesFromGBP,
         [code]: num,
@@ -185,10 +204,10 @@ export const ProfileView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#1C1917] dark:text-[#F5F2EB]">
             Profile & Local-First Settings
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#57534E] dark:text-[#A8A29E]">
             Customise your remote working hours, budget, currency, lifestyle preferences, and local backups.
           </p>
         </div>
@@ -197,9 +216,13 @@ export const ProfileView: React.FC = () => {
           <button
             type="button"
             onClick={toggleTheme}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            className="we-btn-secondary inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold"
           >
-            {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-slate-600" />}
+            {theme === 'dark' ? (
+              <Sun className="h-4 w-4 text-[#F59E0B]" strokeWidth={1.5} />
+            ) : (
+              <Moon className="h-4 w-4 text-[#57534E]" strokeWidth={1.5} />
+            )}
             {theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           </button>
         </div>
@@ -209,13 +232,10 @@ export const ProfileView: React.FC = () => {
       <CloudSyncSettingsCard />
 
       {/* Main Preferences Form */}
-      <form
-        onSubmit={handleSaveProfile}
-        className="rounded-2xl border border-slate-200 bg-white p-6 space-y-6 dark:border-slate-800 dark:bg-slate-900"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 dark:border-slate-800">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <User className="h-4 w-4 text-teal-600" />
+      <form onSubmit={handleSaveProfile} className="we-card p-6 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2DDD5] pb-4 dark:border-[#332F2A]">
+          <h2 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB] flex items-center gap-2">
+            <User className="h-4 w-4 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
             Personal & Remote-Work Profile
           </h2>
           <SemanticLabel tone="teal">Stored locally on this device</SemanticLabel>
@@ -223,7 +243,7 @@ export const ProfileView: React.FC = () => {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <label htmlFor="prof-name" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label htmlFor="prof-name" className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Display name
             </label>
             <input
@@ -231,12 +251,12 @@ export const ProfileView: React.FC = () => {
               type="text"
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="we-input mt-1.5 w-full px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label htmlFor="prof-passport" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Passport nationality (optional — no passport numbers stored)
+            <label htmlFor="prof-passport" className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
+              Passport nationality (optional — no numbers stored)
             </label>
             <input
               id="prof-passport"
@@ -244,11 +264,11 @@ export const ProfileView: React.FC = () => {
               value={draft.passportNationality || ''}
               onChange={(e) => setDraft({ ...draft, passportNationality: e.target.value })}
               placeholder="e.g. United Kingdom"
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="we-input mt-1.5 w-full px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label htmlFor="prof-residence" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label htmlFor="prof-residence" className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Country of residence
             </label>
             <input
@@ -256,19 +276,19 @@ export const ProfileView: React.FC = () => {
               type="text"
               value={draft.countryOfResidence}
               onChange={(e) => setDraft({ ...draft, countryOfResidence: e.target.value })}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="we-input mt-1.5 w-full px-3 py-2 text-sm"
             />
           </div>
 
           <div>
-            <label htmlFor="prof-tz" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label htmlFor="prof-tz" className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Employer time zone
             </label>
             <select
               id="prof-tz"
               value={draft.employerTimeZone}
               onChange={(e) => setDraft({ ...draft, employerTimeZone: e.target.value })}
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="we-input mt-1.5 w-full px-3 py-2 text-sm"
             >
               {TIME_ZONES.map((tz) => (
                 <option key={tz} value={tz}>
@@ -278,9 +298,9 @@ export const ProfileView: React.FC = () => {
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label htmlFor="prof-start" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label htmlFor="prof-start" className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                 Work start
               </label>
               <input
@@ -288,11 +308,11 @@ export const ProfileView: React.FC = () => {
                 type="time"
                 value={draft.workStartTime}
                 onChange={(e) => setDraft({ ...draft, workStartTime: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 text-sm tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1.5 w-full px-2.5 py-2 text-sm font-mono tabular-nums"
               />
             </div>
             <div>
-              <label htmlFor="prof-end" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label htmlFor="prof-end" className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                 Work end
               </label>
               <input
@@ -300,13 +320,13 @@ export const ProfileView: React.FC = () => {
                 type="time"
                 value={draft.workEndTime}
                 onChange={(e) => setDraft({ ...draft, workEndTime: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 text-sm tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1.5 w-full px-2.5 py-2 text-sm font-mono tabular-nums"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="prof-max-finish" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label htmlFor="prof-max-finish" className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Max acceptable local finish time
             </label>
             <input
@@ -314,12 +334,12 @@ export const ProfileView: React.FC = () => {
               type="time"
               value={draft.maxLocalFinishTime}
               onChange={(e) => setDraft({ ...draft, maxLocalFinishTime: e.target.value })}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="we-input mt-1.5 w-full px-3 py-2 text-sm font-mono tabular-nums"
             />
           </div>
 
           <div>
-            <label htmlFor="prof-budget" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label htmlFor="prof-budget" className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Monthly budget target ({draft.preferredCurrency})
             </label>
             <input
@@ -328,12 +348,12 @@ export const ProfileView: React.FC = () => {
               min={200}
               value={draft.monthlyBudget}
               onChange={(e) => setDraft({ ...draft, monthlyBudget: Number(e.target.value) || 0 })}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="we-input mt-1.5 w-full px-3 py-2 text-sm font-mono tabular-nums"
             />
           </div>
 
           <div>
-            <label htmlFor="prof-currency" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label htmlFor="prof-currency" className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Preferred currency
             </label>
             <select
@@ -342,7 +362,7 @@ export const ProfileView: React.FC = () => {
               onChange={(e) =>
                 setDraft({ ...draft, preferredCurrency: e.target.value as CurrencyCode })
               }
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="we-input mt-1.5 w-full px-3 py-2 text-sm"
             >
               {CURRENCIES.map((c) => (
                 <option key={c} value={c}>
@@ -353,7 +373,7 @@ export const ProfileView: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="prof-stay" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label htmlFor="prof-stay" className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Typical length of stay (days)
             </label>
             <input
@@ -365,12 +385,12 @@ export const ProfileView: React.FC = () => {
               onChange={(e) =>
                 setDraft({ ...draft, typicalStayDays: Math.max(7, Number(e.target.value) || 30) })
               }
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="we-input mt-1.5 w-full px-3 py-2 text-sm font-mono tabular-nums"
             />
           </div>
 
           <div>
-            <label htmlFor="prof-net" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label htmlFor="prof-net" className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Minimum internet speed (Mbps)
             </label>
             <input
@@ -379,12 +399,12 @@ export const ProfileView: React.FC = () => {
               min={10}
               value={draft.minInternetMbps}
               onChange={(e) => setDraft({ ...draft, minInternetMbps: Number(e.target.value) || 50 })}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="we-input mt-1.5 w-full px-3 py-2 text-sm font-mono tabular-nums"
             />
           </div>
 
           <div>
-            <label htmlFor="prof-climate" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label htmlFor="prof-climate" className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Climate preference
             </label>
             <select
@@ -393,7 +413,7 @@ export const ProfileView: React.FC = () => {
               onChange={(e) =>
                 setDraft({ ...draft, climatePreference: e.target.value as ClimatePreference })
               }
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="we-input mt-1.5 w-full px-3 py-2 text-sm"
             >
               <option value="warm_temperate">Warm temperate</option>
               <option value="tropical">Tropical</option>
@@ -404,7 +424,7 @@ export const ProfileView: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="prof-safety" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label htmlFor="prof-safety" className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Safety threshold
             </label>
             <select
@@ -416,7 +436,7 @@ export const ProfileView: React.FC = () => {
                   safetyPreference: e.target.value as UserPreferences['safetyPreference'],
                 })
               }
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="we-input mt-1.5 w-full px-3 py-2 text-sm"
             >
               <option value="strict">Strict (High safety preferred)</option>
               <option value="standard">Standard</option>
@@ -428,7 +448,7 @@ export const ProfileView: React.FC = () => {
         {/* Working Days & Coworking Toggles */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <span className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-2">
+            <span className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E] mb-2">
               Working days
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -439,10 +459,8 @@ export const ProfileView: React.FC = () => {
                     key={day}
                     type="button"
                     onClick={() => toggleDay(day)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                      active
-                        ? 'bg-[#0F1E36] text-white dark:bg-teal-600'
-                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                    className={`px-3.5 py-1.5 text-xs font-semibold ${
+                      active ? 'we-chip-sage' : 'we-chip-neutral'
                     }`}
                   >
                     {day}
@@ -452,22 +470,22 @@ export const ProfileView: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 pt-2">
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+          <div className="flex flex-wrap items-center gap-5 pt-2">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1C1917] dark:text-[#F5F2EB] cursor-pointer">
               <input
                 type="checkbox"
                 checked={draft.requiresCoworking}
                 onChange={(e) => setDraft({ ...draft, requiresCoworking: e.target.checked })}
-                className="rounded border-slate-300 text-teal-600"
+                className="h-4 w-4 rounded accent-[#2F5D50] dark:accent-[#52947E]"
               />
               Requires coworking space
             </label>
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1C1917] dark:text-[#F5F2EB] cursor-pointer">
               <input
                 type="checkbox"
                 checked={draft.requiresCallBooths}
                 onChange={(e) => setDraft({ ...draft, requiresCallBooths: e.target.checked })}
-                className="rounded border-slate-300 text-teal-600"
+                className="h-4 w-4 rounded accent-[#2F5D50] dark:accent-[#52947E]"
               />
               Requires private call booths
             </label>
@@ -475,8 +493,8 @@ export const ProfileView: React.FC = () => {
         </div>
 
         {/* Accommodation & Lifestyle Interests */}
-        <div className="space-y-3">
-          <span className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+        <div className="space-y-2.5">
+          <span className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
             Preferred accommodation types
           </span>
           <div className="flex flex-wrap gap-2">
@@ -487,10 +505,8 @@ export const ProfileView: React.FC = () => {
                   key={opt.id}
                   type="button"
                   onClick={() => toggleAccom(opt.id)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
-                    active
-                      ? 'border-teal-600 bg-teal-50 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300'
-                      : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                  className={`px-3.5 py-1.5 text-xs font-medium ${
+                    active ? 'we-chip-sage font-semibold' : 'we-chip-neutral'
                   }`}
                 >
                   {opt.label}
@@ -500,8 +516,8 @@ export const ProfileView: React.FC = () => {
           </div>
         </div>
 
-        <div className="space-y-3">
-          <span className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+        <div className="space-y-2.5">
+          <span className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
             Lifestyle interests
           </span>
           <div className="flex flex-wrap gap-2">
@@ -512,10 +528,8 @@ export const ProfileView: React.FC = () => {
                   key={opt.id}
                   type="button"
                   onClick={() => toggleInterest(opt.id)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
-                    active
-                      ? 'border-teal-600 bg-teal-50 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300'
-                      : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                  className={`px-3.5 py-1.5 text-xs font-medium ${
+                    active ? 'we-chip-sage font-semibold' : 'we-chip-neutral'
                   }`}
                 >
                   {opt.label}
@@ -525,21 +539,18 @@ export const ProfileView: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2DDD5] pt-4 dark:border-[#332F2A]">
           {savedNotice ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-              <CheckCircle2 className="h-4 w-4" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2F5D50] dark:text-[#52947E]">
+              <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />
               {savedNotice}
             </span>
           ) : (
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-[#57534E] dark:text-[#A8A29E]">
               Changes apply immediately to destination match scores, budgets, and working hours.
             </span>
           )}
-          <button
-            type="submit"
-            className="rounded-lg bg-[#0F1E36] px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-teal-600 dark:hover:bg-teal-500"
-          >
+          <button type="submit" className="we-btn-primary px-5 py-2.5 text-sm">
             Save Preferences
           </button>
         </div>
@@ -547,51 +558,94 @@ export const ProfileView: React.FC = () => {
 
       {/* Exchange Rates & Local Data Management */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                Exchange Rates (1 GBP =)
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Edit any rate below to switch from Demonstration rates to Manual rates.
-              </p>
+        <div className="we-card p-5 space-y-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB]">
+                  Exchange Rates (1 GBP =)
+                </h2>
+                <SemanticLabel
+                  tone={
+                    exchangeRateSource === 'live'
+                      ? 'teal'
+                      : exchangeRateSource === 'manual'
+                        ? 'grey'
+                        : 'amber'
+                  }
+                >
+                  {exchangeRateSource === 'live'
+                    ? 'Live Rates'
+                    : exchangeRateSource === 'manual'
+                      ? 'Manual'
+                      : 'Demonstration'}
+                </SemanticLabel>
+              </div>
+              <button
+                type="button"
+                onClick={() => void refreshExchangeRates()}
+                disabled={exchangeRatesLoading}
+                className="we-btn-secondary inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-medium disabled:opacity-60"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E] ${
+                    exchangeRatesLoading ? 'animate-spin' : ''
+                  }`}
+                  strokeWidth={1.5}
+                />
+                {exchangeRatesLoading ? 'Refreshing…' : 'Refresh Live Rates'}
+              </button>
             </div>
-            <SemanticLabel tone={exchangeRates.mode === 'manual' ? 'teal' : 'amber'}>
-              {exchangeRates.mode === 'manual' ? 'Manual' : 'Demonstration'}
-            </SemanticLabel>
+            <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+              {exchangeRatesCaption}. Edit any rate below to set manual overrides.
+            </p>
           </div>
+
+          {exchangeRatesError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-[10px] border border-[#B45309]/25 bg-[#B45309]/10 px-3 py-2 text-xs text-[#B45309] dark:border-[#F59E0B]/30 dark:bg-[#F59E0B]/15 dark:text-[#F59E0B]"
+            >
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+              <span>{exchangeRatesError}</span>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {(['USD', 'EUR', 'THB', 'VND', 'JPY', 'IDR', 'COP', 'ARS'] as CurrencyCode[]).map(
-              (code) => (
-                <div key={code}>
-                  <label className="block text-[11px] font-medium text-slate-500">{code}</label>
-                  <input
-                    type="number"
-                    step="any"
-                    value={exchangeRates.ratesFromGBP[code]}
-                    onChange={(e) => handleRateChange(code, e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  />
-                </div>
-              )
-            )}
+            {CORE_EXCHANGE_CURRENCIES.map((code) => (
+              <div key={code}>
+                <label
+                  htmlFor={`fx-rate-${code}`}
+                  className="block font-mono text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E]"
+                >
+                  {code}
+                </label>
+                <input
+                  id={`fx-rate-${code}`}
+                  type="number"
+                  step="any"
+                  value={exchangeRates.ratesFromGBP[code]}
+                  onChange={(e) => handleRateChange(code, e.target.value)}
+                  className="we-input mt-1 w-full px-2.5 py-1.5 text-xs font-mono tabular-nums"
+                />
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="we-card p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Database className="h-4 w-4 text-teal-600" />
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            <Database className="h-4 w-4 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
+            <h2 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB]">
               Local-First Data & Backups
             </h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
             All trips, saved places, lifestyle plans, and preferences live privately in your browser’s local storage with zero cloud account required.
           </p>
 
           {dataNotice && (
-            <p className="rounded-lg bg-teal-50 px-3 py-2 text-xs font-medium text-teal-800 dark:bg-teal-950/40 dark:text-teal-300">
+            <p className="rounded-[10px] border border-[#2F5D50]/25 bg-[#2F5D50]/10 px-3 py-2 text-xs font-medium text-[#2F5D50] dark:border-[#52947E]/30 dark:bg-[#52947E]/15 dark:text-[#52947E]">
               {dataNotice}
             </p>
           )}
@@ -600,17 +654,17 @@ export const ProfileView: React.FC = () => {
             <button
               type="button"
               onClick={handleExportJSON}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
+              className="we-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold"
             >
-              <Download className="h-3.5 w-3.5 text-teal-600" />
+              <Download className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
               Export Full JSON Backup
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
+              className="we-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold"
             >
-              <Upload className="h-3.5 w-3.5 text-teal-600" />
+              <Upload className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
               Restore JSON Backup
             </button>
             <input
@@ -623,23 +677,23 @@ export const ProfileView: React.FC = () => {
             <button
               type="button"
               onClick={handleExportCSV}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
+              className="we-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
               Export Places CSV
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-2 border-t border-[#E2DDD5] pt-3 dark:border-[#332F2A]">
             <button
               type="button"
               onClick={() => {
                 resetToDemoData();
                 setDataNotice('Restored editable UK demonstration dataset.');
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+              className="we-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
               Reset to UK Demo Data
             </button>
 
@@ -647,9 +701,9 @@ export const ProfileView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setConfirmClear(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400"
+                className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#B91C1C]/30 bg-[#B91C1C]/8 px-3 py-2 text-xs font-medium text-[#B91C1C] hover:bg-[#B91C1C]/15 dark:border-[#EF4444]/35 dark:bg-[#EF4444]/10 dark:text-[#EF4444] dark:hover:bg-[#EF4444]/20 transition-colors duration-150 ease-out"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                 Delete All Local Data
               </button>
             ) : (
@@ -661,14 +715,14 @@ export const ProfileView: React.FC = () => {
                     setConfirmClear(false);
                     setDataNotice('All local saved data cleared.');
                   }}
-                  className="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white hover:bg-red-700"
+                  className="rounded-[10px] bg-[#B91C1C] px-3 py-2 text-xs font-semibold text-white hover:bg-[#991B1B] dark:bg-[#EF4444] dark:hover:bg-[#DC2626] transition-colors duration-150 ease-out"
                 >
                   Confirm Delete Everything
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmClear(false)}
-                  className="text-xs text-slate-500 underline"
+                  className="text-xs text-[#57534E] dark:text-[#A8A29E] underline"
                 >
                   Cancel
                 </button>
@@ -679,10 +733,10 @@ export const ProfileView: React.FC = () => {
       </div>
 
       {/* Planned Future Integrations */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Plug className="h-4 w-4 text-teal-600" />
+      <div className="we-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+          <h2 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB] flex items-center gap-2">
+            <Plug className="h-4 w-4 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
             Planned Future Integrations
           </h2>
           <SemanticLabel tone="grey">Architecture-ready · Optional</SemanticLabel>
@@ -691,10 +745,10 @@ export const ProfileView: React.FC = () => {
           {PLANNED_INTEGRATIONS.map((item) => (
             <div
               key={item.name}
-              className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40"
+              className="rounded-[12px] bg-[#EFECE6]/70 p-3.5 dark:bg-[#2A2723]/70 border border-[#E2DDD5]/60 dark:border-[#332F2A]"
             >
-              <p className="text-xs font-bold text-slate-900 dark:text-white">{item.name}</p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{item.detail}</p>
+              <p className="text-xs font-semibold text-[#1C1917] dark:text-[#F5F2EB]">{item.name}</p>
+              <p className="mt-1 text-xs text-[#57534E] dark:text-[#A8A29E]">{item.detail}</p>
             </div>
           ))}
         </div>

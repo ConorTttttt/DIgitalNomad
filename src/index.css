@@ -4,15 +4,53 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-body: 'Inter', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    --bg-canvas: #F7F5F0;
+    --bg-surface: #FFFFFF;
+    --bg-subsurface: #EFECE6;
+    --border-hairline: #E2DDD5;
+    --text-primary: #1C1917;
+    --text-muted: #57534E;
+    --accent-primary: #C2410C;
+    --accent-primary-hover: #9A3412;
+    --accent-secondary: #2F5D50;
+    --accent-warning: #B45309;
+    --accent-danger: #B91C1C;
+    --shadow-card: 0 2px 8px rgba(28, 25, 23, 0.06);
+  }
+
+  .dark {
+    color-scheme: dark;
+    --bg-canvas: #161513;
+    --bg-surface: #201E1B;
+    --bg-subsurface: #2A2723;
+    --border-hairline: #332F2A;
+    --text-primary: #F5F2EB;
+    --text-muted: #A8A29E;
+    --accent-primary: #EA580C;
+    --accent-primary-hover: #C2410C;
+    --accent-secondary: #52947E;
+    --accent-warning: #F59E0B;
+    --accent-danger: #EF4444;
+    --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.28);
+  }
+
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
   }
 
   body {
     font-family: var(--font-body);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 150ms ease-out, color 150ms ease-out;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -20,8 +58,124 @@
     text-wrap: balance;
   }
 
+  h1, h2 {
+    letter-spacing: -0.02em;
+  }
+
   .font-mono, .tabular-nums {
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Refined Minimalist uniform stroke weight for lucide-react icons */
+  svg.lucide {
+    stroke-width: 1.5;
+  }
+
+  /* Secondary Sage accent for all native checkboxes and radios */
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--accent-secondary);
+  }
+}
+
+@layer components {
+  .we-card {
+    border-radius: 16px;
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-surface);
+    box-shadow: var(--shadow-card);
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+
+  .we-subsurface {
+    border-radius: 12px;
+    background-color: var(--bg-subsurface);
+  }
+
+  .we-input {
+    border-radius: 10px;
+    background-color: var(--bg-subsurface);
+    border: 1px solid transparent;
+    color: var(--text-primary);
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+
+  .we-input::placeholder {
+    color: var(--text-muted);
+    opacity: 0.72;
+  }
+
+  .we-input:focus {
+    background-color: var(--bg-surface);
+    border-color: var(--accent-secondary);
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent-secondary) 35%, transparent);
+    outline: none;
+  }
+
+  .we-btn-primary {
+    border-radius: 10px;
+    background-color: var(--accent-primary);
+    color: #FFFFFF;
+    font-weight: 600;
+    transition: background-color 150ms ease-out, transform 150ms ease-out;
+  }
+
+  .we-btn-primary:hover:not(:disabled) {
+    background-color: var(--accent-primary-hover);
+  }
+
+  .we-btn-secondary {
+    border-radius: 10px;
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font-weight: 500;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+  }
+
+  .we-btn-secondary:hover:not(:disabled) {
+    background-color: var(--bg-subsurface);
+  }
+
+  .we-chip-sage {
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, var(--accent-secondary) 13%, transparent);
+    color: var(--accent-secondary);
+    border: 1px solid color-mix(in srgb, var(--accent-secondary) 28%, transparent);
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+  }
+
+  .dark .we-chip-sage {
+    background-color: color-mix(in srgb, var(--accent-secondary) 15%, transparent);
+    border-color: color-mix(in srgb, var(--accent-secondary) 35%, transparent);
+  }
+
+  .we-chip-neutral {
+    border-radius: 9999px;
+    background-color: var(--bg-subsurface);
+    color: var(--text-muted);
+    border: 1px solid transparent;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+  }
+
+  .we-chip-neutral:hover {
+    border-color: var(--border-hairline);
+    color: var(--text-primary);
+  }
+
+  .we-progress-track {
+    height: 4px;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 9999px;
+    background-color: var(--bg-subsurface);
+  }
+
+  .we-progress-fill {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 200ms ease-out, background-color 150ms ease-out;
   }
 }
 
@@ -30,30 +184,115 @@
   letter-spacing: 0.008em;
 }
 
-/* Leaflet overrides for clean NomadHQ styling */
+/* Leaflet overrides for Warm Editorial map styling */
 .leaflet-container {
   font-family: var(--font-body);
   z-index: 1;
-  background-color: #e8eef3;
+  background-color: #EFECE6;
+}
+
+.leaflet-tile-pane {
+  filter: sepia(8%) saturate(85%) brightness(101%) contrast(96%);
 }
 
 .dark .leaflet-container {
-  background-color: #0d1626;
+  background-color: #161513;
 }
 
 .dark .leaflet-tile-pane {
-  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%);
+  filter: invert(100%) hue-rotate(180deg) sepia(12%) brightness(88%) contrast(92%);
 }
 
 .leaflet-popup-content-wrapper {
-  border-radius: 12px;
-  box-shadow: 0 10px 25px -5px rgba(15, 30, 54, 0.16);
+  border-radius: 16px;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 8px 24px -4px rgba(28, 25, 23, 0.16);
 }
 
-.dark .leaflet-popup-content-wrapper,
-.dark .leaflet-popup-tip {
-  background-color: #132036;
-  color: #f1f5f9;
+.leaflet-popup-tip {
+  background-color: var(--bg-surface);
+}
+
+.leaflet-control-zoom a {
+  background-color: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-hairline) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background-color: var(--bg-subsurface) !important;
+}
+
+/* Floating Editorial Map Pill Markers */
+.we-map-marker-wrapper {
+  background: transparent;
+  border: none;
+}
+
+.we-map-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 10px rgba(28, 25, 23, 0.22);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+  cursor: pointer;
+}
+
+.we-map-pill:hover {
+  transform: translateY(-1px) scale(1.04);
+  box-shadow: 0 6px 14px rgba(28, 25, 23, 0.28);
+}
+
+.we-map-pill-active {
+  background-color: #C2410C;
+  color: #FFFFFF;
+  z-index: 500;
+}
+
+.dark .we-map-pill-active {
+  background-color: #EA580C;
+  border-color: rgba(245, 242, 235, 0.85);
+}
+
+.we-map-pill-saved {
+  background-color: #2F5D50;
+  color: #FFFFFF;
+}
+
+.dark .we-map-pill-saved {
+  background-color: #52947E;
+  color: #161513;
+  border-color: rgba(22, 21, 19, 0.7);
+}
+
+.we-map-pill-surface {
+  background-color: #FFFFFF;
+  color: #1C1917;
+  border-color: #E2DDD5;
+}
+
+.dark .we-map-pill-surface {
+  background-color: #201E1B;
+  color: #F5F2EB;
+  border-color: #332F2A;
+}
+
+.we-map-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
 }
 
 /* Safe area padding for mobile PWA bottom nav */

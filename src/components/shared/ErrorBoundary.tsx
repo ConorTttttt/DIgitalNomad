@@ -35,22 +35,24 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#FAF9F6] dark:bg-slate-950 flex items-center justify-center p-6">
-          <div className="max-w-md w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
-            <div className="flex items-center gap-2.5 text-amber-700 dark:text-amber-400">
-              <AlertTriangle className="h-5 w-5 shrink-0" />
-              <h1 className="font-display text-lg font-bold">NomadHQ hit a snag</h1>
+        <div className="min-h-screen bg-[#F7F5F0] dark:bg-[#161513] flex items-center justify-center p-6">
+          <div className="we-card max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center gap-2.5 text-[#B45309] dark:text-[#F59E0B]">
+              <AlertTriangle className="h-5 w-5 shrink-0" strokeWidth={1.5} />
+              <h1 className="font-display text-lg font-bold text-[#1C1917] dark:text-[#F5F2EB]">
+                NomadHQ hit a snag
+              </h1>
             </div>
-            <p className="text-sm text-slate-600 dark:text-slate-300">{this.state.message}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-[#57534E] dark:text-[#A8A29E]">{this.state.message}</p>
+            <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
               Your local-first data stored in this browser remains intact. Reloading restores your workspace safely.
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#0F1E36] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-teal-600"
+              className="we-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
               Reload NomadHQ
             </button>
           </div>

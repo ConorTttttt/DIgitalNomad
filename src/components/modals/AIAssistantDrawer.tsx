@@ -171,17 +171,17 @@ export const AIAssistantDrawer: React.FC<{ open: boolean; onClose: () => void }>
       role="dialog"
       aria-modal="true"
       aria-label="Optional AI Planning Assistant"
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex justify-end bg-[#161513]/55 backdrop-blur-xs"
     >
-      <div className="flex h-full w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-[#0F172A]">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+      <div className="flex h-full w-full max-w-md flex-col border-l border-[#E2DDD5] bg-white shadow-2xl dark:border-[#332F2A] dark:bg-[#201E1B]">
+        <div className="flex items-center justify-between border-b border-[#E2DDD5] px-5 py-4 dark:border-[#332F2A]">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-teal-600" />
+            <Sparkles className="h-4 w-4 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
             <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h2 className="font-display text-sm font-bold text-[#1C1917] dark:text-[#F5F2EB]">
                 Planning Assistant (Optional)
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-[#57534E] dark:text-[#A8A29E]">
                 Grounded in your local NomadHQ data · Preview before saving
               </p>
             </div>
@@ -190,9 +190,9 @@ export const AIAssistantDrawer: React.FC<{ open: boolean; onClose: () => void }>
             type="button"
             onClick={onClose}
             aria-label="Close AI Planning Assistant"
-            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+            className="rounded-[10px] p-2 text-[#57534E] hover:bg-[#EFECE6] transition-colors duration-150 dark:text-[#A8A29E] dark:hover:bg-[#2A2723]"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
 
@@ -204,7 +204,7 @@ export const AIAssistantDrawer: React.FC<{ open: boolean; onClose: () => void }>
                 key={q}
                 type="button"
                 onClick={() => sendPrompt(q)}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-left text-xs text-slate-700 hover:border-teal-500 hover:text-teal-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                className="rounded-xl border border-[#E2DDD5] bg-[#F7F5F0] px-3 py-1.5 text-left text-xs text-[#1C1917] hover:border-[#2F5D50] hover:text-[#2F5D50] transition-colors duration-150 dark:border-[#332F2A] dark:bg-[#2A2723] dark:text-[#F5F2EB] dark:hover:border-[#52947E] dark:hover:text-[#52947E]"
               >
                 {q}
               </button>
@@ -214,39 +214,49 @@ export const AIAssistantDrawer: React.FC<{ open: boolean; onClose: () => void }>
           {messages.map((m) => (
             <div
               key={m.id}
-              className={`rounded-xl p-3.5 text-sm leading-relaxed ${
+              className={`rounded-2xl p-3.5 text-sm leading-relaxed ${
                 m.role === 'user'
-                  ? 'ml-8 bg-[#0F1E36] text-white dark:bg-teal-700'
+                  ? 'ml-8 bg-[#2F5D50] text-white dark:bg-[#52947E] dark:text-[#161513]'
                   : m.role === 'error'
-                    ? 'border border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
-                    : 'mr-4 border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200'
+                    ? 'border border-[#B45309]/25 bg-[#B45309]/8 text-[#1C1917] dark:border-[#F59E0B]/30 dark:bg-[#F59E0B]/10 dark:text-[#F5F2EB]'
+                    : 'mr-4 border border-[#E2DDD5] bg-[#F7F5F0] text-[#1C1917] dark:border-[#332F2A] dark:bg-[#161513] dark:text-[#F5F2EB]'
               }`}
             >
               <p className="whitespace-pre-wrap">{m.text}</p>
               {m.cautionNotice && (
-                <div className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50/80 p-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                <div className="mt-2.5 flex items-start gap-1.5 rounded-xl border border-[#B45309]/25 bg-[#B45309]/8 p-2.5 text-xs text-[#1C1917] dark:border-[#F59E0B]/30 dark:bg-[#F59E0B]/10 dark:text-[#F5F2EB]">
+                  <AlertCircle
+                    className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#B45309] dark:text-[#F59E0B]"
+                    strokeWidth={1.5}
+                  />
                   <span>{m.cautionNotice}</span>
                 </div>
               )}
               {m.proposedPlace && (
-                <div className="mt-3 rounded-lg border border-teal-200 bg-white p-3 text-xs dark:border-teal-900 dark:bg-slate-950">
-                  <p className="font-semibold text-slate-900 dark:text-white">
+                <div className="mt-3 rounded-xl border border-[#2F5D50]/30 bg-white p-3 text-xs dark:border-[#52947E]/35 dark:bg-[#201E1B]">
+                  <p className="font-display font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
                     Preview suggested place: {m.proposedPlace.name}
                   </p>
-                  <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 text-[#57534E] dark:text-[#A8A29E]">
                     {m.proposedPlace.category || 'custom'} · {m.proposedPlace.city || 'Unknown'}
-                    {m.proposedPlace.price ? ` · ${m.proposedPlace.price} ${m.proposedPlace.currency || ''}` : ''}
+                    {m.proposedPlace.price ? (
+                      <span className="font-mono tabular-nums">
+                        {' '}
+                        · {m.proposedPlace.price} {m.proposedPlace.currency || ''}
+                      </span>
+                    ) : (
+                      ''
+                    )}
                   </p>
                   {m.confirmed ? (
-                    <span className="mt-2 inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
-                      <Check className="h-3.5 w-3.5" /> Saved to your places
+                    <span className="mt-2 inline-flex items-center gap-1 font-medium text-[#2F5D50] dark:text-[#52947E]">
+                      <Check className="h-3.5 w-3.5" strokeWidth={1.5} /> Saved to your places
                     </span>
                   ) : (
                     <button
                       type="button"
                       onClick={() => confirmProposedPlace(m.id, m.proposedPlace!)}
-                      className="mt-2 inline-flex items-center gap-1 rounded-md bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"
+                      className="we-btn-primary mt-2 inline-flex items-center gap-1 px-3 py-1.5 text-xs"
                     >
                       Confirm &amp; Save Place
                     </button>
@@ -257,7 +267,9 @@ export const AIAssistantDrawer: React.FC<{ open: boolean; onClose: () => void }>
           ))}
 
           {loading && (
-            <p className="text-xs text-slate-500 dark:text-slate-400">Reviewing your NomadHQ workspace…</p>
+            <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+              Reviewing your NomadHQ workspace…
+            </p>
           )}
         </div>
 
@@ -266,7 +278,7 @@ export const AIAssistantDrawer: React.FC<{ open: boolean; onClose: () => void }>
             e.preventDefault();
             sendPrompt(input);
           }}
-          className="border-t border-slate-200 p-3 dark:border-slate-800"
+          className="border-t border-[#E2DDD5] p-3 dark:border-[#332F2A]"
         >
           <div className="flex gap-2">
             <input
@@ -275,15 +287,15 @@ export const AIAssistantDrawer: React.FC<{ open: boolean; onClose: () => void }>
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about destinations, budgets, hours…"
               aria-label="Ask the planning assistant"
-              className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="we-input flex-1 px-3 py-2 text-sm"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
               aria-label="Send question"
-              className="inline-flex items-center justify-center rounded-lg bg-[#0F1E36] px-3.5 py-2 text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-teal-600 dark:hover:bg-teal-500"
+              className="we-btn-primary inline-flex items-center justify-center px-3.5 py-2 disabled:opacity-50"
             >
-              <Send className="h-4 w-4" />
+              <Send className="h-4 w-4" strokeWidth={1.5} />
             </button>
           </div>
         </form>

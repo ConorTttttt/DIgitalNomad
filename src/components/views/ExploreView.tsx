@@ -40,8 +40,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
   const [search, setSearch] = useState('');
   const [continent, setContinent] = useState<Continent | 'all'>('all');
   const [country, setCountry] = useState<string>('all');
-  const [travelMonth, setTravelMonth] = useState<number>(3); // March default for easy testing
-  const [maxBudget, setMaxBudget] = useState<number>(0); // 0 = no cap
+  const [travelMonth, setTravelMonth] = useState<number>(3);
+  const [maxBudget, setMaxBudget] = useState<number>(0);
   const [workCompatibleOnly, setWorkCompatibleOnly] = useState(false);
   const [internetFilter, setInternetFilter] = useState<'all' | 'good_plus'>('all');
   const [coworkingFilter, setCoworkingFilter] = useState<'all' | 'good_plus'>('all');
@@ -133,31 +133,35 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
 
   const mapAsPlaces: SavedPlace[] = useMemo(
     () =>
-      filtered.map(({ dest }) => ({
-        id: dest.id,
-        name: `${dest.city}, ${dest.country}`,
-        category: dest.hasBeaches ? 'beach' : dest.hasMountains ? 'hiking_trail' : 'tourist_attraction',
-        country: dest.country,
-        city: dest.city,
-        destinationId: dest.id,
-        lat: dest.lat,
-        lng: dest.lng,
-        providerLinks: [],
-        photoUrls: [],
-        notes: dest.summary,
-        priceCurrency: state.preferences.preferredCurrency,
-        pricingFrequency: 'month',
-        datePrices: [],
-        tags: [],
-        source: dest.dataStatus,
-        priority: 'medium',
-        status: 'interested',
-        collectionIds: [],
-        tripIds: [],
-        createdAt: dest.createdAt,
-        updatedAt: dest.updatedAt,
-      })),
-    [filtered, state.preferences.preferredCurrency]
+      filtered.map(({ dest, match }) => {
+        const isSaved = state.savedDestinationIds.includes(dest.id);
+        return {
+          id: dest.id,
+          name: `${dest.city}, ${dest.country}`,
+          category: dest.hasBeaches ? 'beach' : dest.hasMountains ? 'hiking_trail' : 'tourist_attraction',
+          country: dest.country,
+          city: dest.city,
+          destinationId: dest.id,
+          lat: dest.lat,
+          lng: dest.lng,
+          providerLinks: [],
+          photoUrls: [],
+          notes: dest.summary,
+          price: match.estimatedMonthlyPreferred,
+          priceCurrency: state.preferences.preferredCurrency,
+          pricingFrequency: 'month',
+          datePrices: [],
+          tags: match.score !== null ? [`${match.score}% match`] : [],
+          source: dest.dataStatus,
+          priority: 'medium',
+          status: isSaved ? 'favourite' : 'interested',
+          collectionIds: [],
+          tripIds: [],
+          createdAt: dest.createdAt,
+          updatedAt: dest.updatedAt,
+        };
+      }),
+    [filtered, state.preferences.preferredCurrency, state.savedDestinationIds]
   );
 
   const toggleCompare = (id: string) => {
@@ -191,15 +195,15 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
       {/* Header & Sub-tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#1C1917] dark:text-[#F5F2EB]">
             Explore Destinations
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-xs text-[#57534E] dark:text-[#A8A29E]">
             Asia &amp; South America research database ({allDestinations.length} cities; exploratory destinations separated; unknowns clearly marked).
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+        <div className="flex flex-wrap items-center gap-1 rounded-[12px] bg-[#EFECE6] p-1 dark:bg-[#2A2723]">
           {[
             { id: 'discover', label: 'Discover', icon: Search },
             { id: 'calendar', label: 'Seasonal Calendar', icon: Calendar },
@@ -207,18 +211,19 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
             { id: 'import', label: 'Import Research', icon: Upload },
           ].map((t) => {
             const Icon = t.icon;
+            const active = subTab === t.id;
             return (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setSubTab(t.id as typeof subTab)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                  subTab === t.id
-                    ? 'bg-white text-slate-900 shadow-xs dark:bg-teal-600 dark:text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                className={`inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-xs font-medium transition-colors duration-150 ease-out whitespace-nowrap ${
+                  active
+                    ? 'bg-[#2F5D50]/14 text-[#2F5D50] border border-[#2F5D50]/25 font-semibold dark:bg-[#52947E]/18 dark:text-[#52947E] dark:border-[#52947E]/35'
+                    : 'border border-transparent text-[#57534E] hover:text-[#1C1917] dark:text-[#A8A29E] dark:hover:text-[#F5F2EB]'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
                 {t.label}
               </button>
             );
@@ -230,17 +235,17 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
       {subTab === 'discover' && (
         <div className="space-y-4">
           {/* Filter Panel */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 dark:border-slate-800 dark:bg-[#111B2E]">
+          <div className="we-card p-4 space-y-3.5">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <div className="relative lg:col-span-2">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#57534E] dark:text-[#A8A29E]" strokeWidth={1.5} />
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search city, country, or lifestyle…"
                   aria-label="Search destinations"
-                  className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  className="we-input w-full py-2 pl-9 pr-3 text-sm"
                 />
               </div>
               <select
@@ -250,7 +255,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                   setContinent(e.target.value as Continent | 'all');
                   setCountry('all');
                 }}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input px-3 py-2 text-sm"
               >
                 <option value="all">Asia &amp; South America</option>
                 <option value="Asia">Asia</option>
@@ -261,7 +266,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                 aria-label="Filter by country"
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input px-3 py-2 text-sm"
               >
                 <option value="all">All countries</option>
                 {countries.map((c) => (
@@ -272,7 +277,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                 aria-label="Travel month"
                 value={travelMonth}
                 onChange={(e) => setTravelMonth(Number(e.target.value))}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input px-3 py-2 text-sm"
               >
                 {MONTH_LABELS.map((m, idx) => (
                   <option key={m} value={idx + 1}>Travel month: {m}</option>
@@ -285,7 +290,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                 aria-label="Maximum monthly cost"
                 value={maxBudget}
                 onChange={(e) => setMaxBudget(Number(e.target.value))}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input px-3 py-1.5 text-xs font-mono"
               >
                 <option value={0}>Any monthly cost</option>
                 <option value={1000}>Under {formatMoney(1000, state.preferences.preferredCurrency)}/mo</option>
@@ -309,10 +314,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                   key={btn.label}
                   type="button"
                   onClick={btn.toggle}
-                  className={`rounded-lg border px-2.5 py-1.5 font-medium transition-colors whitespace-nowrap ${
-                    btn.active
-                      ? 'border-teal-600 bg-teal-600 text-white'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                  className={`px-3 py-1.5 font-medium whitespace-nowrap ${
+                    btn.active ? 'we-chip-sage font-semibold' : 'we-chip-neutral'
                   }`}
                 >
                   {btn.label}
@@ -320,9 +323,9 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800">
-              <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400">
-                <span className="tabular-nums font-medium text-slate-800 dark:text-slate-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2DDD5] pt-3 text-xs dark:border-[#332F2A]">
+              <div className="flex flex-wrap items-center gap-3 text-[#57534E] dark:text-[#A8A29E]">
+                <span className="font-mono tabular-nums font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
                   {filtered.length} destinations shown
                 </span>
                 {continent === 'all' && (
@@ -331,31 +334,35 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                       type="checkbox"
                       checked={!hideExploratory}
                       onChange={(e) => setHideExploratory(!e.target.checked)}
-                      className="accent-teal-600"
+                      className="h-4 w-4 rounded accent-[#2F5D50] dark:accent-[#52947E]"
                     />
                     Include exploratory (Suriname, Guyana, French Guiana)
                   </label>
                 )}
               </div>
 
-              <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
+              <div className="flex items-center gap-1 rounded-[10px] bg-[#EFECE6] p-0.5 dark:bg-[#2A2723]">
                 <button
                   type="button"
                   onClick={() => setViewMode('list')}
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium ${
-                    viewMode === 'list' ? 'bg-white text-slate-900 shadow-xs dark:bg-teal-600 dark:text-white' : 'text-slate-600 dark:text-slate-300'
+                  className={`inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1 text-xs font-medium transition-colors duration-150 ease-out ${
+                    viewMode === 'list'
+                      ? 'bg-[#FFFFFF] text-[#1C1917] shadow-xs dark:bg-[#201E1B] dark:text-[#F5F2EB]'
+                      : 'text-[#57534E] dark:text-[#A8A29E]'
                   }`}
                 >
-                  <List className="h-3.5 w-3.5" /> List
+                  <List className="h-3.5 w-3.5" strokeWidth={1.5} /> List
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewMode('map')}
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium ${
-                    viewMode === 'map' ? 'bg-white text-slate-900 shadow-xs dark:bg-teal-600 dark:text-white' : 'text-slate-600 dark:text-slate-300'
+                  className={`inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1 text-xs font-medium transition-colors duration-150 ease-out ${
+                    viewMode === 'map'
+                      ? 'bg-[#FFFFFF] text-[#1C1917] shadow-xs dark:bg-[#201E1B] dark:text-[#F5F2EB]'
+                      : 'text-[#57534E] dark:text-[#A8A29E]'
                   }`}
                 >
-                  <MapIcon className="h-3.5 w-3.5" /> Map
+                  <MapIcon className="h-3.5 w-3.5" strokeWidth={1.5} /> Map
                 </button>
               </div>
             </div>
@@ -371,16 +378,16 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
               onSelectPlace={(p) => onOpenDestination(p.id)}
             />
           ) : filtered.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-[#111B2E]">
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+            <div className="we-card p-8 text-center">
+              <p className="text-sm font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
                 No destinations match those combined filters.
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[#57534E] dark:text-[#A8A29E]">
                 Try broadening your weather month, budget cap, or safety/visa filters.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
               {filtered.map(({ dest, match }) => {
                 const isSaved = state.savedDestinationIds.includes(dest.id);
                 const isCompared = compareIds.includes(dest.id);
@@ -391,10 +398,16 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                 const netMeta = ratingTone(dest.internetReliability);
                 const rwMeta = remoteWorkPermissionMeta(dest.immigration.remoteWorkingPermission);
 
+                const cardTags = [
+                  dest.hasBeaches ? 'Beaches' : null,
+                  dest.hasMountains ? 'Mountains' : null,
+                  dest.immigration.digitalNomadVisaAvailable ? 'Nomad visa' : null,
+                ].filter(Boolean) as string[];
+
                 return (
                   <article
                     key={dest.id}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-colors hover:border-teal-500/50 dark:border-slate-800 dark:bg-[#111B2E]"
+                    className="we-card group flex flex-col overflow-hidden hover:border-[#2F5D50]/45 dark:hover:border-[#52947E]/50"
                   >
                     <button
                       type="button"
@@ -402,53 +415,51 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                       className="block text-left"
                       aria-label={`Open ${dest.city}, ${dest.country} profile`}
                     >
-                      <DestinationVisual destination={dest} className="h-40" />
+                      <DestinationVisual
+                        destination={dest}
+                        className="h-48"
+                        matchScore={match.score}
+                        cappedByRisk={match.cappedByRisk}
+                        tags={cardTags}
+                        topLeftBadge={
+                          isSaved ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#52947E]/50 bg-[#2F5D50]/85 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+                              <Bookmark className="h-3 w-3" strokeWidth={1.5} />
+                              Saved
+                            </span>
+                          ) : undefined
+                        }
+                      />
                     </button>
 
                     <div className="flex flex-1 flex-col p-4">
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
+                        <span className="font-mono text-sm font-semibold text-[#1C1917] dark:text-[#F5F2EB] tabular-nums">
                           {match.estimatedMonthlyPreferred !== undefined
                             ? `~${formatMoney(match.estimatedMonthlyPreferred, state.preferences.preferredCurrency)}/mo`
                             : 'Budget: Unknown'}
                         </span>
-                        <span
-                          className={`font-mono font-semibold tabular-nums ${
-                            match.score === null
-                              ? 'text-slate-500'
-                              : match.cappedByRisk
-                                ? 'text-amber-700 dark:text-amber-400'
-                                : match.score >= 75
-                                  ? 'text-emerald-700 dark:text-emerald-400'
-                                  : 'text-slate-700 dark:text-slate-300'
-                          }`}
-                        >
-                          {match.score !== null ? `${match.score}% match` : 'Score: Unknown'}
+                        <span className="font-mono text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E] tabular-nums">
+                          {match.localWorkHoursLabel}
                         </span>
                       </div>
 
-                      <div className="mt-2.5 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-                        <div className="flex justify-between">
-                          <span className="text-slate-500">Local work hours ({MONTH_LABELS[travelMonth - 1]})</span>
-                          <span className="font-mono font-medium tabular-nums text-slate-900 dark:text-white">
-                            {match.localWorkHoursLabel}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-slate-500">Recommended months</span>
-                          <span className="truncate max-w-[165px] text-right font-medium text-slate-800 dark:text-slate-200">
+                      <div className="mt-3 space-y-1.5 text-xs text-[#57534E] dark:text-[#A8A29E]">
+                        <div className="flex justify-between gap-2">
+                          <span>Recommended months</span>
+                          <span className="truncate max-w-[165px] text-right font-medium text-[#1C1917] dark:text-[#F5F2EB]">
                             {recommendedMonths.length > 0 ? recommendedMonths.slice(0, 5).join(', ') : 'Unknown'}
                           </span>
                         </div>
-                        <div className="flex justify-between">
-                          <span className="text-slate-500">Internet / Safety</span>
-                          <span className="font-medium">
+                        <div className="flex justify-between gap-2">
+                          <span>Internet / Safety</span>
+                          <span className="font-medium text-[#1C1917] dark:text-[#F5F2EB]">
                             {netMeta.label} · {safeMeta.label}
                           </span>
                         </div>
-                        <div className="flex justify-between">
-                          <span className="text-slate-500">Nomad visa</span>
-                          <span className="font-medium">
+                        <div className="flex justify-between gap-2">
+                          <span>Nomad visa</span>
+                          <span className="font-medium text-[#1C1917] dark:text-[#F5F2EB]">
                             {dest.immigration.digitalNomadVisaAvailable === true
                               ? 'Available'
                               : dest.immigration.digitalNomadVisaAvailable === false
@@ -461,17 +472,17 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                       <div className="mt-3 flex flex-wrap items-center gap-1.5">
                         <SemanticLabel tone={rwMeta.tone}>{rwMeta.label}</SemanticLabel>
                         {match.cappedByRisk && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                            <AlertTriangle className="h-3 w-3" /> Check warnings
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#B45309] dark:text-[#F59E0B]">
+                            <AlertTriangle className="h-3 w-3" strokeWidth={1.5} /> Check warnings
                           </span>
                         )}
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                      <div className="mt-auto pt-4 flex items-center justify-between gap-2 border-t border-[#E2DDD5] dark:border-[#332F2A] mt-4">
                         <button
                           type="button"
                           onClick={() => onOpenDestination(dest.id)}
-                          className="text-xs font-semibold text-teal-700 hover:underline dark:text-teal-400"
+                          className="text-xs font-semibold text-[#2F5D50] hover:underline dark:text-[#52947E]"
                         >
                           View full profile
                         </button>
@@ -479,10 +490,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                           <button
                             type="button"
                             onClick={() => toggleCompare(dest.id)}
-                            className={`rounded-md border px-2 py-1 text-[11px] font-medium ${
-                              isCompared
-                                ? 'border-teal-600 bg-teal-600/10 text-teal-800 dark:text-teal-300'
-                                : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
+                            className={`px-2.5 py-1 text-[11px] font-medium ${
+                              isCompared ? 'we-chip-sage font-semibold' : 'we-chip-neutral'
                             }`}
                           >
                             {isCompared ? 'Comparing' : 'Compare'}
@@ -491,13 +500,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                             type="button"
                             onClick={() => toggleSaveDestination(dest.id)}
                             aria-label={isSaved ? `Unsave ${dest.city}` : `Save ${dest.city}`}
-                            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold ${
-                              isSaved
-                                ? 'bg-[#0F1E36] text-white dark:bg-teal-600'
-                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200'
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold ${
+                              isSaved ? 'we-chip-sage' : 'we-chip-neutral'
                             }`}
                           >
-                            <Bookmark className="h-3 w-3" />
+                            <Bookmark className="h-3 w-3" strokeWidth={1.5} />
                             {isSaved ? 'Saved' : 'Save'}
                           </button>
                         </div>
@@ -514,13 +521,13 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
       {/* SEASONAL TRAVEL CALENDAR TAB */}
       {subTab === 'calendar' && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111B2E]">
+          <div className="we-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                <h2 className="font-display text-sm font-bold text-[#1C1917] dark:text-[#F5F2EB]">
                   January–December Seasonal Travel Calendar
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
                   Historical climate patterns (monsoons, burning seasons, typhoons, extreme heat, crowds). Select any month column to filter recommended cities.
                 </p>
               </div>
@@ -535,17 +542,17 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[760px] border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 text-left text-slate-500 dark:border-slate-800">
+                  <tr className="border-b border-[#E2DDD5] text-left text-[#57534E] dark:border-[#332F2A] dark:text-[#A8A29E]">
                     <th className="py-2 pr-3 font-semibold">Destination</th>
                     {MONTH_LABELS.map((m, idx) => (
                       <th key={m} className="px-1 py-2 text-center">
                         <button
                           type="button"
                           onClick={() => setTravelMonth(idx + 1)}
-                          className={`rounded px-1.5 py-0.5 font-semibold ${
+                          className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors duration-150 ease-out ${
                             travelMonth === idx + 1
-                              ? 'bg-[#0F1E36] text-white dark:bg-teal-600'
-                              : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                              ? 'we-chip-sage'
+                              : 'hover:bg-[#EFECE6] dark:hover:bg-[#2A2723]'
                           }`}
                         >
                           {m}
@@ -554,19 +561,19 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-[#E2DDD5]/70 dark:divide-[#332F2A]">
                   {allDestinations
                     .filter((d) => d.dataStatus === 'demonstration')
                     .map((dest) => (
-                      <tr key={dest.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                      <tr key={dest.id} className="hover:bg-[#EFECE6]/50 dark:hover:bg-[#2A2723]/50">
                         <td className="py-2.5 pr-3">
                           <button
                             type="button"
                             onClick={() => onOpenDestination(dest.id)}
-                            className="font-semibold text-slate-900 hover:text-teal-700 dark:text-white dark:hover:text-teal-400 text-left"
+                            className="font-semibold text-[#1C1917] hover:text-[#2F5D50] dark:text-[#F5F2EB] dark:hover:text-[#52947E] text-left"
                           >
                             {dest.city}
-                            <span className="block text-[11px] font-normal text-slate-500">
+                            <span className="block text-[11px] font-normal text-[#57534E] dark:text-[#A8A29E]">
                               {dest.country}
                             </span>
                           </button>
@@ -575,18 +582,18 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                           const meta = climateTone(mc.status);
                           const cellClass =
                             mc.status === 'recommended'
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-900'
+                              ? 'bg-[#2F5D50]/12 text-[#2F5D50] border-[#2F5D50]/25 dark:bg-[#52947E]/15 dark:text-[#52947E] dark:border-[#52947E]/30'
                               : mc.status === 'good'
-                                ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900'
+                                ? 'bg-[#B45309]/10 text-[#B45309] border-[#B45309]/25 dark:bg-[#F59E0B]/15 dark:text-[#F59E0B] dark:border-[#F59E0B]/30'
                                 : mc.status === 'less_favourable'
-                                  ? 'bg-red-50 text-red-800 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-900'
-                                  : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700';
+                                  ? 'bg-[#B91C1C]/10 text-[#B91C1C] border-[#B91C1C]/25 dark:bg-[#EF4444]/15 dark:text-[#EF4444] dark:border-[#EF4444]/30'
+                                  : 'bg-[#EFECE6] text-[#57534E] border-[#E2DDD5] dark:bg-[#2A2723] dark:text-[#A8A29E] dark:border-[#332F2A]';
                           return (
                             <td key={mc.month} className="p-1 text-center">
                               <div
                                 title={`${dest.city} (${MONTH_LABELS[mc.month - 1]}): ${mc.reason}`}
-                                className={`rounded border px-1 py-1 text-[10px] font-semibold ${cellClass} ${
-                                  mc.month === travelMonth ? 'ring-2 ring-[#0F1E36] dark:ring-teal-400' : ''
+                                className={`rounded-full border px-1.5 py-1 text-[10px] font-semibold ${cellClass} ${
+                                  mc.month === travelMonth ? 'ring-1.5 ring-[#2F5D50] dark:ring-[#52947E]' : ''
                                 }`}
                               >
                                 {meta.short}
@@ -601,11 +608,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
             </div>
 
             {/* Selected month detailed explanations */}
-            <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-800">
-              <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+            <div className="mt-5 border-t border-[#E2DDD5] pt-4 dark:border-[#332F2A]">
+              <h3 className="font-display text-xs font-bold text-[#1C1917] dark:text-[#F5F2EB]">
                 {MONTH_LABELS[travelMonth - 1]} climate reasons &amp; hazards
               </h3>
-              <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {allDestinations
                   .filter((d) => d.dataStatus === 'demonstration')
                   .slice(0, 9)
@@ -613,12 +620,12 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                     const mc = d.monthlyClimate[travelMonth - 1];
                     const meta = climateTone(mc.status);
                     return (
-                      <div key={d.id} className="rounded-lg border border-slate-200 p-2.5 text-xs dark:border-slate-800">
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold text-slate-900 dark:text-white">{d.city}</span>
+                      <div key={d.id} className="rounded-[12px] border border-[#E2DDD5] bg-[#EFECE6]/45 p-3 text-xs dark:border-[#332F2A] dark:bg-[#2A2723]/55">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-[#1C1917] dark:text-[#F5F2EB]">{d.city}</span>
                           <SemanticLabel tone={meta.tone}>{meta.label}</SemanticLabel>
                         </div>
-                        <p className="mt-1 text-slate-600 dark:text-slate-300">{mc.reason}</p>
+                        <p className="mt-1.5 text-[#57534E] dark:text-[#A8A29E]">{mc.reason}</p>
                       </div>
                     );
                   })}
@@ -630,35 +637,35 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
 
       {/* COMPARE DESTINATIONS TAB */}
       {subTab === 'compare' && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111B2E]">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+        <div className="we-card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2DDD5] dark:border-[#332F2A]">
+            <h2 className="font-display text-sm font-bold text-[#1C1917] dark:text-[#F5F2EB]">
               Side-by-side Destination Comparison ({MONTH_LABELS[travelMonth - 1]})
             </h2>
-            <p className="text-xs text-slate-500">Select up to 4 cities from the Discover tab.</p>
+            <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">Select up to 4 cities from the Discover tab.</p>
           </div>
           {comparedDestinations.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500">
+            <p className="py-8 text-center text-sm text-[#57534E] dark:text-[#A8A29E]">
               Click “Compare” on any destination cards to view them side by side.
             </p>
           ) : (
             <div className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[640px] text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800">
-                    <th className="py-2 pr-4 text-left text-slate-500">Criterion</th>
+                  <tr className="border-b border-[#E2DDD5] dark:border-[#332F2A]">
+                    <th className="py-2 pr-4 text-left text-[#57534E] dark:text-[#A8A29E]">Criterion</th>
                     {comparedDestinations.map(({ dest }) => (
-                      <th key={dest.id} className="px-3 py-2 text-left font-bold text-slate-900 dark:text-white">
+                      <th key={dest.id} className="px-3 py-2 text-left font-bold text-[#1C1917] dark:text-[#F5F2EB]">
                         {dest.city}, {dest.country}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-[#E2DDD5]/70 dark:divide-[#332F2A]">
                   <tr>
-                    <td className="py-2.5 pr-4 text-slate-500">Estimated monthly budget</td>
+                    <td className="py-2.5 pr-4 text-[#57534E] dark:text-[#A8A29E]">Estimated monthly budget</td>
                     {comparedDestinations.map(({ dest, match }) => (
-                      <td key={dest.id} className="px-3 py-2.5 font-mono font-semibold tabular-nums">
+                      <td key={dest.id} className="px-3 py-2.5 font-mono font-semibold tabular-nums text-[#1C1917] dark:text-[#F5F2EB]">
                         {match.estimatedMonthlyPreferred !== undefined
                           ? formatMoney(match.estimatedMonthlyPreferred, state.preferences.preferredCurrency)
                           : 'Unknown'}
@@ -666,51 +673,51 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                     ))}
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-4 text-slate-500">Local working hours</td>
+                    <td className="py-2.5 pr-4 text-[#57534E] dark:text-[#A8A29E]">Local working hours</td>
                     {comparedDestinations.map(({ dest, match }) => (
-                      <td key={dest.id} className="px-3 py-2.5 font-mono tabular-nums">
+                      <td key={dest.id} className="px-3 py-2.5 font-mono tabular-nums text-[#1C1917] dark:text-[#F5F2EB]">
                         {match.localWorkHoursLabel}
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-4 text-slate-500">Internet reliability</td>
+                    <td className="py-2.5 pr-4 text-[#57534E] dark:text-[#A8A29E]">Internet reliability</td>
                     {comparedDestinations.map(({ dest }) => (
-                      <td key={dest.id} className="px-3 py-2.5">{ratingTone(dest.internetReliability).label}</td>
+                      <td key={dest.id} className="px-3 py-2.5 text-[#1C1917] dark:text-[#F5F2EB]">{ratingTone(dest.internetReliability).label}</td>
                     ))}
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-4 text-slate-500">Coworking availability</td>
+                    <td className="py-2.5 pr-4 text-[#57534E] dark:text-[#A8A29E]">Coworking availability</td>
                     {comparedDestinations.map(({ dest }) => (
-                      <td key={dest.id} className="px-3 py-2.5">{ratingTone(dest.coworkingAvailability).label}</td>
+                      <td key={dest.id} className="px-3 py-2.5 text-[#1C1917] dark:text-[#F5F2EB]">{ratingTone(dest.coworkingAvailability).label}</td>
                     ))}
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-4 text-slate-500">Tourist safety</td>
+                    <td className="py-2.5 pr-4 text-[#57534E] dark:text-[#A8A29E]">Tourist safety</td>
                     {comparedDestinations.map(({ dest }) => (
-                      <td key={dest.id} className="px-3 py-2.5">{safetyTone(dest.touristSafety).label}</td>
+                      <td key={dest.id} className="px-3 py-2.5 text-[#1C1917] dark:text-[#F5F2EB]">{safetyTone(dest.touristSafety).label}</td>
                     ))}
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-4 text-slate-500">Remote-working permission</td>
+                    <td className="py-2.5 pr-4 text-[#57534E] dark:text-[#A8A29E]">Remote-working permission</td>
                     {comparedDestinations.map(({ dest }) => (
-                      <td key={dest.id} className="px-3 py-2.5">
+                      <td key={dest.id} className="px-3 py-2.5 text-[#1C1917] dark:text-[#F5F2EB]">
                         {remoteWorkPermissionMeta(dest.immigration.remoteWorkingPermission).label}
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-4 text-slate-500">{MONTH_LABELS[travelMonth - 1]} climate</td>
+                    <td className="py-2.5 pr-4 text-[#57534E] dark:text-[#A8A29E]">{MONTH_LABELS[travelMonth - 1]} climate</td>
                     {comparedDestinations.map(({ dest }) => (
-                      <td key={dest.id} className="px-3 py-2.5">
+                      <td key={dest.id} className="px-3 py-2.5 text-[#1C1917] dark:text-[#F5F2EB]">
                         {climateTone(dest.monthlyClimate[travelMonth - 1]?.status || 'unknown').label}
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-4 text-slate-500">Personal match score</td>
+                    <td className="py-2.5 pr-4 text-[#57534E] dark:text-[#A8A29E]">Personal match score</td>
                     {comparedDestinations.map(({ dest, match }) => (
-                      <td key={dest.id} className="px-3 py-2.5 font-mono font-bold tabular-nums">
+                      <td key={dest.id} className="px-3 py-2.5 font-mono font-bold tabular-nums text-[#2F5D50] dark:text-[#52947E]">
                         {match.score !== null ? `${match.score}/100 (${match.statusLabel})` : 'Unknown'}
                       </td>
                     ))}
@@ -724,15 +731,12 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
 
       {/* IMPORT RESEARCH TAB */}
       {subTab === 'import' && (
-        <form
-          onSubmit={handleImportResearch}
-          className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-[#111B2E]"
-        >
+        <form onSubmit={handleImportResearch} className="we-card p-5 space-y-4">
           <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h2 className="font-display text-sm font-bold text-[#1C1917] dark:text-[#F5F2EB]">
               Import Additional Destination Research (CSV or JSON)
             </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-[#57534E] dark:text-[#A8A29E]">
               Migrate research from Notion or spreadsheets. Unprovided visa, safety, internet, and cost fields are strictly marked as awaiting research.
             </p>
           </div>
@@ -740,8 +744,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
             <button
               type="button"
               onClick={() => setImportFormat('csv')}
-              className={`rounded-lg px-3 py-1.5 font-medium ${
-                importFormat === 'csv' ? 'bg-[#0F1E36] text-white dark:bg-teal-600' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+              className={`px-3.5 py-1.5 font-semibold ${
+                importFormat === 'csv' ? 'we-chip-sage' : 'we-chip-neutral'
               }`}
             >
               CSV
@@ -749,8 +753,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
             <button
               type="button"
               onClick={() => setImportFormat('json')}
-              className={`rounded-lg px-3 py-1.5 font-medium ${
-                importFormat === 'json' ? 'bg-[#0F1E36] text-white dark:bg-teal-600' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+              className={`px-3.5 py-1.5 font-semibold ${
+                importFormat === 'json' ? 'we-chip-sage' : 'we-chip-neutral'
               }`}
             >
               JSON
@@ -765,17 +769,14 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
                 ? 'city,country,continent,timeZone,lat,lng,summary\nLisbon,Portugal,Asia,Europe/Lisbon,38.7223,-9.1393,Sunny Atlantic base'
                 : '[{"city":"Tbilisi","country":"Georgia","continent":"Asia","timeZone":"Asia/Tbilisi","lat":41.7151,"lng":44.8271,"summary":"Walkable Caucasus hub"}]'
             }
-            className="w-full rounded-xl border border-slate-300 bg-white p-3 font-mono text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="we-input w-full p-3 font-mono text-xs"
           />
           {importStatus && (
-            <p className="text-xs font-medium text-teal-700 dark:text-teal-400 flex items-center gap-1.5">
-              <Check className="h-3.5 w-3.5" /> {importStatus}
+            <p className="text-xs font-medium text-[#2F5D50] dark:text-[#52947E] flex items-center gap-1.5">
+              <Check className="h-3.5 w-3.5" strokeWidth={1.5} /> {importStatus}
             </p>
           )}
-          <button
-            type="submit"
-            className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
-          >
+          <button type="submit" className="we-btn-primary px-4 py-2 text-xs">
             Import Destination Records
           </button>
         </form>

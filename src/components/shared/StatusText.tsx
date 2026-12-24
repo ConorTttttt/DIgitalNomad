@@ -35,32 +35,38 @@ import type {
 
 export const PLACE_CATEGORY_META: Record<
   PlaceCategory,
-  { label: string; color: string; hex: string; icon: React.ComponentType<{ className?: string }>; group: 'accommodation' | 'work' | 'fitness' | 'essentials' | 'lifestyle' }
+  {
+    label: string;
+    color: string;
+    hex: string;
+    icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+    group: 'accommodation' | 'work' | 'fitness' | 'essentials' | 'lifestyle';
+  }
 > = {
-  apartment: { label: 'Apartment', color: 'text-teal-700 dark:text-teal-300', hex: '#0D9488', icon: Home, group: 'accommodation' },
-  hotel: { label: 'Hotel', color: 'text-teal-700 dark:text-teal-300', hex: '#0F766E', icon: Building2, group: 'accommodation' },
-  hostel: { label: 'Hostel', color: 'text-cyan-700 dark:text-cyan-300', hex: '#0891B2', icon: Bed, group: 'accommodation' },
-  coliving: { label: 'Coliving', color: 'text-emerald-700 dark:text-emerald-300', hex: '#059669', icon: Users, group: 'accommodation' },
-  coworking: { label: 'Coworking space', color: 'text-indigo-700 dark:text-indigo-300', hex: '#4338CA', icon: Briefcase, group: 'work' },
-  gym: { label: 'Gym', color: 'text-amber-700 dark:text-amber-300', hex: '#D97706', icon: Dumbbell, group: 'fitness' },
-  swimming_pool: { label: 'Swimming pool', color: 'text-sky-700 dark:text-sky-300', hex: '#0284C7', icon: Waves, group: 'fitness' },
-  yoga_studio: { label: 'Yoga studio', color: 'text-emerald-700 dark:text-emerald-300', hex: '#10B981', icon: Sparkles, group: 'fitness' },
-  cafe: { label: 'Café', color: 'text-amber-800 dark:text-amber-300', hex: '#B45309', icon: Coffee, group: 'lifestyle' },
-  restaurant: { label: 'Restaurant', color: 'text-orange-700 dark:text-orange-300', hex: '#EA580C', icon: Utensils, group: 'lifestyle' },
-  supermarket: { label: 'Supermarket', color: 'text-lime-700 dark:text-lime-300', hex: '#4D7C0F', icon: ShoppingCart, group: 'essentials' },
-  pharmacy: { label: 'Pharmacy', color: 'text-rose-700 dark:text-rose-300', hex: '#BE123C', icon: Pill, group: 'essentials' },
-  hospital: { label: 'Hospital', color: 'text-red-700 dark:text-red-300', hex: '#DC2626', icon: Hospital, group: 'essentials' },
-  laundry: { label: 'Laundry', color: 'text-slate-700 dark:text-slate-300', hex: '#475569', icon: Shirt, group: 'essentials' },
-  scooter_rental: { label: 'Scooter rental', color: 'text-slate-700 dark:text-slate-300', hex: '#334155', icon: Bike, group: 'essentials' },
-  bicycle_rental: { label: 'Bicycle rental', color: 'text-slate-700 dark:text-slate-300', hex: '#334155', icon: Bike, group: 'essentials' },
-  transport_station: { label: 'Transport station', color: 'text-blue-700 dark:text-blue-300', hex: '#1D4ED8', icon: Train, group: 'essentials' },
-  beach: { label: 'Beach', color: 'text-sky-700 dark:text-sky-300', hex: '#0369A1', icon: Umbrella, group: 'lifestyle' },
-  hiking_trail: { label: 'Hiking trail', color: 'text-green-700 dark:text-green-300', hex: '#15803D', icon: Mountain, group: 'lifestyle' },
-  tourist_attraction: { label: 'Attraction', color: 'text-violet-700 dark:text-violet-300', hex: '#6D28D9', icon: Landmark, group: 'lifestyle' },
-  bar: { label: 'Bar', color: 'text-rose-700 dark:text-rose-300', hex: '#9F1239', icon: Wine, group: 'lifestyle' },
-  social_venue: { label: 'Social venue', color: 'text-teal-700 dark:text-teal-300', hex: '#0F766E', icon: Users, group: 'lifestyle' },
-  activity: { label: 'Activity', color: 'text-emerald-700 dark:text-emerald-300', hex: '#047857', icon: Compass, group: 'lifestyle' },
-  custom: { label: 'Custom', color: 'text-slate-700 dark:text-slate-300', hex: '#475569', icon: MapPin, group: 'lifestyle' },
+  apartment: { label: 'Apartment', color: 'text-[#2F5D50] dark:text-[#52947E]', hex: '#2F5D50', icon: Home, group: 'accommodation' },
+  hotel: { label: 'Hotel', color: 'text-[#2F5D50] dark:text-[#52947E]', hex: '#3B6E5F', icon: Building2, group: 'accommodation' },
+  hostel: { label: 'Hostel', color: 'text-[#2F5D50] dark:text-[#52947E]', hex: '#487E6E', icon: Bed, group: 'accommodation' },
+  coliving: { label: 'Coliving', color: 'text-[#2F5D50] dark:text-[#52947E]', hex: '#2F5D50', icon: Users, group: 'accommodation' },
+  coworking: { label: 'Coworking space', color: 'text-[#1C1917] dark:text-[#F5F2EB]', hex: '#57534E', icon: Briefcase, group: 'work' },
+  gym: { label: 'Gym', color: 'text-[#B45309] dark:text-[#F59E0B]', hex: '#B45309', icon: Dumbbell, group: 'fitness' },
+  swimming_pool: { label: 'Swimming pool', color: 'text-[#2F5D50] dark:text-[#52947E]', hex: '#2F5D50', icon: Waves, group: 'fitness' },
+  yoga_studio: { label: 'Yoga studio', color: 'text-[#2F5D50] dark:text-[#52947E]', hex: '#52947E', icon: Sparkles, group: 'fitness' },
+  cafe: { label: 'Café', color: 'text-[#B45309] dark:text-[#F59E0B]', hex: '#B45309', icon: Coffee, group: 'lifestyle' },
+  restaurant: { label: 'Restaurant', color: 'text-[#C2410C] dark:text-[#EA580C]', hex: '#C2410C', icon: Utensils, group: 'lifestyle' },
+  supermarket: { label: 'Supermarket', color: 'text-[#2F5D50] dark:text-[#52947E]', hex: '#3F6B54', icon: ShoppingCart, group: 'essentials' },
+  pharmacy: { label: 'Pharmacy', color: 'text-[#B91C1C] dark:text-[#EF4444]', hex: '#B91C1C', icon: Pill, group: 'essentials' },
+  hospital: { label: 'Hospital', color: 'text-[#B91C1C] dark:text-[#EF4444]', hex: '#B91C1C', icon: Hospital, group: 'essentials' },
+  laundry: { label: 'Laundry', color: 'text-[#57534E] dark:text-[#A8A29E]', hex: '#57534E', icon: Shirt, group: 'essentials' },
+  scooter_rental: { label: 'Scooter rental', color: 'text-[#57534E] dark:text-[#A8A29E]', hex: '#57534E', icon: Bike, group: 'essentials' },
+  bicycle_rental: { label: 'Bicycle rental', color: 'text-[#57534E] dark:text-[#A8A29E]', hex: '#57534E', icon: Bike, group: 'essentials' },
+  transport_station: { label: 'Transport station', color: 'text-[#1C1917] dark:text-[#F5F2EB]', hex: '#57534E', icon: Train, group: 'essentials' },
+  beach: { label: 'Beach', color: 'text-[#2F5D50] dark:text-[#52947E]', hex: '#2F5D50', icon: Umbrella, group: 'lifestyle' },
+  hiking_trail: { label: 'Hiking trail', color: 'text-[#2F5D50] dark:text-[#52947E]', hex: '#2F5D50', icon: Mountain, group: 'lifestyle' },
+  tourist_attraction: { label: 'Attraction', color: 'text-[#B45309] dark:text-[#F59E0B]', hex: '#B45309', icon: Landmark, group: 'lifestyle' },
+  bar: { label: 'Bar', color: 'text-[#C2410C] dark:text-[#EA580C]', hex: '#C2410C', icon: Wine, group: 'lifestyle' },
+  social_venue: { label: 'Social venue', color: 'text-[#2F5D50] dark:text-[#52947E]', hex: '#2F5D50', icon: Users, group: 'lifestyle' },
+  activity: { label: 'Activity', color: 'text-[#2F5D50] dark:text-[#52947E]', hex: '#2F5D50', icon: Compass, group: 'lifestyle' },
+  custom: { label: 'Custom', color: 'text-[#57534E] dark:text-[#A8A29E]', hex: '#57534E', icon: MapPin, group: 'lifestyle' },
 };
 
 export const PLACE_STATUS_LABELS: Record<PlaceStatus, { label: string; tone: 'green' | 'amber' | 'red' | 'grey' | 'teal' }> = {
@@ -74,11 +80,16 @@ export const PLACE_STATUS_LABELS: Record<PlaceStatus, { label: string; tone: 'gr
 };
 
 export const TONE_CLASSES: Record<'green' | 'amber' | 'red' | 'grey' | 'teal', string> = {
-  green: 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-900',
-  teal: 'text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 border-teal-200 dark:border-teal-900',
-  amber: 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-900',
-  red: 'text-red-800 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-900',
-  grey: 'text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700',
+  green:
+    'text-[#2F5D50] dark:text-[#52947E] bg-[#2F5D50]/12 dark:bg-[#52947E]/15 border-[#2F5D50]/25 dark:border-[#52947E]/35',
+  teal:
+    'text-[#2F5D50] dark:text-[#52947E] bg-[#2F5D50]/12 dark:bg-[#52947E]/15 border-[#2F5D50]/25 dark:border-[#52947E]/35',
+  amber:
+    'text-[#B45309] dark:text-[#F59E0B] bg-[#B45309]/10 dark:bg-[#F59E0B]/15 border-[#B45309]/25 dark:border-[#F59E0B]/35',
+  red:
+    'text-[#B91C1C] dark:text-[#EF4444] bg-[#B91C1C]/10 dark:bg-[#EF4444]/15 border-[#B91C1C]/25 dark:border-[#EF4444]/35',
+  grey:
+    'text-[#57534E] dark:text-[#A8A29E] bg-[#EFECE6] dark:bg-[#2A2723] border-[#E2DDD5] dark:border-[#332F2A]',
 };
 
 export const SemanticLabel: React.FC<{
@@ -86,7 +97,7 @@ export const SemanticLabel: React.FC<{
   children: React.ReactNode;
 }> = ({ tone, children }) => (
   <span
-    className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${TONE_CLASSES[tone]}`}
+    className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${TONE_CLASSES[tone]}`}
   >
     {children}
   </span>
@@ -158,45 +169,101 @@ export function remoteWorkPermissionMeta(p: RemoteWorkPermission): {
 export const DestinationVisual: React.FC<{
   destination: Destination;
   className?: string;
-}> = ({ destination, className = 'h-44' }) => {
+  matchScore?: number | null;
+  cappedByRisk?: boolean;
+  topLeftBadge?: React.ReactNode;
+  tags?: string[];
+  subtitle?: string;
+}> = ({
+  destination,
+  className = 'h-48',
+  matchScore = null,
+  cappedByRisk = false,
+  topLeftBadge,
+  tags = [],
+  subtitle,
+}) => {
   const [imgFailed, setImgFailed] = useState(false);
+
+  const matchPill =
+    matchScore !== null && matchScore !== undefined ? (
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold backdrop-blur-md shadow-sm ${
+          cappedByRisk
+            ? 'border-[#F59E0B]/50 bg-[#161513]/65 text-[#FDE68A]'
+            : 'border-white/25 bg-[#161513]/50 text-[#F5F2EB]'
+        }`}
+      >
+        <span
+          className={`h-1.5 w-1.5 rounded-full ${
+            cappedByRisk ? 'bg-[#F59E0B]' : 'bg-[#52947E]'
+          }`}
+        />
+        {matchScore}% match
+      </span>
+    ) : null;
+
+  const overlayContent = (
+    <>
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#161513]/90 via-[#161513]/40 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#161513]/45 to-transparent" />
+
+      <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">{topLeftBadge}</div>
+        {matchPill}
+      </div>
+
+      <div className="absolute bottom-3.5 left-4 right-4 space-y-2 text-[#F5F2EB]">
+        <div className="flex items-end justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-display text-lg font-bold leading-tight tracking-tight text-white drop-shadow-xs">
+              {destination.city}
+            </p>
+            <p className="text-xs text-[#F5F2EB]/85">
+              {subtitle || `${destination.country} · ${destination.continent}`}
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full border border-white/20 bg-[#161513]/45 px-2 py-0.5 font-mono text-[11px] font-medium text-[#F5F2EB] backdrop-blur-md">
+            {destination.localCurrency}
+          </span>
+        </div>
+
+        {tags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {tags.slice(0, 3).map((tag) => (
+              <span
+                key={tag}
+                className="rounded-full border border-white/20 bg-white/12 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-md"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
 
   if (destination.imageUrl && !imgFailed) {
     return (
-      <div className={`relative overflow-hidden bg-slate-900 ${className}`}>
+      <div className={`relative overflow-hidden bg-[#201E1B] ${className}`}>
         <img
           src={destination.imageUrl}
           alt={`${destination.city}, ${destination.country}`}
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F1E36]/75 via-[#0F1E36]/20 to-transparent" />
-        <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between text-white">
-          <div>
-            <p className="text-base font-bold leading-tight">{destination.city}</p>
-            <p className="text-xs text-slate-200">{destination.country}</p>
-          </div>
-          <span className="font-mono text-[11px] text-slate-200">
-            {destination.localCurrency}
-          </span>
-        </div>
+        {overlayContent}
       </div>
     );
   }
 
   return (
     <div
-      className={`relative flex flex-col justify-between overflow-hidden bg-gradient-to-br ${destination.accentGradient} p-4 text-white ${className}`}
+      className={`relative overflow-hidden bg-gradient-to-br from-[#2F5D50] via-[#201E1B] to-[#161513] ${className}`}
     >
-      <div className="flex items-center justify-between text-[11px] text-teal-200/90">
-        <span>{destination.continent}</span>
-        <span className="font-mono">{destination.localCurrency}</span>
-      </div>
-      <div>
-        <p className="font-display text-lg font-bold tracking-tight text-white">{destination.city}</p>
-        <p className="text-xs text-slate-300">{destination.country}</p>
-      </div>
+      {overlayContent}
     </div>
   );
 };

@@ -143,7 +143,6 @@ export const LifestylePlansPanel: React.FC = () => {
     const cur = preferences.preferredCurrency;
     const items: LifestylePlanItem[] = [];
 
-    // Accommodation
     const accom = accomOptions.find((p) => p.id === accomPlaceId);
     const accomRaw = accom
       ? accom.accommodationDetails?.monthlyPrice ??
@@ -161,7 +160,6 @@ export const LifestylePlansPanel: React.FC = () => {
       savedPlaceId: accom?.id,
     });
 
-    // Coworking (respect anti-double-counting)
     const cw = coworkingOptions.find((p) => p.id === coworkingPlaceId);
     const cwRaw = cw
       ? cw.coworkingDetails?.monthlyMembershipPrice ??
@@ -185,7 +183,6 @@ export const LifestylePlansPanel: React.FC = () => {
       includedInAccommodation: coworkingIncluded,
     });
 
-    // Gym (respect anti-double-counting)
     const gym = gymOptions.find((p) => p.id === gymPlaceId);
     const gymRaw = gym
       ? gym.gymDetails?.monthlyPrice ??
@@ -298,10 +295,13 @@ export const LifestylePlansPanel: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header & City Filter */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <div className="we-card flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="flex flex-wrap items-center gap-3">
           <div>
-            <label htmlFor="lp-dest-select" className="block text-xs font-medium text-slate-500 dark:text-slate-400">
+            <label
+              htmlFor="lp-dest-select"
+              className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]"
+            >
               Destination city
             </label>
             <select
@@ -311,7 +311,7 @@ export const LifestylePlansPanel: React.FC = () => {
                 setSelectedDestId(e.target.value);
                 setAssignMessage('');
               }}
-              className="mt-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="we-input mt-1 px-3 py-2 text-sm font-medium"
             >
               {allDestinations.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -320,7 +320,7 @@ export const LifestylePlansPanel: React.FC = () => {
               ))}
             </select>
           </div>
-          <p className="max-w-md text-xs text-slate-500 dark:text-slate-400">
+          <p className="max-w-md text-xs text-[#57534E] dark:text-[#A8A29E] leading-relaxed">
             Combine saved accommodation, coworking, gym, and monthly essentials into comparable city plans. Amenities already included in accommodation are automatically set to £0 to avoid double-counting.
           </p>
         </div>
@@ -328,17 +328,19 @@ export const LifestylePlansPanel: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowBuilder((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F1E36] px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-teal-600 dark:hover:bg-teal-500"
+          className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm ${
+            showBuilder ? 'we-btn-secondary' : 'we-btn-primary'
+          }`}
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4" strokeWidth={1.5} />
           {showBuilder ? 'Close Plan Builder' : 'New Lifestyle Plan'}
         </button>
       </div>
 
       {assignMessage && (
-        <div className="flex items-center justify-between rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-900 dark:border-teal-900 dark:bg-teal-950/50 dark:text-teal-200">
+        <div className="flex items-center justify-between rounded-2xl border border-[#2F5D50]/25 bg-[#2F5D50]/10 px-4 py-3 text-sm text-[#2F5D50] dark:border-[#52947E]/30 dark:bg-[#52947E]/15 dark:text-[#52947E]">
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-teal-600 shrink-0" />
+            <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             {assignMessage}
           </span>
           <button
@@ -355,14 +357,14 @@ export const LifestylePlansPanel: React.FC = () => {
       {showBuilder && (
         <form
           onSubmit={handleCreatePlan}
-          className="rounded-2xl border border-teal-200 bg-white p-5 shadow-xs space-y-4 dark:border-teal-900/60 dark:bg-slate-900"
+          className="we-card border-[#2F5D50]/35 dark:border-[#52947E]/40 p-5 space-y-4"
         >
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+          <h3 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB]">
             Create Lifestyle Plan for {dest.city}
           </h3>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                 Plan name
               </label>
               <input
@@ -371,11 +373,11 @@ export const LifestylePlansPanel: React.FC = () => {
                 value={planName}
                 onChange={(e) => setPlanName(e.target.value)}
                 placeholder="e.g. Plan C — Quiet Studio + Walkable Gym"
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                 Short description
               </label>
               <input
@@ -383,20 +385,20 @@ export const LifestylePlansPanel: React.FC = () => {
                 value={planDesc}
                 onChange={(e) => setPlanDesc(e.target.value)}
                 placeholder="e.g. Private apartment near Nimman with 24h coworking"
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                 Primary accommodation
               </label>
               <select
                 value={accomPlaceId}
                 onChange={(e) => setAccomPlaceId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               >
                 <option value="">Use destination tier estimate</option>
                 {accomOptions.map((p) => (
@@ -409,14 +411,14 @@ export const LifestylePlansPanel: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                 Primary coworking space
               </label>
               <select
                 value={coworkingPlaceId}
                 disabled={coworkingIncluded}
                 onChange={(e) => setCoworkingPlaceId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm disabled:opacity-60"
               >
                 {coworkingIncluded ? (
                   <option value="">Included in accommodation (0 double-count)</option>
@@ -435,14 +437,14 @@ export const LifestylePlansPanel: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                 Primary gym / fitness
               </label>
               <select
                 value={gymPlaceId}
                 disabled={gymIncluded}
                 onChange={(e) => setGymPlaceId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm disabled:opacity-60"
               >
                 {gymIncluded ? (
                   <option value="">Included in accommodation (0 double-count)</option>
@@ -463,13 +465,13 @@ export const LifestylePlansPanel: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                 Backup accommodation (optional)
               </label>
               <select
                 value={backupAccomId}
                 onChange={(e) => setBackupAccomId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               >
                 <option value="">None selected</option>
                 {accomOptions.map((p) => (
@@ -480,13 +482,13 @@ export const LifestylePlansPanel: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                 Backup coworking space (optional)
               </label>
               <select
                 value={backupCoworkingId}
                 onChange={(e) => setBackupCoworkingId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               >
                 <option value="">None selected</option>
                 {coworkingOptions.map((p) => (
@@ -500,7 +502,7 @@ export const LifestylePlansPanel: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             <div>
-              <label className="block text-xs text-slate-600 dark:text-slate-400">
+              <label className="block text-xs text-[#57534E] dark:text-[#A8A29E]">
                 Food ({preferences.preferredCurrency}/mo)
               </label>
               <input
@@ -508,11 +510,11 @@ export const LifestylePlansPanel: React.FC = () => {
                 min={0}
                 value={foodMonthly}
                 onChange={(e) => setFoodMonthly(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-2.5 py-1.5 text-sm font-mono tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-600 dark:text-slate-400">
+              <label className="block text-xs text-[#57534E] dark:text-[#A8A29E]">
                 Groceries ({preferences.preferredCurrency}/mo)
               </label>
               <input
@@ -520,11 +522,11 @@ export const LifestylePlansPanel: React.FC = () => {
                 min={0}
                 value={groceriesMonthly}
                 onChange={(e) => setGroceriesMonthly(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-2.5 py-1.5 text-sm font-mono tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-600 dark:text-slate-400">
+              <label className="block text-xs text-[#57534E] dark:text-[#A8A29E]">
                 Transport ({preferences.preferredCurrency}/mo)
               </label>
               <input
@@ -532,31 +534,31 @@ export const LifestylePlansPanel: React.FC = () => {
                 min={0}
                 value={transportMonthly}
                 onChange={(e) => setTransportMonthly(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-2.5 py-1.5 text-sm font-mono tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-600 dark:text-slate-400">
-                Data & utilities ({preferences.preferredCurrency}/mo)
+              <label className="block text-xs text-[#57534E] dark:text-[#A8A29E]">
+                Data &amp; utilities ({preferences.preferredCurrency}/mo)
               </label>
               <input
                 type="number"
                 min={0}
                 value={utilitiesAndData}
                 onChange={(e) => setUtilitiesAndData(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-2.5 py-1.5 text-sm font-mono tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-600 dark:text-slate-400">
-                Insurance & misc ({preferences.preferredCurrency}/mo)
+              <label className="block text-xs text-[#57534E] dark:text-[#A8A29E]">
+                Insurance &amp; misc ({preferences.preferredCurrency}/mo)
               </label>
               <input
                 type="number"
                 min={0}
                 value={insuranceAndOther}
                 onChange={(e) => setInsuranceAndOther(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-2.5 py-1.5 text-sm font-mono tabular-nums"
               />
             </div>
           </div>
@@ -565,14 +567,11 @@ export const LifestylePlansPanel: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowBuilder(false)}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-300"
+              className="we-btn-secondary px-4 py-2 text-sm"
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
-            >
+            <button type="submit" className="we-btn-primary px-4 py-2 text-sm">
               Save Lifestyle Plan
             </button>
           </div>
@@ -581,11 +580,11 @@ export const LifestylePlansPanel: React.FC = () => {
 
       {/* Side-by-Side Lifestyle Plans for the Selected City */}
       {cityPlans.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-900">
-          <p className="text-sm font-semibold text-slate-900 dark:text-white">
+        <div className="rounded-2xl border border-dashed border-[#E2DDD5] bg-white p-8 text-center dark:border-[#332F2A] dark:bg-[#201E1B]">
+          <p className="font-display text-sm font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
             No lifestyle plans created for {dest.city} yet.
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[#57534E] dark:text-[#A8A29E]">
             Click “New Lifestyle Plan” above to combine your saved accommodation, coworking space, gym, and monthly costs.
           </p>
         </div>
@@ -598,6 +597,10 @@ export const LifestylePlansPanel: React.FC = () => {
               exchangeRates
             );
             const withinBudget = calc.total <= preferences.monthlyBudget;
+            const budgetPct =
+              preferences.monthlyBudget > 0
+                ? Math.min(100, Math.round((calc.total / preferences.monthlyBudget) * 100))
+                : 0;
             const isFocused = activeFocusedPlan?.id === plan.id;
             const backupAccom = savedPlaces.find((p) => p.id === plan.backupAccommodationPlaceId);
             const backupCw = savedPlaces.find((p) => p.id === plan.backupCoworkingPlaceId);
@@ -605,33 +608,35 @@ export const LifestylePlansPanel: React.FC = () => {
             return (
               <div
                 key={plan.id}
-                className={`rounded-2xl border bg-white p-5 transition-all dark:bg-slate-900 ${
+                className={`we-card p-5 transition-all duration-150 ${
                   isFocused
-                    ? 'border-teal-500 ring-1 ring-teal-500/30'
-                    : 'border-slate-200 dark:border-slate-800'
+                    ? 'border-[#2F5D50] ring-1 ring-[#2F5D50]/25 dark:border-[#52947E] dark:ring-[#52947E]/30'
+                    : ''
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                      <h3 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB]">
                         {plan.name}
                       </h3>
                       {plan.isPreferred && <SemanticLabel tone="teal">Preferred</SemanticLabel>}
-                      {plan.isDemonstration && <SemanticLabel tone="grey">Demo</SemanticLabel>}
+                      {plan.isDemonstration && <SemanticLabel tone="amber">Demonstration</SemanticLabel>}
                     </div>
                     {plan.description && (
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      <p className="mt-1 text-xs text-[#57534E] dark:text-[#A8A29E]">
                         {plan.description}
                       </p>
                     )}
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-xl font-bold text-slate-900 dark:text-white tabular-nums">
+                    <p className="text-xl font-bold font-mono tabular-nums text-[#1C1917] dark:text-[#F5F2EB]">
                       {formatMoney(calc.total, calc.currency)}
-                      <span className="text-xs font-normal text-slate-500">/mo</span>
+                      <span className="text-xs font-sans font-normal text-[#57534E] dark:text-[#A8A29E]">
+                        /mo
+                      </span>
                     </p>
-                    <SemanticLabel tone={withinBudget ? 'green' : 'amber'}>
+                    <SemanticLabel tone={withinBudget ? 'green' : 'red'}>
                       {withinBudget
                         ? `Under ${formatMoney(preferences.monthlyBudget, preferences.preferredCurrency)} target`
                         : `${formatMoney(calc.total - preferences.monthlyBudget, preferences.preferredCurrency)} over target`}
@@ -639,15 +644,29 @@ export const LifestylePlansPanel: React.FC = () => {
                   </div>
                 </div>
 
+                {/* 4px Budget Fit Tracker */}
+                {preferences.monthlyBudget > 0 && (
+                  <div className="mt-3 we-progress-track">
+                    <div
+                      style={{ width: `${budgetPct}%` }}
+                      className={`we-progress-fill ${
+                        withinBudget
+                          ? 'bg-[#2F5D50] dark:bg-[#52947E]'
+                          : 'bg-[#B91C1C] dark:bg-[#EF4444]'
+                      }`}
+                    />
+                  </div>
+                )}
+
                 {/* Anti-double-counting confirmation */}
                 {calc.includedSavingsNotes.length > 0 && (
-                  <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  <div className="mt-3 rounded-xl border border-[#2F5D50]/25 bg-[#2F5D50]/10 px-3 py-2 text-xs text-[#2F5D50] dark:border-[#52947E]/30 dark:bg-[#52947E]/15 dark:text-[#52947E]">
                     Double-counting prevented: {calc.includedSavingsNotes.join('; ')}.
                   </div>
                 )}
 
                 {/* Itemised Breakdown */}
-                <div className="mt-4 divide-y divide-slate-100 text-xs dark:divide-slate-800">
+                <div className="mt-4 divide-y divide-[#E2DDD5] text-xs dark:divide-[#332F2A]">
                   {plan.items.map((item) => {
                     const converted = Math.round(
                       convertCurrency(
@@ -658,16 +677,16 @@ export const LifestylePlansPanel: React.FC = () => {
                       )
                     );
                     return (
-                      <div key={item.id} className="flex items-center justify-between py-2">
+                      <div key={item.id} className="flex items-center justify-between py-2 gap-2">
                         <div>
-                          <span className="font-medium text-slate-800 dark:text-slate-200">
+                          <span className="font-medium text-[#1C1917] dark:text-[#F5F2EB]">
                             {item.label}
                           </span>
-                          <span className="ml-1.5 text-slate-400 capitalize">
+                          <span className="ml-1.5 text-[#57534E] dark:text-[#A8A29E] capitalize">
                             ({item.category.replace('_', ' ')})
                           </span>
                         </div>
-                        <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
+                        <span className="font-semibold font-mono tabular-nums text-[#1C1917] dark:text-[#F5F2EB] shrink-0">
                           {item.includedInAccommodation
                             ? 'Included (£0)'
                             : formatMoney(converted, preferences.preferredCurrency)}
@@ -678,48 +697,52 @@ export const LifestylePlansPanel: React.FC = () => {
                 </div>
 
                 {(backupAccom || backupCw) && (
-                  <div className="mt-3 rounded-lg bg-slate-50 p-2.5 text-xs text-slate-600 dark:bg-slate-800/70 dark:text-slate-300 space-y-1">
+                  <div className="mt-3 we-subsurface p-3 text-xs text-[#57534E] dark:text-[#A8A29E] space-y-1">
                     {backupAccom && (
                       <p>
-                        <strong>Backup accommodation:</strong> {backupAccom.name}
+                        <strong className="text-[#1C1917] dark:text-[#F5F2EB]">
+                          Backup accommodation:
+                        </strong>{' '}
+                        {backupAccom.name}
                       </p>
                     )}
                     {backupCw && (
                       <p>
-                        <strong>Backup coworking:</strong> {backupCw.name}
+                        <strong className="text-[#1C1917] dark:text-[#F5F2EB]">
+                          Backup coworking:
+                        </strong>{' '}
+                        {backupCw.name}
                       </p>
                     )}
                   </div>
                 )}
 
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#E2DDD5] pt-3 dark:border-[#332F2A]">
                   <button
                     type="button"
                     onClick={() => setFocusedPlanId(plan.id)}
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
-                      isFocused
-                        ? 'bg-teal-600 text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200'
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${
+                      isFocused ? 'we-chip-sage font-semibold' : 'we-chip-neutral'
                     }`}
                   >
-                    <MapPin className="h-3.5 w-3.5" />
+                    <MapPin className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Show on Map
                   </button>
                   <button
                     type="button"
                     onClick={() => handleAssignToMatchingTripStay(plan)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-teal-600/30 bg-teal-50 px-2.5 py-1.5 text-xs font-medium text-teal-800 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-300"
+                    className="we-chip-sage inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
                   >
-                    <Check className="h-3.5 w-3.5" />
+                    <Check className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Assign to Trip Stay
                   </button>
                   {!plan.isPreferred && (
                     <button
                       type="button"
                       onClick={() => setPreferredLifestylePlan(plan.id, plan.destinationId)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+                      className="we-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
                     >
-                      <Star className="h-3.5 w-3.5" />
+                      <Star className="h-3.5 w-3.5" strokeWidth={1.5} />
                       Set Preferred
                     </button>
                   )}
@@ -727,9 +750,9 @@ export const LifestylePlansPanel: React.FC = () => {
                     type="button"
                     onClick={() => deleteLifestylePlan(plan.id)}
                     aria-label={`Delete ${plan.name}`}
-                    className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                    className="ml-auto inline-flex items-center gap-1 rounded-[10px] px-2 py-1.5 text-xs font-medium text-[#B91C1C] hover:bg-[#B91C1C]/10 transition-colors duration-150 dark:text-[#EF4444] dark:hover:bg-[#EF4444]/15"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>
@@ -740,13 +763,13 @@ export const LifestylePlansPanel: React.FC = () => {
 
       {/* Map & Walking Distances for Focused Plan */}
       {activeFocusedPlan && focusedPlanPlaces.length > 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="we-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB]">
                 Daily Routine Map: {activeFocusedPlan.name}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
                 Visualising linked accommodation, coworking, gym, and backups with estimated walking times.
               </p>
             </div>
@@ -755,10 +778,17 @@ export const LifestylePlansPanel: React.FC = () => {
                 {planDistances.map((d) => (
                   <span
                     key={`${d.from}-${d.to}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-200 tabular-nums"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#EFECE6] px-3 py-1 text-xs text-[#1C1917] dark:bg-[#2A2723] dark:text-[#F5F2EB]"
                   >
-                    <Footprints className="h-3.5 w-3.5 text-teal-600" />
-                    {d.to}: <strong>{d.walkingMinutes} min walk</strong> ({d.distanceKm} km)
+                    <Footprints
+                      className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]"
+                      strokeWidth={1.5}
+                    />
+                    {d.to}:{' '}
+                    <strong className="font-mono tabular-nums">{d.walkingMinutes} min walk</strong>{' '}
+                    <span className="font-mono tabular-nums text-[#57534E] dark:text-[#A8A29E]">
+                      ({d.distanceKm} km)
+                    </span>
                   </span>
                 ))}
               </div>

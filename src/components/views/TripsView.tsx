@@ -261,15 +261,21 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
     return { planned: Math.round(planned), actual: Math.round(actual), totalNights };
   }, [activeTrip, lifestylePlans, preferences, exchangeRates]);
 
+  const spendPct =
+    budgetTotals.planned > 0
+      ? Math.round((budgetTotals.actual / budgetTotals.planned) * 100)
+      : 0;
+  const spendOverrun = budgetTotals.planned > 0 && budgetTotals.actual > budgetTotals.planned;
+
   return (
     <div className="space-y-6">
       {/* Section Header & Sub-Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Trips & Lifestyle Planning
+          <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#1C1917] dark:text-[#F5F2EB]">
+            Trips &amp; Lifestyle Planning
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-[#57534E] dark:text-[#A8A29E]">
             Multi-destination itineraries, city lifestyle plans, DST-aware working hours, budgets, and visa tracking.
           </p>
         </div>
@@ -278,7 +284,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
       <div
         role="tablist"
         aria-label="Trip planning tools"
-        className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-slate-900"
+        className="we-card flex flex-wrap gap-1.5 p-1.5"
       >
         {(
           [
@@ -298,13 +304,13 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
               role="tab"
               aria-selected={active}
               onClick={() => setSubTab(tab.id)}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs whitespace-nowrap ${
                 active
-                  ? 'bg-[#0F1E36] text-white dark:bg-teal-600'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                  ? 'we-chip-sage font-semibold'
+                  : 'rounded-full font-medium text-[#57534E] hover:bg-[#EFECE6] hover:text-[#1C1917] transition-colors duration-150 dark:text-[#A8A29E] dark:hover:bg-[#2A2723] dark:hover:text-[#F5F2EB]'
               }`}
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
               {tab.label}
             </button>
           );
@@ -320,20 +326,23 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
       {subTab === 'itineraries' && (
         <div className="space-y-6">
           {/* Trip Selector Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="we-card flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="flex flex-wrap items-center gap-2">
               {trips.map((t) => (
                 <button
                   key={t.id}
                   type="button"
                   onClick={() => setSelectedTripId(t.id)}
-                  className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                  className={`px-3.5 py-1.5 text-xs ${
                     activeTrip?.id === t.id
-                      ? 'bg-[#0F1E36] text-white dark:bg-teal-600'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                      ? 'we-chip-sage font-semibold'
+                      : 'we-chip-neutral font-medium'
                   }`}
                 >
-                  {t.name} ({t.stays.length} {t.stays.length === 1 ? 'stop' : 'stops'})
+                  {t.name}{' '}
+                  <span className="font-mono tabular-nums opacity-80">
+                    ({t.stays.length} {t.stays.length === 1 ? 'stop' : 'stops'})
+                  </span>
                 </button>
               ))}
             </div>
@@ -341,18 +350,18 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
               <button
                 type="button"
                 onClick={() => setShowNewTrip((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700"
+                className="we-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
                 New Trip
               </button>
               {activeTrip && trips.length > 1 && (
                 <button
                   type="button"
                   onClick={() => deleteTrip(activeTrip.id)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-2 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400"
+                  className="inline-flex items-center gap-1 rounded-[10px] border border-[#B91C1C]/30 px-2.5 py-2 text-xs font-medium text-[#B91C1C] hover:bg-[#B91C1C]/10 transition-colors duration-150 dark:border-[#EF4444]/35 dark:text-[#EF4444] dark:hover:bg-[#EF4444]/15"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                   Delete
                 </button>
               )}
@@ -363,14 +372,14 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
           {showNewTrip && (
             <form
               onSubmit={handleCreateTrip}
-              className="rounded-2xl border border-teal-200 bg-white p-5 space-y-4 dark:border-teal-900/60 dark:bg-slate-900"
+              className="we-card border-[#2F5D50]/35 dark:border-[#52947E]/40 p-5 space-y-4"
             >
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB]">
                 Create Multi-Destination Trip
               </h3>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                     Trip name
                   </label>
                   <input
@@ -379,17 +388,17 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                     value={newTripName}
                     onChange={(e) => setNewTripName(e.target.value)}
                     placeholder="e.g. Autumn Chiang Mai & Tokyo Workation"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="we-input mt-1 w-full px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                     First destination
                   </label>
                   <select
                     value={newTripFirstDestId}
                     onChange={(e) => setNewTripFirstDestId(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="we-input mt-1 w-full px-3 py-2 text-sm"
                   >
                     {allDestinations.map((d) => (
                       <option key={d.id} value={d.id}>
@@ -399,7 +408,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                     Description (optional)
                   </label>
                   <input
@@ -407,7 +416,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                     value={newTripDesc}
                     onChange={(e) => setNewTripDesc(e.target.value)}
                     placeholder="Remote work goals or theme"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="we-input mt-1 w-full px-3 py-2 text-sm"
                   />
                 </div>
               </div>
@@ -415,14 +424,11 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                 <button
                   type="button"
                   onClick={() => setShowNewTrip(false)}
-                  className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-700 dark:border-slate-700 dark:text-slate-300"
+                  className="we-btn-secondary px-3.5 py-2 text-xs"
                 >
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  className="rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
-                >
+                <button type="submit" className="we-btn-primary px-4 py-2 text-xs">
                   Create Trip
                 </button>
               </div>
@@ -432,34 +438,42 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
           {activeTrip && (
             <>
               {/* Active Trip Summary + View Mode Switcher */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
+              <div className="we-card p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-display text-lg font-bold text-[#1C1917] dark:text-[#F5F2EB]">
                         {activeTrip.name}
                       </h2>
-                      {activeTrip.isDemonstration && <SemanticLabel tone="grey">Demo trip</SemanticLabel>}
+                      {activeTrip.isDemonstration && (
+                        <SemanticLabel tone="amber">Demonstration</SemanticLabel>
+                      )}
                     </div>
                     {activeTrip.description && (
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      <p className="mt-0.5 text-xs text-[#57534E] dark:text-[#A8A29E]">
                         {activeTrip.description}
                       </p>
                     )}
-                    <div className="mt-2 flex flex-wrap gap-4 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+                    <div className="mt-2.5 flex flex-wrap gap-4 text-xs text-[#57534E] dark:text-[#A8A29E]">
                       <span>
-                        <strong>{activeTrip.stays.length}</strong> destinations ·{' '}
-                        <strong>{budgetTotals.totalNights}</strong> nights
+                        <strong className="font-mono tabular-nums text-[#1C1917] dark:text-[#F5F2EB]">
+                          {activeTrip.stays.length}
+                        </strong>{' '}
+                        destinations ·{' '}
+                        <strong className="font-mono tabular-nums text-[#1C1917] dark:text-[#F5F2EB]">
+                          {budgetTotals.totalNights}
+                        </strong>{' '}
+                        nights
                       </span>
                       <span>
                         Planned:{' '}
-                        <strong>
+                        <strong className="font-mono tabular-nums text-[#1C1917] dark:text-[#F5F2EB]">
                           {formatMoney(budgetTotals.planned, preferences.preferredCurrency)}
                         </strong>
                       </span>
                       <span>
                         Logged expenses:{' '}
-                        <strong>
+                        <strong className="font-mono tabular-nums text-[#2F5D50] dark:text-[#52947E]">
                           {formatMoney(budgetTotals.actual, preferences.preferredCurrency)}
                         </strong>
                       </span>
@@ -467,7 +481,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+                    <div className="flex max-w-full flex-wrap items-center gap-1 rounded-2xl bg-[#EFECE6] p-1 dark:bg-[#2A2723] sm:rounded-full">
                       {(
                         [
                           { id: 'timeline', label: 'Timeline' },
@@ -481,10 +495,10 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                           key={m.id}
                           type="button"
                           onClick={() => setViewMode(m.id)}
-                          className={`rounded-md px-2.5 py-1 text-xs font-medium ${
+                          className={`px-2.5 py-1 text-xs font-medium sm:px-3 ${
                             viewMode === m.id
-                              ? 'bg-white text-slate-900 shadow-xs dark:bg-teal-600 dark:text-white'
-                              : 'text-slate-600 dark:text-slate-300'
+                              ? 'we-chip-sage font-semibold'
+                              : 'rounded-full text-[#57534E] hover:text-[#1C1917] transition-colors duration-150 dark:text-[#A8A29E] dark:hover:text-[#F5F2EB]'
                           }`}
                         >
                           {m.label}
@@ -494,9 +508,9 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                     <button
                       type="button"
                       onClick={() => setShowAddStay((v) => !v)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#0F1E36] px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-teal-600"
+                      className="we-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
                       Add Stop
                     </button>
                   </div>
@@ -506,16 +520,16 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                 {showAddStay && (
                   <form
                     onSubmit={handleAddStay}
-                    className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-4 dark:border-slate-700 dark:bg-slate-800/60"
+                    className="grid grid-cols-1 gap-3 rounded-xl border border-[#E2DDD5] bg-[#F7F5F0] p-4 sm:grid-cols-4 dark:border-[#332F2A] dark:bg-[#161513]"
                   >
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                      <label className="block text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E]">
                         Destination
                       </label>
                       <select
                         value={stayDestId}
                         onChange={(e) => setStayDestId(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                        className="we-input mt-1 w-full px-2.5 py-1.5 text-xs"
                       >
                         {allDestinations.map((d) => (
                           <option key={d.id} value={d.id}>
@@ -525,7 +539,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                      <label className="block text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E]">
                         Arrival date
                       </label>
                       <input
@@ -533,11 +547,11 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                         required
                         value={stayArrival}
                         onChange={(e) => setStayArrival(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                        className="we-input mt-1 w-full px-2.5 py-1.5 text-xs font-mono tabular-nums"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                      <label className="block text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E]">
                         Departure date
                       </label>
                       <input
@@ -545,20 +559,17 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                         required
                         value={stayDeparture}
                         onChange={(e) => setStayDeparture(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                        className="we-input mt-1 w-full px-2.5 py-1.5 text-xs font-mono tabular-nums"
                       />
                     </div>
                     <div className="flex items-end gap-2">
-                      <button
-                        type="submit"
-                        className="flex-1 rounded-lg bg-teal-600 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"
-                      >
+                      <button type="submit" className="we-btn-primary flex-1 py-1.5 text-xs">
                         Add Stop
                       </button>
                       <button
                         type="button"
                         onClick={() => setShowAddStay(false)}
-                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs dark:border-slate-600"
+                        className="we-btn-secondary px-2.5 py-1.5 text-xs"
                       >
                         Cancel
                       </button>
@@ -568,8 +579,8 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
 
                 {/* Advisory Warnings Banner */}
                 {advisories.length > 0 && (
-                  <div className="space-y-2 border-t border-slate-100 pt-4 dark:border-slate-800">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div className="space-y-2 border-t border-[#E2DDD5] pt-4 dark:border-[#332F2A]">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#57534E] dark:text-[#A8A29E]">
                       Live Trip Advisory Warnings ({advisories.length})
                     </h3>
                     <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -578,16 +589,18 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                           key={warn.id}
                           className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs ${
                             warn.severity === 'high'
-                              ? 'border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200'
+                              ? 'border-[#B91C1C]/25 bg-[#B91C1C]/8 text-[#B91C1C] dark:border-[#EF4444]/30 dark:bg-[#EF4444]/12 dark:text-[#EF4444]'
                               : warn.severity === 'medium'
-                                ? 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
-                                : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300'
+                                ? 'border-[#B45309]/25 bg-[#B45309]/8 text-[#B45309] dark:border-[#F59E0B]/30 dark:bg-[#F59E0B]/12 dark:text-[#F59E0B]'
+                                : 'border-[#E2DDD5] bg-[#EFECE6]/70 text-[#57534E] dark:border-[#332F2A] dark:bg-[#2A2723]/70 dark:text-[#A8A29E]'
                           }`}
                         >
-                          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.5} />
                           <div>
                             <p className="font-semibold">{warn.title}</p>
-                            <p className="mt-0.5 opacity-90">{warn.explanation}</p>
+                            <p className="mt-0.5 opacity-90 text-[#1C1917] dark:text-[#F5F2EB]">
+                              {warn.explanation}
+                            </p>
                           </div>
                         </div>
                       ))}
@@ -598,10 +611,10 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
 
               {/* VIEW MODE: MAP */}
               {viewMode === 'map' && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                  <h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <MapIcon className="h-4 w-4 text-teal-600" />
-                    Trip Route & Linked Places Map
+                <div className="we-card p-5">
+                  <h3 className="mb-3 font-display text-sm font-bold text-[#1C1917] dark:text-[#F5F2EB] flex items-center gap-2">
+                    <MapIcon className="h-4 w-4 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
+                    Trip Route &amp; Linked Places Map
                   </h3>
                   <InteractiveMap
                     places={tripMapPlaces}
@@ -615,9 +628,12 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
 
               {/* VIEW MODE: CALENDAR */}
               {viewMode === 'calendar' && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <CalendarIcon className="h-4 w-4 text-teal-600" />
+                <div className="we-card p-5 space-y-4">
+                  <h3 className="font-display text-sm font-bold text-[#1C1917] dark:text-[#F5F2EB] flex items-center gap-2">
+                    <CalendarIcon
+                      className="h-4 w-4 text-[#2F5D50] dark:text-[#52947E]"
+                      strokeWidth={1.5}
+                    />
                     Itinerary Schedule Overview
                   </h3>
                   <div className="space-y-3">
@@ -627,17 +643,17 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                       return (
                         <div
                           key={stay.id}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800"
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2DDD5] p-4 dark:border-[#332F2A]"
                         >
                           <div className="flex items-center gap-3">
-                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0F1E36] text-xs font-bold text-white dark:bg-teal-600">
+                            <span className="we-chip-sage flex h-8 w-8 items-center justify-center text-xs font-mono font-bold">
                               {idx + 1}
                             </span>
                             <div>
-                              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                              <p className="font-display text-sm font-bold text-[#1C1917] dark:text-[#F5F2EB]">
                                 {stay.city}, {stay.country}
                               </p>
-                              <p className="text-xs text-slate-500 tabular-nums">
+                              <p className="text-xs text-[#57534E] dark:text-[#A8A29E] font-mono tabular-nums">
                                 {stay.arrivalDate} → {stay.departureDate} ({nights} nights)
                               </p>
                             </div>
@@ -669,28 +685,63 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
               {/* VIEW MODE: BUDGET SUMMARY & EXPENSE LOGGER */}
               {viewMode === 'budget' && (
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                      <Wallet className="h-4 w-4 text-teal-600" />
-                      Planned vs Actual Spend
-                    </h3>
+                  <div className="we-card p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB] flex items-center gap-2">
+                        <Wallet
+                          className="h-4 w-4 text-[#2F5D50] dark:text-[#52947E]"
+                          strokeWidth={1.5}
+                        />
+                        Planned vs Actual Spend
+                      </h3>
+                      <SemanticLabel tone={spendOverrun ? 'red' : spendPct >= 85 ? 'amber' : 'green'}>
+                        {spendOverrun ? 'Over planned budget' : `${spendPct}% logged`}
+                      </SemanticLabel>
+                    </div>
+
+                    <div className="we-progress-track">
+                      <div
+                        style={{ width: `${Math.min(100, spendPct)}%` }}
+                        className={`we-progress-fill ${
+                          spendOverrun
+                            ? 'bg-[#B91C1C] dark:bg-[#EF4444]'
+                            : spendPct >= 85
+                              ? 'bg-[#B45309] dark:bg-[#F59E0B]'
+                              : 'bg-[#2F5D50] dark:bg-[#52947E]'
+                        }`}
+                      />
+                    </div>
+
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-xl bg-slate-50 p-3.5 dark:bg-slate-800/70">
-                        <p className="text-xs text-slate-500">Planned Trip Budget</p>
-                        <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white tabular-nums">
+                      <div className="we-subsurface p-3.5">
+                        <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+                          Planned Trip Budget
+                        </p>
+                        <p className="mt-1 text-xl font-bold font-mono tabular-nums text-[#1C1917] dark:text-[#F5F2EB]">
                           {formatMoney(budgetTotals.planned, preferences.preferredCurrency)}
                         </p>
                       </div>
-                      <div className="rounded-xl bg-slate-50 p-3.5 dark:bg-slate-800/70">
-                        <p className="text-xs text-slate-500">Logged Actual Spend</p>
-                        <p className="mt-1 text-xl font-bold text-teal-700 dark:text-teal-400 tabular-nums">
+                      <div className="we-subsurface p-3.5">
+                        <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+                          Logged Actual Spend
+                        </p>
+                        <p
+                          className={`mt-1 text-xl font-bold font-mono tabular-nums ${
+                            spendOverrun
+                              ? 'text-[#B91C1C] dark:text-[#EF4444]'
+                              : 'text-[#2F5D50] dark:text-[#52947E]'
+                          }`}
+                        >
                           {formatMoney(budgetTotals.actual, preferences.preferredCurrency)}
                         </p>
                       </div>
                     </div>
 
-                    <form onSubmit={handleAddExpense} className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
-                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <form
+                      onSubmit={handleAddExpense}
+                      className="space-y-3 border-t border-[#E2DDD5] pt-4 dark:border-[#332F2A]"
+                    >
+                      <p className="text-xs font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
                         Log Trip Expense
                       </p>
                       <div className="grid grid-cols-2 gap-2">
@@ -700,18 +751,18 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                           value={expDesc}
                           onChange={(e) => setExpDesc(e.target.value)}
                           placeholder="Description (e.g. Flight LHR→CNX)"
-                          className="col-span-2 rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          className="we-input col-span-2 px-3 py-2 text-xs"
                         />
                         <select
                           value={expCategory}
                           onChange={(e) => setExpCategory(e.target.value)}
-                          className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          className="we-input px-2.5 py-2 text-xs"
                         >
                           <option>Accommodation</option>
                           <option>Flights / Transport</option>
                           <option>Coworking</option>
                           <option>Gym</option>
-                          <option>Food & Dining</option>
+                          <option>Food &amp; Dining</option>
                           <option>Visa / Insurance</option>
                         </select>
                         <div className="flex gap-1.5">
@@ -722,12 +773,12 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                             value={expAmount}
                             onChange={(e) => setExpAmount(e.target.value)}
                             placeholder="Amount"
-                            className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                            className="we-input w-full px-2.5 py-2 text-xs font-mono tabular-nums"
                           />
                           <select
                             value={expCurrency}
                             onChange={(e) => setExpCurrency(e.target.value as CurrencyCode)}
-                            className="rounded-lg border border-slate-200 px-2 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                            className="we-input px-2 py-2 text-xs font-mono"
                           >
                             <option value="GBP">GBP</option>
                             <option value="USD">USD</option>
@@ -737,45 +788,48 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                           </select>
                         </div>
                       </div>
-                      <button
-                        type="submit"
-                        className="rounded-lg bg-[#0F1E36] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-teal-600"
-                      >
+                      <button type="submit" className="we-btn-primary px-4 py-2 text-xs">
                         Add Expense
                       </button>
                     </form>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
-                      <Receipt className="h-4 w-4 text-teal-600" />
+                  <div className="we-card p-5">
+                    <h3 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB] flex items-center gap-2 mb-3">
+                      <Receipt
+                        className="h-4 w-4 text-[#2F5D50] dark:text-[#52947E]"
+                        strokeWidth={1.5}
+                      />
                       Recorded Expenses ({activeTrip.expenses.length})
                     </h3>
                     {activeTrip.expenses.length === 0 ? (
-                      <p className="text-xs text-slate-500">No expenses logged yet.</p>
+                      <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+                        No expenses logged yet.
+                      </p>
                     ) : (
-                      <div className="divide-y divide-slate-100 text-xs dark:divide-slate-800">
+                      <div className="divide-y divide-[#E2DDD5] text-xs dark:divide-[#332F2A]">
                         {activeTrip.expenses.map((exp) => (
                           <div key={exp.id} className="flex items-center justify-between py-2.5">
                             <div>
-                              <p className="font-semibold text-slate-900 dark:text-white">
+                              <p className="font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
                                 {exp.description}
                               </p>
-                              <p className="text-slate-500">
-                                {exp.category} · {exp.date}
+                              <p className="text-[#57534E] dark:text-[#A8A29E]">
+                                {exp.category} ·{' '}
+                                <span className="font-mono tabular-nums">{exp.date}</span>
                               </p>
                             </div>
                             <div className="flex items-center gap-3">
-                              <span className="font-bold text-slate-900 dark:text-white tabular-nums">
+                              <span className="font-bold font-mono tabular-nums text-[#1C1917] dark:text-[#F5F2EB]">
                                 {formatMoney(exp.amount, exp.currency)}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => deleteExpenseFromTrip(activeTrip.id, exp.id)}
                                 aria-label={`Delete ${exp.description}`}
-                                className="text-red-600 hover:underline dark:text-red-400"
+                                className="rounded-[10px] p-1 text-[#B91C1C] hover:bg-[#B91C1C]/10 transition-colors duration-150 dark:text-[#EF4444] dark:hover:bg-[#EF4444]/15"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                               </button>
                             </div>
                           </div>
@@ -826,35 +880,39 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                       : null;
 
                     const doneChecklistCount = stay.checklist.filter((c) => c.completed).length;
+                    const checklistPct =
+                      stay.checklist.length > 0
+                        ? Math.round((doneChecklistCount / stay.checklist.length) * 100)
+                        : 0;
 
                     return (
-                      <div
-                        key={stay.id}
-                        className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900"
-                      >
+                      <div key={stay.id} className="we-card p-5 space-y-4">
                         {/* Stop Header */}
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="flex items-start gap-3">
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F1E36] text-xs font-bold text-white dark:bg-teal-600">
+                            <span className="we-chip-sage flex h-8 w-8 shrink-0 items-center justify-center text-xs font-mono font-bold">
                               {idx + 1}
                             </span>
                             <div>
                               <button
                                 type="button"
                                 onClick={() => onOpenDestination(stay.destinationId)}
-                                className="text-left text-base font-bold text-slate-900 hover:text-teal-700 dark:text-white dark:hover:text-teal-400"
+                                className="font-display text-left text-base font-bold text-[#1C1917] hover:text-[#2F5D50] transition-colors duration-150 dark:text-[#F5F2EB] dark:hover:text-[#52947E]"
                               >
                                 {stay.city}, {stay.country}
                               </button>
-                              <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                                <span>{nights} nights</span>
+                              <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#57534E] dark:text-[#A8A29E]">
+                                <span className="font-mono tabular-nums">{nights} nights</span>
                                 {workHours && (
                                   <span>
-                                    Local work hours: <strong>{workHours.localStart}–{workHours.localEnd}</strong>
+                                    Local work:{' '}
+                                    <strong className="font-mono tabular-nums text-[#1C1917] dark:text-[#F5F2EB]">
+                                      {workHours.localStart}–{workHours.localEnd}
+                                    </strong>
                                   </span>
                                 )}
                                 {assignedPlanCost && (
-                                  <span className="text-teal-700 dark:text-teal-400 font-semibold">
+                                  <span className="text-[#2F5D50] dark:text-[#52947E] font-semibold font-mono tabular-nums">
                                     Plan: {formatMoney(assignedPlanCost.total, assignedPlanCost.currency)}/mo
                                   </span>
                                 )}
@@ -868,26 +926,26 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                               onClick={() => handleMoveStay(idx, -1)}
                               disabled={idx === 0}
                               aria-label="Move stop up"
-                              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300"
+                              className="we-btn-secondary p-1.5 disabled:opacity-40"
                             >
-                              <ArrowUp className="h-3.5 w-3.5" />
+                              <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleMoveStay(idx, 1)}
                               disabled={idx === activeTrip.stays.length - 1}
                               aria-label="Move stop down"
-                              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300"
+                              className="we-btn-secondary p-1.5 disabled:opacity-40"
                             >
-                              <ArrowDown className="h-3.5 w-3.5" />
+                              <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleRemoveStay(stay.id)}
                               aria-label={`Remove ${stay.city}`}
-                              className="rounded-lg border border-slate-200 p-1.5 text-red-600 hover:bg-red-50 dark:border-slate-700 dark:text-red-400"
+                              className="rounded-[10px] border border-[#E2DDD5] p-1.5 text-[#B91C1C] hover:bg-[#B91C1C]/10 transition-colors duration-150 dark:border-[#332F2A] dark:text-[#EF4444] dark:hover:bg-[#EF4444]/15"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                             </button>
                           </div>
                         </div>
@@ -895,7 +953,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                         {/* Stay Editable Controls */}
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                           <div>
-                            <label className="block text-[11px] font-medium text-slate-500">
+                            <label className="block text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E]">
                               Arrival
                             </label>
                             <input
@@ -906,11 +964,11 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                                   arrivalDate: e.target.value,
                                 })
                               }
-                              className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                              className="we-input mt-1 w-full px-2.5 py-1.5 text-xs font-mono tabular-nums"
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-medium text-slate-500">
+                            <label className="block text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E]">
                               Departure
                             </label>
                             <input
@@ -921,11 +979,11 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                                   departureDate: e.target.value,
                                 })
                               }
-                              className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                              className="we-input mt-1 w-full px-2.5 py-1.5 text-xs font-mono tabular-nums"
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-medium text-slate-500">
+                            <label className="block text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E]">
                               Assigned lifestyle plan
                             </label>
                             <select
@@ -936,7 +994,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                                   lifestylePlanId: e.target.value || undefined,
                                 })
                               }
-                              className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                              className="we-input mt-1 w-full px-2.5 py-1.5 text-xs"
                             >
                               <option value="">None assigned</option>
                               {cityPlans.map((p) => (
@@ -947,7 +1005,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                             </select>
                           </div>
                           <div>
-                            <label className="block text-[11px] font-medium text-slate-500">
+                            <label className="block text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E]">
                               Visa status
                             </label>
                             <select
@@ -957,7 +1015,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                                   visaStatus: e.target.value as DestinationStay['visaStatus'],
                                 })
                               }
-                              className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                              className="we-input mt-1 w-full px-2.5 py-1.5 text-xs"
                             >
                               <option value="not_checked">Not checked</option>
                               <option value="visa_free_confirmed">Visa-free confirmed</option>
@@ -971,7 +1029,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                         {/* Linked Accommodation / Coworking / Gym & Transport */}
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
                           <div>
-                            <label className="block text-[11px] font-medium text-slate-500">
+                            <label className="block text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E]">
                               Accommodation
                             </label>
                             <select
@@ -981,7 +1039,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                                   accommodationPlaceId: e.target.value || undefined,
                                 })
                               }
-                              className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                              className="we-input mt-1 w-full px-2.5 py-1.5 text-xs"
                             >
                               <option value="">Not assigned</option>
                               {cityPlaces
@@ -996,7 +1054,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                             </select>
                           </div>
                           <div>
-                            <label className="block text-[11px] font-medium text-slate-500">
+                            <label className="block text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E]">
                               Coworking
                             </label>
                             <select
@@ -1006,7 +1064,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                                   coworkingPlaceId: e.target.value || undefined,
                                 })
                               }
-                              className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                              className="we-input mt-1 w-full px-2.5 py-1.5 text-xs"
                             >
                               <option value="">Not assigned</option>
                               {cityPlaces
@@ -1019,7 +1077,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                             </select>
                           </div>
                           <div>
-                            <label className="block text-[11px] font-medium text-slate-500">
+                            <label className="block text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E]">
                               Gym
                             </label>
                             <select
@@ -1029,7 +1087,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                                   gymPlaceId: e.target.value || undefined,
                                 })
                               }
-                              className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                              className="we-input mt-1 w-full px-2.5 py-1.5 text-xs"
                             >
                               <option value="">Not assigned</option>
                               {cityPlaces
@@ -1042,7 +1100,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                             </select>
                           </div>
                           <div className="flex items-end">
-                            <label className="flex w-full items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer dark:border-slate-700 dark:text-slate-300">
+                            <label className="flex w-full items-center gap-2 rounded-[10px] bg-[#EFECE6] px-3 py-2 text-xs font-medium text-[#1C1917] cursor-pointer dark:bg-[#2A2723] dark:text-[#F5F2EB]">
                               <input
                                 type="checkbox"
                                 checked={stay.transportBooked}
@@ -1051,17 +1109,28 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                                     transportBooked: e.target.checked,
                                   })
                                 }
-                                className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                                className="h-3.5 w-3.5 rounded accent-[#2F5D50] dark:accent-[#52947E]"
                               />
                               Transport booked
                             </label>
                           </div>
                         </div>
 
-                        {/* Collapsible Readiness Checklist */}
-                        <details className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-                          <summary className="cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
-                            Preparation & Readiness Checklist ({doneChecklistCount}/{stay.checklist.length} completed)
+                        {/* Collapsible Readiness Checklist with 4px progress bar */}
+                        <details className="rounded-xl border border-[#E2DDD5] bg-[#F7F5F0]/70 p-3 dark:border-[#332F2A] dark:bg-[#161513]/60">
+                          <summary className="cursor-pointer list-none">
+                            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
+                              <span>Preparation &amp; Readiness Checklist</span>
+                              <span className="font-mono tabular-nums text-[#2F5D50] dark:text-[#52947E]">
+                                {doneChecklistCount}/{stay.checklist.length} ({checklistPct}%)
+                              </span>
+                            </div>
+                            <div className="mt-2 we-progress-track">
+                              <div
+                                style={{ width: `${checklistPct}%` }}
+                                className="we-progress-fill bg-[#2F5D50] dark:bg-[#52947E]"
+                              />
+                            </div>
                           </summary>
                           <div className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                             {stay.checklist.map((item) => (
@@ -1075,18 +1144,24 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                                     ),
                                   })
                                 }
-                                className="flex items-center gap-2 rounded-lg px-2 py-1 text-left text-xs hover:bg-white dark:hover:bg-slate-800"
+                                className="flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-xs hover:bg-white transition-colors duration-150 dark:hover:bg-[#201E1B]"
                               >
                                 {item.completed ? (
-                                  <CheckSquare className="h-4 w-4 text-teal-600 shrink-0" />
+                                  <CheckSquare
+                                    className="h-4 w-4 text-[#2F5D50] dark:text-[#52947E] shrink-0"
+                                    strokeWidth={1.5}
+                                  />
                                 ) : (
-                                  <Square className="h-4 w-4 text-slate-400 shrink-0" />
+                                  <Square
+                                    className="h-4 w-4 text-[#57534E] dark:text-[#A8A29E] shrink-0"
+                                    strokeWidth={1.5}
+                                  />
                                 )}
                                 <span
                                   className={
                                     item.completed
-                                      ? 'line-through text-slate-400'
-                                      : 'text-slate-700 dark:text-slate-200'
+                                      ? 'line-through text-[#57534E] dark:text-[#A8A29E]'
+                                      : 'text-[#1C1917] dark:text-[#F5F2EB]'
                                   }
                                 >
                                   {item.label}

@@ -530,9 +530,13 @@ export interface VisaStayLog {
   notes?: string;
 }
 
+export type ExchangeRateSource = 'demo' | 'live' | 'manual';
+
 export interface ExchangeRatesConfig {
-  mode: 'demonstration' | 'manual';
+  mode: 'demonstration' | 'live' | 'manual';
   lastUpdated: string;
+  exchangeRateSource?: ExchangeRateSource;
+  exchangeRatesUpdatedAt?: string | null;
   // Value of 1 GBP in target currency
   ratesFromGBP: Record<CurrencyCode, number>;
 }

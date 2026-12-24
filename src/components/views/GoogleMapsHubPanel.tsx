@@ -563,18 +563,18 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
       {/* Row 1: Google Takeout Importer + Google Places Search */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* 1. Dedicated Google Takeout Saved-List Importer */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-[#111B2E]">
+        <section className="we-card p-5 space-y-4">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <FileArchive className="h-4 w-4 shrink-0 text-teal-600" />
+              <h2 className="font-display text-sm font-bold text-[#1C1917] dark:text-[#F5F2EB] flex items-center gap-2">
+                <FileArchive className="h-4 w-4 shrink-0 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
                 Google Takeout Saved-List Importer
               </h2>
               <SemanticLabel tone="teal">Local-only parsing</SemanticLabel>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Import your official Google Takeout <strong>.zip</strong> export,{' '}
-              <strong>Saved Places.json</strong>, or saved-list <strong>.csv</strong> files (such as{' '}
+            <p className="text-xs text-[#57534E] dark:text-[#A8A29E] leading-relaxed">
+              Import your official Google Takeout <strong className="text-[#1C1917] dark:text-[#F5F2EB]">.zip</strong> export,{' '}
+              <strong className="text-[#1C1917] dark:text-[#F5F2EB]">Saved Places.json</strong>, or saved-list <strong className="text-[#1C1917] dark:text-[#F5F2EB]">.csv</strong> files (such as{' '}
               <em>Favourite places.csv</em> or <em>Want to go.csv</em>). Preserves original Google Maps
               links, personal notes, and list names as collections without inventing missing coordinates
               or Place IDs.
@@ -582,8 +582,8 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-teal-600/60 bg-teal-50/50 px-4 py-2.5 text-xs font-semibold text-teal-800 hover:bg-teal-50 dark:bg-teal-950/20 dark:text-teal-300">
-              <Upload className="h-4 w-4" />
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-[10px] border border-dashed border-[#2F5D50]/50 bg-[#2F5D50]/10 px-4 py-2.5 text-xs font-semibold text-[#2F5D50] hover:bg-[#2F5D50]/16 dark:border-[#52947E]/50 dark:bg-[#52947E]/15 dark:text-[#52947E] transition-colors duration-150 ease-out">
+              <Upload className="h-4 w-4" strokeWidth={1.5} />
               Upload Takeout (.zip, .json, .csv)
               <input
                 type="file"
@@ -598,7 +598,7 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
               aria-label="Fallback collection for imported places"
               value={fallbackCollectionId}
               onChange={(e) => setFallbackCollectionId(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="we-input px-3 py-2 text-xs"
             >
               <option value="">Fallback: No collection</option>
               {state.collections.map((c) => (
@@ -609,25 +609,25 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
             </select>
           </div>
 
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            How to export: visit <strong>takeout.google.com</strong> → select <strong>Saved</strong> and{' '}
-            <strong>Maps (your places)</strong> → download and upload the archive or individual files here.
+          <p className="text-[11px] text-[#57534E] dark:text-[#A8A29E]">
+            How to export: visit <strong className="text-[#1C1917] dark:text-[#F5F2EB]">takeout.google.com</strong> → select <strong className="text-[#1C1917] dark:text-[#F5F2EB]">Saved</strong> and{' '}
+            <strong className="text-[#1C1917] dark:text-[#F5F2EB]">Maps (your places)</strong> → download and upload the archive or individual files here.
           </p>
         </section>
 
         {/* 2. Google Places Search & Autocomplete */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3.5 dark:border-slate-800 dark:bg-[#111B2E]">
+        <section className="we-card p-5 space-y-3.5">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <MapPin className="h-4 w-4 shrink-0 text-teal-600" />
+              <h2 className="font-display text-sm font-bold text-[#1C1917] dark:text-[#F5F2EB] flex items-center gap-2">
+                <MapPin className="h-4 w-4 shrink-0 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
                 Google Places Search &amp; Autocomplete
               </h2>
               <select
                 aria-label="Collection for places saved from Google Places Search"
                 value={placesCollectionId}
                 onChange={(e) => setPlacesCollectionId(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input px-2.5 py-1 text-xs"
               >
                 <option value="">Save to: No collection</option>
                 {state.collections.map((c) => (
@@ -637,7 +637,7 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
                 ))}
               </select>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-[#57534E] dark:text-[#A8A29E] leading-relaxed">
               Search live places to store durable Google Place IDs and official Google Maps links
               locally without caching Google Places address or coordinate data on OpenStreetMap.
             </p>
@@ -650,7 +650,7 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
           />
 
           {placesNotice && (
-            <p className="rounded-lg bg-teal-50 px-3 py-2 text-xs font-medium text-teal-800 dark:bg-teal-950/40 dark:text-teal-300">
+            <p className="rounded-[10px] border border-[#2F5D50]/25 bg-[#2F5D50]/10 px-3 py-2 text-xs font-medium text-[#2F5D50] dark:border-[#52947E]/30 dark:bg-[#52947E]/15 dark:text-[#52947E]">
               {placesNotice}
             </p>
           )}
@@ -659,24 +659,24 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
 
       {/* Shared Import Feedback & Rich Preview Table (Takeout or My Maps) */}
       {importError && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+        <div className="rounded-[12px] border border-[#B91C1C]/25 bg-[#B91C1C]/10 px-4 py-3 text-xs text-[#B91C1C] dark:border-[#EF4444]/30 dark:bg-[#EF4444]/15 dark:text-[#EF4444]">
           {importError}
         </div>
       )}
       {importSuccess && (
-        <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-xs font-medium text-teal-800 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-300">
+        <div className="rounded-[12px] border border-[#2F5D50]/25 bg-[#2F5D50]/10 px-4 py-3 text-xs font-medium text-[#2F5D50] dark:border-[#52947E]/30 dark:bg-[#52947E]/15 dark:text-[#52947E]">
           {importSuccess}
         </div>
       )}
 
       {importItems.length > 0 && (
-        <section className="rounded-2xl border border-teal-300/70 bg-white p-5 space-y-4 shadow-xs dark:border-teal-800 dark:bg-[#111B2E]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-slate-800">
+        <section className="we-card border-[#2F5D50]/40 dark:border-[#52947E]/45 p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2DDD5] pb-3 dark:border-[#332F2A]">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="font-display text-sm font-bold text-[#1C1917] dark:text-[#F5F2EB]">
                 Import Preview — {importSummaryHeader}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#57534E] dark:text-[#A8A29E] font-mono tabular-nums">
                 {importItems.length} place{importItems.length === 1 ? '' : 's'} detected ·{' '}
                 {importItems.filter((i) => i.isDuplicate).length} potential duplicate
                 {importItems.filter((i) => i.isDuplicate).length === 1 ? '' : 's'} ·{' '}
@@ -688,35 +688,34 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setImportItems([])}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+                className="we-btn-secondary px-3 py-1.5 text-xs"
               >
                 Discard preview
               </button>
               <button
                 type="button"
                 onClick={handleConfirmImport}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"
+                className="we-btn-primary inline-flex items-center gap-1.5 px-4 py-1.5 text-xs"
               >
-                <Check className="h-3.5 w-3.5" />
+                <Check className="h-3.5 w-3.5" strokeWidth={1.5} />
                 Confirm &amp; Import Selected
               </button>
             </div>
           </div>
 
-          {/* Collection Mapping for Detected Lists / Folders */}
           {detectedSourceLists.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5 dark:border-slate-800 dark:bg-slate-900/50">
-              <p className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <FolderPlus className="h-3.5 w-3.5 text-teal-600" />
+            <div className="rounded-[12px] border border-[#E2DDD5] bg-[#EFECE6]/60 p-3.5 space-y-2.5 dark:border-[#332F2A] dark:bg-[#2A2723]/60">
+              <p className="text-xs font-semibold text-[#1C1917] dark:text-[#F5F2EB] flex items-center gap-1.5">
+                <FolderPlus className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
                 Collection mapping (preserve list &amp; folder membership)
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {detectedSourceLists.map((listName) => (
                   <label
                     key={listName}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
+                    className="flex items-center justify-between gap-2 rounded-[10px] border border-[#E2DDD5] bg-[#FFFFFF] px-3 py-2 text-xs dark:border-[#332F2A] dark:bg-[#201E1B]"
                   >
-                    <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                    <span className="font-medium text-[#1C1917] dark:text-[#F5F2EB] truncate">
                       {listName}
                     </span>
                     <select
@@ -728,7 +727,7 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
                           [listName]: e.target.value,
                         }))
                       }
-                      className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                      className="we-input px-2 py-1 text-[11px]"
                     >
                       <option value={`${CREATE_COLLECTION_PREFIX}${listName}`}>
                         + Create collection &ldquo;{listName}&rdquo;
@@ -746,8 +745,7 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
             </div>
           )}
 
-          {/* Row-by-row preview with category suggestion, duplicate action, notes & link check */}
-          <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+          <div className="max-h-80 overflow-y-auto divide-y divide-[#E2DDD5] rounded-[12px] border border-[#E2DDD5] dark:divide-[#332F2A] dark:border-[#332F2A]">
             {importItems.map((item, idx) => (
               <div
                 key={item.id}
@@ -755,7 +753,7 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-bold text-slate-900 dark:text-white">{item.name}</span>
+                    <span className="font-bold text-[#1C1917] dark:text-[#F5F2EB]">{item.name}</span>
                     {!hasValidCoordinates(item) && <SemanticLabel tone="grey">Unpinned</SemanticLabel>}
                     {item.googlePlaceId && <SemanticLabel tone="green">Place ID</SemanticLabel>}
                     {item.isDuplicate && (
@@ -769,17 +767,19 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
                       </SemanticLabel>
                     )}
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] text-[#57534E] dark:text-[#A8A29E]">
                     {item.city}, {item.country}
                     {getItemCollectionNames(item).length > 0
                       ? ` · Lists: ${getItemCollectionNames(item).join(', ')}`
                       : ''}
-                    {item.lat !== undefined && item.lng !== undefined
-                      ? ` · ${item.lat.toFixed(4)}, ${item.lng.toFixed(4)}`
-                      : ''}
+                    {item.lat !== undefined && item.lng !== undefined ? (
+                      <span className="font-mono"> · {item.lat.toFixed(4)}, {item.lng.toFixed(4)}</span>
+                    ) : (
+                      ''
+                    )}
                   </p>
                   {item.notes && (
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">
+                    <p className="text-[11px] text-[#57534E] dark:text-[#A8A29E] line-clamp-2">
                       Note: {item.notes}
                     </p>
                   )}
@@ -788,9 +788,9 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
                       href={item.originalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] text-teal-700 hover:underline dark:text-teal-400 truncate max-w-full"
+                      className="inline-flex items-center gap-1 text-[11px] text-[#2F5D50] hover:underline dark:text-[#52947E] truncate max-w-full"
                     >
-                      <Link2 className="h-3 w-3 shrink-0" />
+                      <Link2 className="h-3 w-3 shrink-0" strokeWidth={1.5} />
                       <span className="truncate">{item.originalUrl}</span>
                     </a>
                   )}
@@ -807,7 +807,7 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
                         )
                       )
                     }
-                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    className="we-input px-2 py-1 text-[11px]"
                   >
                     {Object.entries(PLACE_CATEGORY_META).map(([k, meta]) => (
                       <option key={k} value={k}>
@@ -826,7 +826,7 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
                         )
                       )
                     }
-                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    className="we-input px-2 py-1 text-[11px] font-medium"
                   >
                     <option value="import">Import as new</option>
                     {item.isDuplicate && item.duplicatePlaceId && (
@@ -841,22 +841,21 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
         </section>
       )}
 
-      {/* Row 2: Google Maps Shortlist Export (up to 20 valid Place IDs) + Improved Google My Maps KML/KMZ/CSV */}
+      {/* Row 2: Google Maps Shortlist Export + Improved Google My Maps KML/KMZ/CSV */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* 3. Google Maps Shortlist Export (up to 20 valid Place IDs) */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-[#111B2E]">
+        <section className="we-card p-5 space-y-4">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <MapPin className="h-4 w-4 shrink-0 text-teal-600" />
+              <h2 className="font-display text-sm font-bold text-[#1C1917] dark:text-[#F5F2EB] flex items-center gap-2">
+                <MapPin className="h-4 w-4 shrink-0 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
                 Google Maps Shortlist Export (Up to {MAX_GOOGLE_MAPS_SHORTLIST_PLACE_IDS} Place IDs)
               </h2>
               <SemanticLabel tone={shortlistResult.includedPlaces.length > 0 ? 'green' : 'grey'}>
                 {shortlistResult.includedPlaces.length} / {MAX_GOOGLE_MAPS_SHORTLIST_PLACE_IDS} valid
               </SemanticLabel>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Export up to <strong>{MAX_GOOGLE_MAPS_SHORTLIST_PLACE_IDS}</strong> places that have
+            <p className="text-xs text-[#57534E] dark:text-[#A8A29E] leading-relaxed">
+              Export up to <strong className="text-[#1C1917] dark:text-[#F5F2EB] font-mono">{MAX_GOOGLE_MAPS_SHORTLIST_PLACE_IDS}</strong> places that have
               verified Google Place IDs as official Google Maps links, multi-stop routes, or a Place-ID
               shortlist CSV. Places without a verified Place ID are never guessed.
             </p>
@@ -877,10 +876,8 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
                   setShortlistScope(scope);
                   setSelectedShortlistIds({});
                 }}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${
-                  shortlistScope === scope
-                    ? 'bg-[#0F1E36] text-white dark:bg-teal-600'
-                    : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                className={`px-3 py-1.5 text-xs font-medium ${
+                  shortlistScope === scope ? 'we-chip-sage font-semibold' : 'we-chip-neutral'
                 }`}
               >
                 {label}
@@ -889,14 +886,14 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
           </div>
 
           {shortlistCandidates.length > 0 && (
-            <div className="max-h-40 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+            <div className="max-h-40 overflow-y-auto divide-y divide-[#E2DDD5] rounded-[12px] border border-[#E2DDD5] dark:divide-[#332F2A] dark:border-[#332F2A]">
               {shortlistCandidates.map((p) => {
                 const validId = isValidGooglePlaceId(p.googlePlaceId);
                 const checked = Boolean(selectedShortlistIds[p.id]);
                 return (
                   <label
                     key={p.id}
-                    className="flex items-center justify-between gap-2 px-3 py-2 text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900/50"
+                    className="flex items-center justify-between gap-2 px-3 py-2 text-xs cursor-pointer hover:bg-[#EFECE6]/50 dark:hover:bg-[#2A2723]/50"
                   >
                     <span className="flex items-center gap-2 min-w-0">
                       <input
@@ -909,19 +906,19 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
                             [p.id]: e.target.checked,
                           }))
                         }
-                        className="accent-teal-600"
+                        className="h-4 w-4 rounded accent-[#2F5D50] dark:accent-[#52947E]"
                       />
-                      <span className="truncate font-medium text-slate-900 dark:text-white">
+                      <span className="truncate font-medium text-[#1C1917] dark:text-[#F5F2EB]">
                         {p.name}
                       </span>
-                      <span className="text-[11px] text-slate-400 truncate">({p.city})</span>
+                      <span className="text-[11px] text-[#57534E] dark:text-[#A8A29E] truncate">({p.city})</span>
                     </span>
                     {validId ? (
-                      <span className="font-mono text-[10px] text-teal-700 dark:text-teal-400 shrink-0">
+                      <span className="font-mono text-[10px] text-[#2F5D50] dark:text-[#52947E] shrink-0">
                         Verified ID
                       </span>
                     ) : (
-                      <span className="text-[10px] text-slate-400 shrink-0">No Place ID</span>
+                      <span className="text-[10px] text-[#57534E] dark:text-[#A8A29E] shrink-0">No Place ID</span>
                     )}
                   </label>
                 );
@@ -930,22 +927,22 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
           )}
 
           {shortlistResult.includedPlaces.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-300">
+            <div className="rounded-[12px] border border-[#E2DDD5] bg-[#EFECE6]/60 px-3.5 py-3 text-xs text-[#57534E] dark:border-[#332F2A] dark:bg-[#2A2723]/60 dark:text-[#A8A29E]">
               No places in this selection currently have a verified Google Place ID. Use{' '}
-              <strong>Google Places Search</strong> above (or import files containing Place IDs) to build
+              <strong className="text-[#1C1917] dark:text-[#F5F2EB]">Google Places Search</strong> above (or import files containing Place IDs) to build
               a verified shortlist — NomadHQ never invents Place IDs.
             </div>
           ) : (
             <div className="space-y-3">
               {shortlistResult.truncatedPlaces.length > 0 && (
-                <p className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <p className="flex items-center gap-1.5 text-xs text-[#B45309] dark:text-[#F59E0B]">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                   Capped at {MAX_GOOGLE_MAPS_SHORTLIST_PLACE_IDS} Place IDs ({shortlistResult.truncatedPlaces.length} extra verified place
                   {shortlistResult.truncatedPlaces.length === 1 ? '' : 's'} omitted).
                 </p>
               )}
               {shortlistResult.skippedMissingPlaceId.length > 0 && (
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-[#57534E] dark:text-[#A8A29E]">
                   Skipped {shortlistResult.skippedMissingPlaceId.length} place
                   {shortlistResult.skippedMissingPlaceId.length === 1 ? '' : 's'} without a verified
                   Place ID.
@@ -959,18 +956,18 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
                     href={route.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700"
+                    className="we-btn-primary inline-flex items-center gap-1.5 px-3 py-2 text-xs"
                   >
                     {route.label}
-                    <ExternalLink className="h-3.5 w-3.5" />
+                    <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
                   </a>
                 ))}
                 <button
                   type="button"
                   onClick={() => void handleCopyShortlist()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  className="we-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold"
                 >
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
                   Copy Links &amp; Place IDs
                 </button>
                 <button
@@ -982,35 +979,34 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
                       'text/csv'
                     )
                   }
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  className="we-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold"
                 >
-                  <Download className="h-3.5 w-3.5 text-teal-600" />
+                  <Download className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
                   Export Shortlist CSV
                 </button>
               </div>
               {copyNotice && (
-                <p className="text-xs font-medium text-teal-700 dark:text-teal-400">{copyNotice}</p>
+                <p className="text-xs font-medium text-[#2F5D50] dark:text-[#52947E]">{copyNotice}</p>
               )}
             </div>
           )}
         </section>
 
-        {/* 4. Improved Google My Maps KML, KMZ & CSV Import / Export + PWA Web Share Target */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-[#111B2E]">
+        <section className="we-card p-5 space-y-4">
           <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h2 className="font-display text-sm font-bold text-[#1C1917] dark:text-[#F5F2EB]">
               Google My Maps (KML / KMZ / CSV) Import &amp; Export
             </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Import <strong>.kml</strong>, <strong>.kmz</strong>, <strong>.csv</strong>, or{' '}
-              <strong>.geojson</strong> files with folder-to-collection mapping and metadata preservation,
+            <p className="mt-1 text-xs text-[#57534E] dark:text-[#A8A29E] leading-relaxed">
+              Import <strong className="text-[#1C1917] dark:text-[#F5F2EB]">.kml</strong>, <strong className="text-[#1C1917] dark:text-[#F5F2EB]">.kmz</strong>, <strong className="text-[#1C1917] dark:text-[#F5F2EB]">.csv</strong>, or{' '}
+              <strong className="text-[#1C1917] dark:text-[#F5F2EB]">.geojson</strong> files with folder-to-collection mapping and metadata preservation,
               or export your filtered places ({filteredPlaces.length}) grouped by collection.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-              <Upload className="h-3.5 w-3.5 text-teal-600" />
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-[10px] border border-dashed border-[#E2DDD5] bg-[#EFECE6]/70 px-3.5 py-2 text-xs font-semibold text-[#1C1917] hover:bg-[#EFECE6] dark:border-[#332F2A] dark:bg-[#2A2723]/70 dark:text-[#F5F2EB] transition-colors duration-150 ease-out">
+              <Upload className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
               Import My Maps (.kml, .kmz, .csv)
               <input
                 type="file"
@@ -1022,7 +1018,7 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
             </label>
           </div>
 
-          <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+          <div className="flex flex-wrap gap-2 border-t border-[#E2DDD5] pt-3 dark:border-[#332F2A]">
             <button
               type="button"
               onClick={() => {
@@ -1042,9 +1038,9 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
                     : `Exported ${exportedCount} pinned place(s) to KML grouped by collection.`
                 );
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="we-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
             >
-              <Download className="h-3.5 w-3.5 text-teal-600" />
+              <Download className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
               Export KML (Folders)
             </button>
             <button
@@ -1059,9 +1055,9 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
                   `Exported all ${filteredPlaces.length} place(s) (including links, collections, and notes) to CSV.`
                 );
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="we-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
             >
-              <Download className="h-3.5 w-3.5 text-teal-600" />
+              <Download className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
               Export CSV (Full)
             </button>
             <button
@@ -1075,27 +1071,27 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
                 );
                 setExportNotice(`Exported ${exportable.length} pinned place(s) to GeoJSON.`);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="we-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
             >
-              <Download className="h-3.5 w-3.5 text-teal-600" />
+              <Download className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
               Export GeoJSON
             </button>
           </div>
 
           {exportNotice && (
-            <p className="text-xs font-medium text-teal-700 dark:text-teal-400">{exportNotice}</p>
+            <p className="text-xs font-medium text-[#2F5D50] dark:text-[#52947E]">{exportNotice}</p>
           )}
 
           {/* PWA Web Share Target + Manual Fallback + Sync Policy */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2 dark:border-slate-800 dark:bg-slate-900/60">
+          <div className="rounded-[12px] border border-[#E2DDD5] bg-[#EFECE6]/60 p-3.5 space-y-2 dark:border-[#332F2A] dark:bg-[#2A2723]/60">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Share2 className="h-3.5 w-3.5 text-teal-600" />
+              <p className="text-xs font-semibold text-[#1C1917] dark:text-[#F5F2EB] flex items-center gap-1.5">
+                <Share2 className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
                 Mobile Share-to-NomadHQ (PWA Web Share Target)
               </p>
               <SemanticLabel tone="teal">Compatible PWAs</SemanticLabel>
             </div>
-            <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-[11px] text-[#57534E] dark:text-[#A8A29E] leading-relaxed">
               Install NomadHQ as a PWA on supported devices (Android Chrome, Edge, or desktop PWAs) to
               share links straight from Google Maps into Quick Save. On unsupported browsers (including
               iOS Safari), copy the link and use the manual paste fallback:
@@ -1103,17 +1099,17 @@ export const GoogleMapsHubPanel: React.FC<GoogleMapsHubPanelProps> = ({
             <button
               type="button"
               onClick={onOpenQuickSave}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F1E36] px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-teal-600 dark:hover:bg-teal-500"
+              className="we-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
             >
-              <Link2 className="h-3.5 w-3.5" />
+              <Link2 className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
               Open Manual Paste-Link Fallback
             </button>
           </div>
 
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="text-[11px] text-[#57534E] dark:text-[#A8A29E]">
             Compliance note: NomadHQ does not implement unsupported two-way Google Maps list
             synchronisation. An optional Google Data Portability API workflow is planned separately in{' '}
-            <code className="text-[10px]">INTEGRATIONS.md</code>.
+            <code className="font-mono text-[10px]">INTEGRATIONS.md</code>.
           </p>
         </section>
       </div>

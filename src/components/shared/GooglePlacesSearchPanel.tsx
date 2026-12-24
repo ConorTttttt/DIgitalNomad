@@ -57,7 +57,6 @@ export const GooglePlacesSearchPanel: React.FC<GooglePlacesSearchPanelProps> = (
     };
   }, []);
 
-  // Debounced Places API (New) autocomplete (>= 300ms) with session token & dedupe
   useEffect(() => {
     const trimmed = query.trim();
     if (!configured || trimmed.length < 2) {
@@ -107,7 +106,6 @@ export const GooglePlacesSearchPanel: React.FC<GooglePlacesSearchPanelProps> = (
     setError('');
     setLoadingDetailId(item.placeId);
     const token = sessionTokenRef.current;
-    // Rotate session token after Place Details completes the autocomplete session
     sessionTokenRef.current = createPlacesSessionToken();
 
     const res = await fetchGooglePlaceDetails(item.placeId, token);
@@ -157,8 +155,8 @@ export const GooglePlacesSearchPanel: React.FC<GooglePlacesSearchPanelProps> = (
 
   if (configured === null) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+      <div className="flex items-center gap-2 rounded-[12px] border border-[#E2DDD5] bg-[#EFECE6]/60 px-3 py-2.5 text-xs text-[#57534E] dark:border-[#332F2A] dark:bg-[#2A2723]/60 dark:text-[#A8A29E]">
+        <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
         Checking Google Places API availability…
       </div>
     );
@@ -166,16 +164,16 @@ export const GooglePlacesSearchPanel: React.FC<GooglePlacesSearchPanelProps> = (
 
   if (!configured) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 space-y-2">
+      <div className="rounded-[12px] border border-[#E2DDD5] bg-[#EFECE6]/60 p-3.5 text-xs text-[#57534E] dark:border-[#332F2A] dark:bg-[#2A2723]/60 dark:text-[#A8A29E] space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-semibold text-slate-900 dark:text-white">
+          <p className="font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
             Google Places Search &amp; Autocomplete (Not Configured)
           </p>
           <SemanticLabel tone="grey">API key required</SemanticLabel>
         </div>
         <p className="leading-relaxed">
           Live Google Places API (New) search activates automatically when authorised credentials (
-          <code className="rounded bg-slate-200/70 px-1 py-0.5 text-[11px] dark:bg-slate-800">
+          <code className="rounded bg-[#E2DDD5]/70 px-1 py-0.5 font-mono text-[11px] dark:bg-[#332F2A]">
             GOOGLE_MAPS_API_KEY
           </code>
           ) are configured on the server. NomadHQ never fabricates Place IDs or coordinates.
@@ -184,7 +182,7 @@ export const GooglePlacesSearchPanel: React.FC<GooglePlacesSearchPanelProps> = (
           <button
             type="button"
             onClick={onManualFallback}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="we-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
           >
             Paste a link manually instead
           </button>
@@ -196,7 +194,7 @@ export const GooglePlacesSearchPanel: React.FC<GooglePlacesSearchPanelProps> = (
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+        <span className="text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E]">
           Live search via server proxy
         </span>
         <SemanticLabel tone="green">Places API (New) Active</SemanticLabel>
@@ -204,7 +202,7 @@ export const GooglePlacesSearchPanel: React.FC<GooglePlacesSearchPanelProps> = (
 
       <div className="flex gap-2">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#57534E] dark:text-[#A8A29E]" strokeWidth={1.5} />
           <input
             type="search"
             value={query}
@@ -220,39 +218,42 @@ export const GooglePlacesSearchPanel: React.FC<GooglePlacesSearchPanelProps> = (
             }}
             placeholder="Search cafés, coworking, gyms, or apartments…"
             aria-label="Search Google Places"
-            className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="we-input w-full py-2 pl-9 pr-3 text-sm"
           />
         </div>
         <button
           type="button"
           onClick={() => void handleFullSearch()}
           disabled={loadingSearch || query.trim().length < 2}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F1E36] px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-teal-600 dark:hover:bg-teal-500 whitespace-nowrap"
+          className="we-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs disabled:opacity-50 whitespace-nowrap"
         >
-          {loadingSearch ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
+          {loadingSearch ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+          ) : (
+            <Search className="h-3.5 w-3.5" strokeWidth={1.5} />
+          )}
           Search
         </button>
       </div>
 
       {loadingAuto && (
-        <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
-          <Loader2 className="h-3 w-3 animate-spin" /> Loading Google Places suggestions…
+        <p className="flex items-center gap-1.5 text-[11px] text-[#57534E] dark:text-[#A8A29E]">
+          <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.5} /> Loading Google Places suggestions…
         </p>
       )}
 
       {error && (
-        <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2 rounded-[10px] border border-[#B45309]/25 bg-[#B45309]/10 px-3 py-2 text-xs text-[#B45309] dark:border-[#F59E0B]/30 dark:bg-[#F59E0B]/15 dark:text-[#F59E0B]">
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.5} />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Autocomplete dropdown suggestions */}
       {suggestions.length > 0 && (
         <div
           role="listbox"
           aria-label="Google Places autocomplete suggestions"
-          className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-xs dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900"
+          className="divide-y divide-[#E2DDD5] rounded-[12px] border border-[#E2DDD5] bg-[#FFFFFF] shadow-xs dark:divide-[#332F2A] dark:border-[#332F2A] dark:bg-[#201E1B]"
         >
           {suggestions.map((item) => (
             <button
@@ -260,30 +261,29 @@ export const GooglePlacesSearchPanel: React.FC<GooglePlacesSearchPanelProps> = (
               type="button"
               onClick={() => void handleChooseSuggestion(item)}
               disabled={loadingDetailId === item.placeId}
-              className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-800/70"
+              className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-xs hover:bg-[#EFECE6]/70 dark:hover:bg-[#2A2723]/70 transition-colors duration-150 ease-out"
             >
               <div className="min-w-0">
-                <p className="font-semibold text-slate-900 dark:text-white truncate">
+                <p className="font-semibold text-[#1C1917] dark:text-[#F5F2EB] truncate">
                   {item.mainText}
                 </p>
                 {item.secondaryText && (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  <p className="text-[11px] text-[#57534E] dark:text-[#A8A29E] truncate">
                     {item.secondaryText}
                   </p>
                 )}
               </div>
-              <span className="shrink-0 text-[11px] font-medium text-teal-700 dark:text-teal-400">
+              <span className="shrink-0 text-[11px] font-semibold text-[#2F5D50] dark:text-[#52947E]">
                 {loadingDetailId === item.placeId ? 'Loading…' : 'Use'}
               </span>
             </button>
           ))}
-          <div className="flex items-center justify-end gap-2 bg-slate-50/90 px-3 py-1.5 text-[11px] text-slate-600 dark:bg-slate-950/60 dark:text-slate-300">
+          <div className="flex items-center justify-end gap-2 bg-[#EFECE6]/60 px-3 py-1.5 text-[11px] text-[#57534E] dark:bg-[#2A2723]/60 dark:text-[#A8A29E]">
             <span className="font-semibold tracking-tight">Powered by Google</span>
           </div>
         </div>
       )}
 
-      {/* Full Text Search results */}
       {searchResults.length > 0 && (
         <div className="space-y-2">
           {searchResults.map((place) => {
@@ -300,20 +300,20 @@ export const GooglePlacesSearchPanel: React.FC<GooglePlacesSearchPanelProps> = (
             return (
               <div
                 key={place.placeId}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-900/60"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#E2DDD5] bg-[#EFECE6]/60 p-3 text-xs dark:border-[#332F2A] dark:bg-[#2A2723]/60"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5 text-teal-600 shrink-0" />
-                    <span className="font-bold text-slate-900 dark:text-white">{place.name}</span>
-                    <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    <MapPin className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E] shrink-0" strokeWidth={1.5} />
+                    <span className="font-bold text-[#1C1917] dark:text-[#F5F2EB]">{place.name}</span>
+                    <span className="rounded-full bg-[#FFFFFF] border border-[#E2DDD5] px-2 py-0.5 text-[10px] font-medium text-[#57534E] dark:bg-[#201E1B] dark:border-[#332F2A] dark:text-[#A8A29E]">
                       {catMeta.label}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 text-[11px] text-[#57534E] dark:text-[#A8A29E]">
                     {place.formattedAddress || [place.city, place.country].filter(Boolean).join(', ')}
                   </p>
-                  <p className="mt-0.5 text-[10px] font-mono text-slate-400">
+                  <p className="mt-0.5 text-[10px] font-mono text-[#57534E]/80 dark:text-[#A8A29E]/80">
                     Verified Place ID: {place.placeId}
                   </p>
                 </div>
@@ -322,30 +322,30 @@ export const GooglePlacesSearchPanel: React.FC<GooglePlacesSearchPanelProps> = (
                     href={mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#57534E] hover:text-[#1C1917] dark:text-[#A8A29E] dark:hover:text-[#F5F2EB]"
                   >
-                    Maps <ExternalLink className="h-3 w-3" />
+                    Maps <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
                   </a>
                   <button
                     type="button"
                     onClick={() => onSelectPlace(place)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"
+                    className="we-btn-primary inline-flex items-center gap-1 px-3 py-1.5 text-xs"
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                     {actionLabel}
                   </button>
                 </div>
               </div>
             );
           })}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#E2DDD5] bg-[#EFECE6]/60 px-3 py-1.5 text-[11px] text-[#57534E] dark:border-[#332F2A] dark:bg-[#2A2723]/60 dark:text-[#A8A29E]">
             <span className="font-semibold tracking-tight">Powered by Google</span>
             <span className="flex items-center gap-2">
               <a
                 href="https://maps.google.com/help/terms_maps/?utm_campaign=gmp_mcp_codeassist_v1_aistudio"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline hover:text-slate-900 dark:hover:text-white"
+                className="underline hover:text-[#1C1917] dark:hover:text-[#F5F2EB]"
               >
                 Google Maps Terms
               </a>
@@ -354,7 +354,7 @@ export const GooglePlacesSearchPanel: React.FC<GooglePlacesSearchPanelProps> = (
                 href="https://policies.google.com/privacy?utm_campaign=gmp_mcp_codeassist_v1_aistudio"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline hover:text-slate-900 dark:hover:text-white"
+                className="underline hover:text-[#1C1917] dark:hover:text-[#F5F2EB]"
               >
                 Privacy Policy
               </a>
@@ -363,16 +363,16 @@ export const GooglePlacesSearchPanel: React.FC<GooglePlacesSearchPanelProps> = (
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#57534E] dark:text-[#A8A29E]">
         <span>
-          <strong className="font-semibold text-slate-700 dark:text-slate-200">Powered by Google</strong> · Selecting a place saves its durable Place ID and official Google Maps link locally without caching Google Places address or coordinate data on OpenStreetMap.
+          <strong className="font-semibold text-[#1C1917] dark:text-[#F5F2EB]">Powered by Google</strong> · Selecting a place saves its durable Place ID and official Google Maps link locally without caching Google Places address or coordinate data on OpenStreetMap.
         </span>
         <span className="flex items-center gap-2 shrink-0">
           <a
             href="https://maps.google.com/help/terms_maps/?utm_campaign=gmp_mcp_codeassist_v1_aistudio"
             target="_blank"
             rel="noopener noreferrer"
-            className="underline hover:text-slate-800 dark:hover:text-slate-200"
+            className="underline hover:text-[#1C1917] dark:hover:text-[#F5F2EB]"
           >
             Terms
           </a>
@@ -381,7 +381,7 @@ export const GooglePlacesSearchPanel: React.FC<GooglePlacesSearchPanelProps> = (
             href="https://policies.google.com/privacy?utm_campaign=gmp_mcp_codeassist_v1_aistudio"
             target="_blank"
             rel="noopener noreferrer"
-            className="underline hover:text-slate-800 dark:hover:text-slate-200"
+            className="underline hover:text-[#1C1917] dark:hover:text-[#F5F2EB]"
           >
             Privacy
           </a>
