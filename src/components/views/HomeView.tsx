@@ -18,7 +18,10 @@ import { useNomad } from '../../context/NomadContext';
 import { convertWorkingHours } from '../../utils/timezoneEngine';
 import { calculateLifestylePlanMonthlyTotal, convertCurrency, formatMoney } from '../../utils/budgetEngine';
 import { evaluateDestinationMatch } from '../../utils/destinationScoring';
+import { documentStatuses } from '../../utils/beenList';
+import { todayISO as localToday } from '../../utils/stayPlanning';
 import { calculateNights, validateTripAdvisories } from '../../utils/tripValidator';
+import { documentStatusLabel } from './trips/DocumentsPanel';
 import { climateTone, DestinationVisual, SemanticLabel } from '../shared/StatusText';
 
 export type NavSection = 'home' | 'explore' | 'saved' | 'trips' | 'calendar' | 'profile';
@@ -35,7 +38,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenDestination,
 }) => {
   const { state, allDestinations, updateStayInTrip } = useNomad();
-  const { preferences, trips, savedPlaces, lifestylePlans, exchangeRates } = state;
+  const { preferences, trips, savedPlaces, lifestylePlans, exchangeRates, visaLogs, travelDocuments } = state;
 
   const activeTrip = trips[0];
   const primaryStay = activeTrip?.stays[0];
@@ -95,8 +98,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
       lifestylePlans,
       prefs: preferences,
       rates: exchangeRates,
+      visaLogs,
     });
-  }, [activeTrip, allDestinations, savedPlaces, lifestylePlans, preferences, exchangeRates]);
+  }, [activeTrip, allDestinations, savedPlaces, lifestylePlans, preferences, exchangeRates, visaLogs]);
+  const expiring = documentStatuses(travelDocuments, trips, localToday()).filter((d) => d.level !== 'ok');
 
   const daysUntilDeparture = useMemo(() => {
     if (!primaryStay) return null;
@@ -436,7 +441,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="we-card p-5">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-sm font-bold text-[#1C1917] dark:text-[#F5F2EB]">
-                Advisory reminders ({tripAdvisories.length})
+                Advisory reminders ({tripAdvisories.length + expiring.length})
               </h2>
               <button
                 type="button"
@@ -446,6 +451,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 Review itinerary
               </button>
             </div>
+            {expiring.map((d) => (
+              <p key={d.document.id} className="mt-3 flex items-start gap-2 text-xs text-[#1C1917] dark:text-[#F5F2EB]">
+                <AlertTriangle
+                  className={`mt-0.5 h-4 w-4 shrink-0 ${
+                    d.level === 'warning' ? 'text-[#B45309] dark:text-[#F59E0B]' : 'text-[#B91C1C] dark:text-[#EF4444]'
+                  }`}
+                  strokeWidth={1.5}
+                />
+                <span>
+                  <strong>{d.document.label}</strong>: {documentStatusLabel(d).toLowerCase()}
+                  {d.tripName && `, before the end of ${d.tripName}`}
+                </span>
+              </p>
+            ))}
             {tripAdvisories.length === 0 ? (
               <p className="mt-3 text-xs text-[#57534E] dark:text-[#A8A29E]">
                 No trip warnings detected right now.

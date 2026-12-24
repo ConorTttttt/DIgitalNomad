@@ -2,18 +2,23 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Bookmark,
+  CalendarPlus,
   ExternalLink,
   Link2,
   MapPin,
   ShieldAlert,
   X,
 } from 'lucide-react';
+import { CityMapPanel } from './CityMapPanel';
+import { PlanStayModal } from '../modals/PlanStayModal';
+import { ClimateTable } from '../shared/ClimateTable';
 import { AddResearch, ResearchList } from './ResearchPanel';
 import { useNomad } from '../../context/NomadContext';
 import type { Destination } from '../../types/nomad';
 import { convertWorkingHours } from '../../utils/timezoneEngine';
 import { convertCurrency, formatMoney } from '../../utils/budgetEngine';
 import { evaluateDestinationMatch } from '../../utils/destinationScoring';
+import { DestinationWeatherCard } from '../shared/WeatherDisplay';
 import { ACCOMMODATION_PROVIDERS } from '../../services/accommodationProviders';
 import {
   climateTone,
@@ -29,6 +34,7 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 
 type ProfileTab =
   | 'overview'
+  | 'map'
   | 'working'
   | 'weather'
   | 'cost'
@@ -54,6 +60,7 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
 }) => {
   const { state, toggleSaveDestination, setDestinationNote } = useNomad();
   const [tab, setTab] = useState<ProfileTab>('overview');
+  const [planning, setPlanning] = useState(false);
   const [sampleDate, setSampleDate] = useState('2026-01-15');
 
   const match = useMemo(() => {
@@ -98,6 +105,7 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
 
   const tabs: { id: ProfileTab; label: string }[] = [
     { id: 'overview', label: 'Overview' },
+    { id: 'map', label: 'City map' },
     { id: 'working', label: 'Working remotely' },
     { id: 'weather', label: 'Weather' },
     { id: 'cost', label: 'Cost of living' },
@@ -153,6 +161,14 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
                 </button>
                 <button
                   type="button"
+                  onClick={() => setPlanning(true)}
+                  className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#FFFFFF]/90 px-3 py-1.5 text-xs font-semibold text-[#1C1917] shadow-sm hover:bg-[#FFFFFF]"
+                >
+                  <CalendarPlus className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  Plan a stay
+                </button>
+                <button
+                  type="button"
                   onClick={onClose}
                   aria-label={`Close ${destination.city} profile`}
                   className="rounded-[10px] bg-[#FFFFFF]/90 p-1.5 text-[#1C1917] hover:bg-[#FFFFFF] transition-colors duration-150 ease-out"
@@ -194,7 +210,7 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-[#E2DDD5] px-4 py-2.5 dark:border-[#332F2A]">
+        <div className="flex shrink-0 gap-1.5 overflow-x-auto border-b border-[#E2DDD5] px-4 py-2.5 dark:border-[#332F2A]">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -223,6 +239,10 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
                 ))}
               </ul>
             </div>
+          )}
+
+          {(tab === 'overview' || tab === 'weather') && (
+            <DestinationWeatherCard key={destination.id} destination={destination} />
           )}
 
           {tab === 'overview' && (
@@ -357,6 +377,8 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
               <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
                 Historical seasonal climate patterns (kept strictly separate from live weather forecasts).
               </p>
+              <ClimateTable city={destination} />
+              <h3 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB]">Seasonal notes</h3>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {destination.monthlyClimate.map((entry) => {
                   const meta = climateTone(entry.status);
@@ -557,6 +579,8 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
             </div>
           )}
 
+          {tab === 'map' && <CityMapPanel key={destination.id} destination={destination} places={cityPlaces} />}
+
           {tab === 'neighbourhoods' && (
             <div className="space-y-3">
               {destination.neighbourhoods.length === 0 ? (
@@ -642,6 +666,7 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
           )}
         </div>
       </div>
+      {planning && <PlanStayModal destination={destination} places={cityPlaces} onClose={() => setPlanning(false)} />}
     </div>
   );
 };

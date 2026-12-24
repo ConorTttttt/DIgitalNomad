@@ -188,7 +188,7 @@ export const DestinationVisual: React.FC<{
   const matchPill =
     matchScore !== null && matchScore !== undefined ? (
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold backdrop-blur-md shadow-sm ${
+        className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold backdrop-blur-md shadow-sm ${
           cappedByRisk
             ? 'border-[#F59E0B]/50 bg-[#161513]/65 text-[#FDE68A]'
             : 'border-white/25 bg-[#161513]/50 text-[#F5F2EB]'

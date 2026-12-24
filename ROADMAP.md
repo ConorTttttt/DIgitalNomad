@@ -32,8 +32,6 @@
 ## Upcoming Planned Milestones
 
 1. **Saved Place Pricing & Trip Editing Polish**:
-   - Normalised monthly-equivalent price sorting across currencies and frequencies.
-   - Accommodation cleaning fee, tax, deposit, and cancellation terms in Place Editor.
    - Granular Trip & Lifestyle Plan CRUD editing (delete individual stays/checklist items and edit linked daily routine items).
 2. **Dynamic Seasonal Calendar**:
    - Multi-year selector for seasonal weather/hazard planning and Trip → Seasonal Calendar overlay.

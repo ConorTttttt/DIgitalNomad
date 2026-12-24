@@ -2,6 +2,45 @@
 
 All notable changes to NomadHQ are documented in this file.
 
+## Unreleased — Been List, Contacts & Trip Planning
+
+### Added
+- **Places you've been (Explore → Been)**: countries and cities with flags, plus a "want to go" list of saved countries. Stays on real trips are added once they start. Country pages have an **I've been here** button.
+- **Contacts (Saved → Contacts)**: who you met, where, their nationality and where they live now, with flags. Country pages list the people you know there.
+- **Import from World Explorer**: reads its backup file for visited and wanted countries, contacts and reusable packing lists. Photos and birthdays are not imported. Existing records are kept, and importing twice adds nothing.
+- **Visa length warnings (`visaLength.ts`)**: trips warn when a stay is longer than the visa-free days on record. Arrival and departure days both count, back-to-back stays count as one visit, and logged stays count towards rolling and yearly limits. The MCP trip tools show the same warnings.
+- **Plan a stay**: from a city, its map or a country page, add dates to a new or existing trip, with visa warnings and an estimated stay cost first.
+- **Packing lists and document expiry reminders (Trips)**. Reminders hold a date only and also show on Home.
+- **Measured monthly averages (`climateService.ts`)**: temperature and rain over the last five full years on each city's Weather tab, from Open-Meteo. Cached in `localStorage` only.
+- **Bank import (Trips → Budget)**: choose payments from a Monzo, Revolut or Wise CSV to add as expenses. The file is read on the device and not kept.
+- **UK government travel advice links** on country pages.
+- **Cleaning fee, taxes and deposit** in the place editor, and an estimated total for any number of nights in Compare Places.
+
+The been list, contacts, reminders and packing lists stay on the device and in JSON backups. They are **not** in Cloud Sync, so `firestore.rules` is unchanged. Older data loads with empty lists, and restoring an older backup keeps the current ones.
+
+### Changed
+- New trips and stops start with upcoming dates instead of fixed 2026 ones.
+- New dependency: `country-flag-icons` (MIT). Flags are bundled, so they work offline and on Windows.
+
+### Fixed
+- **Sorting saved places by price** compared raw numbers. It now compares monthly cost in one currency.
+
+## Unreleased — Live Weather & Air Quality
+
+### Fixed
+- **Country visa stay showed as unknown** when another city in the country had it recorded.
+- **Beaches, sights, bars and activities were missing from the map's nearby list (`InteractiveMap.tsx`)**. Its category filters now match the places on the map, including hotels and hostels, and only places to stay are labelled by price.
+
+### Added
+- **Place search on the City map (`CityPlaceSearch.tsx`, `placeSearchService.ts`)**: find a hotel, café, gym or sight in OpenStreetMap and save it with its category and pin in one tap, with **Edit** and **Undo**. The same search finds a pin for places saved without one. No API key.
+- **City map on each city's profile (`CityMapPanel.tsx`, `cityMap.ts`)**: your saved places on one map, with hotels, hostels and other stays ranked by walking distance to them. Mark each place as daily, weekly, once or not counted. Places without a pin are listed as not counted. The choice is saved as an optional `visitFrequency` on saved places, included in backups and Cloud Sync. **Deploy the updated `firestore.rules` before using it with Cloud Sync**: until then, batches containing a changed place are refused.
+- **Compare Weather (`WeatherComparePanel.tsx`)**: opens from Explore and Saved. Compares up to 6 cities side by side with current conditions, European AQI and a 7-day forecast, sortable by warmest, lowest rain or cleanest air, in °C or °F.
+- **Redesigned countries in Explore (`CountriesPanel.tsx`)**: your own countries come first, and each card shows its lowest living cost, visa-free stay and season for a chosen month, with region filters and sorting. Country pages have a summary header, weather on each city's card and practical details alongside. The list keeps its filters and position when you go back.
+- **Weather and exchange rate on country pages (`CountryPlanning.tsx`)**: current weather and AQI for each city, a 7-day comparison of that country's cities, and a two-way currency converter using the planner's rates. Demo and manual rates are labelled, and countries whose own currency is unsupported say so.
+- **Map locations for your own cities (`CityLocationPicker.tsx`, `geocodingService.ts`)**: search by name or place a pin when adding a city, or later with **Set map location**, so it gets weather too. You always confirm the match. Choosing a search result also fills in the time zone of a new city.
+- **Weather on destination cards and profiles (`WeatherDisplay.tsx`)**: a temperature pill in Explore → Discover and Saved, and a live forecast card in the destination profile, separate from the historical climate notes.
+- **Open-Meteo service (`weatherService.ts`, `useWeather.ts`)**: no API key. Many cities share one request per endpoint. Results are cached for 30 minutes in `localStorage` only, outside backups and Cloud Sync, and cleared by **Delete All Local Data**. Offline, saved readings show their age for up to 24 hours.
+
 ## Unreleased — Google Calendar, Live Exchange Rates & Redesign
 
 ### Added

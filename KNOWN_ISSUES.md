@@ -31,6 +31,10 @@ This document tracks verified limitations, compliance boundaries, and remaining 
 - **Details**: NomadHQ is architected as a local-first single-user/personal application. Server proxy routes (`/api/places/*`, `/api/assistant`) enforce `X-NomadHQ-Client: web`, same-origin `Origin` verification, per-IP sliding-window rate limits, a server-wide UTC daily request cap (`GOOGLE_PLACES_DAILY_LIMIT`, default `250`), `Cache-Control: no-store`, and an optional `API_PROXY_TOKEN` bearer token.
 - **Deployment guidance**: Because the browser SPA does not hold user accounts, if you deploy NomadHQ publicly for multiple untrusted users, place `/api/*` behind an authenticating reverse proxy (or enable user authentication) and configure strict Google Cloud API key restrictions and billing alerts.
 
+### 1.6 Weather Icons at Night
+- **Status**: Known limitation.
+- **Details**: Clear skies use the sun icon at any hour, because day/night is not requested from Open-Meteo.
+
 ---
 
 ## 2. Build Tooling & Dependency Advisories
@@ -47,8 +51,9 @@ This document tracks verified limitations, compliance boundaries, and remaining 
 
 ## 3. Existing Product Backlog (Pre-Audit)
 
-- **Normalised price sorting**: Saved place price sorting currently compares raw numeric price values without normalising across currencies or billing frequencies (`night`/`week`/`month`).
-- **Accommodation editor details**: Additional deposit, cleaning fee, and structured cancellation deadline fields are planned for a future slice.
+- **Device-only records**: the been list, contacts, document reminders and packing lists are not in Cloud Sync. Move them to another device with a JSON backup.
+- **Booking email import**: planned, pending real sample emails.
+- **Accommodation editor details**: Structured cancellation deadline fields are planned for a future slice.
 - **Trip & Lifestyle Plan CRUD**: Editing/deleting individual trip stops, bookings, checklist items, and lifestyle plan slots is planned for a future slice.
 - **Seasonal Calendar year selector**: Dynamic year selection and direct Trip → Seasonal Calendar synchronisation are planned.
 - **AI Assistant privacy notice & modal focus trapping**: Explicit opt-in banner before sending profile summaries to Gemini AI Research, plus full keyboard focus trapping across modals.

@@ -366,6 +366,10 @@
           "type": "string",
           "maxLength": 300
         },
+        "visitFrequency": {
+          "type": "string",
+          "enum": ["daily", "weekly", "once", "ignore"]
+        },
         "tags": {
           "type": "array"
         },

@@ -230,6 +230,9 @@ export type PlaceCategory =
   | 'activity'
   | 'custom';
 
+/** How often a place will be visited during a stay. */
+export type VisitFrequency = 'daily' | 'weekly' | 'once' | 'ignore';
+
 export type PlaceStatus =
   | 'interested'
   | 'shortlisted'
@@ -396,6 +399,7 @@ export interface SavedPlace {
   openingHours?: string;
   tags: string[];
   personalRating?: number; // 1..5
+  visitFrequency?: VisitFrequency; // unset = the category's default
   source: string;
   lastVerifiedDate?: string;
   priority: PlacePriority;
@@ -552,7 +556,61 @@ export interface ResearchItem {
   addedAt: string;
 }
 
-export interface NomadAppState {
+/** Somewhere already visited. Stays on this device and in backups; never sent to Cloud Sync. */
+export interface VisitedPlace {
+  id: string;
+  country: string;
+  city: string; // '' = the country as a whole
+  year?: number;
+}
+
+/** Someone met while travelling. Stays on this device and in backups; never sent to Cloud Sync. */
+export interface Contact {
+  id: string;
+  name: string;
+  emoji: string;
+  nationality: string; // country name, '' = unknown
+  metCountry: string;
+  metCity: string;
+  livesInCountry: string;
+  livesInCity: string;
+  notes: string;
+}
+
+export type TravelDocumentType = 'passport' | 'visa' | 'insurance' | 'residence_permit' | 'other';
+
+/** An expiry reminder. Deliberately holds no document numbers or scans. */
+export interface TravelDocument {
+  id: string;
+  type: TravelDocumentType;
+  label: string;
+  expiryDate: string; // YYYY-MM-DD
+}
+
+export interface PackingItem {
+  id: string;
+  label: string;
+  quantity: number;
+  packed: boolean;
+}
+
+/** A trip's list uses the trip's ID; a reusable list has its own. */
+export interface PackingList {
+  id: string;
+  name: string;
+  items: PackingItem[];
+}
+
+/** Records kept on this device and in backups only. */
+export interface DeviceOnlyRecords {
+  visitedPlaces: VisitedPlace[];
+  contacts: Contact[];
+  travelDocuments: TravelDocument[];
+  packingLists: PackingList[];
+  packingTemplates: PackingList[];
+}
+
+export interface NomadAppState extends DeviceOnlyRecords {
   version: number;
   theme: 'light' | 'dark';
   preferences: UserPreferences;
