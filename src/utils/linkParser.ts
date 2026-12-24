@@ -103,16 +103,31 @@ export function parseExternalLink(rawUrl: string): ParsedLinkResult {
     if (placeMatch) {
       suggestedName = titleCaseSlug(placeMatch[1]);
     }
-    const coordMatch = url.pathname.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
-    if (coordMatch) {
-      lat = Number(coordMatch[1]);
-      lng = Number(coordMatch[2]);
+    const pinCoordMatch = trimmed.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+    if (pinCoordMatch) {
+      lat = Number(pinCoordMatch[1]);
+      lng = Number(pinCoordMatch[2]);
+    } else {
+      const coordMatch = url.pathname.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (coordMatch) {
+        lat = Number(coordMatch[1]);
+        lng = Number(coordMatch[2]);
+      }
     }
     const qParam = url.searchParams.get('q') || url.searchParams.get('query');
-    if (!suggestedName && qParam) {
+    if (!suggestedName && qParam && !/^-?\d+\.\d+\s*,\s*-?\d+\.\d+$/.test(qParam.trim())) {
       suggestedName = qParam.replace(/\+/g, ' ');
     }
-    externalId = url.searchParams.get('query_place_id') || undefined;
+    const rawPlaceId =
+      url.searchParams.get('query_place_id') || url.searchParams.get('place_id') || undefined;
+    externalId =
+      rawPlaceId && /^[A-Za-z0-9_-]{10,200}$/.test(rawPlaceId.trim())
+        ? rawPlaceId.trim()
+        : undefined;
+    if (host === 'maps.app.goo.gl') {
+      extractionNote =
+        'Short Google Maps share link detected. NomadHQ does not follow short links from the server; confirm the place name or use Google Places Search to verify exact details.';
+    }
   } else if (host.includes('booking.com')) {
     platform = 'Booking.com';
     suggestedCategory = 'apartment';
@@ -286,6 +301,75 @@ export function findPotentialDuplicates(
     }
     return false;
   });
+}
+
+/**
+ * Returns true only when both latitude and longitude are finite numbers.
+ * Never treats 0 as missing (important for equatorial/prime-meridian locations).
+ */
+export function hasValidCoordinates(
+  place: Pick<SavedPlace, 'lat' | 'lng'> | null | undefined
+): boolean {
+  return (
+    place !== null &&
+    place !== undefined &&
+    typeof place.lat === 'number' &&
+    Number.isFinite(place.lat) &&
+    typeof place.lng === 'number' &&
+    Number.isFinite(place.lng)
+  );
+}
+
+/**
+ * Attaches an external provider link to an existing SavedPlace without creating a
+ * duplicate record or duplicating an already-saved URL.
+ */
+export function attachProviderLinkToPlace(
+  existing: SavedPlace,
+  link: {
+    provider: BookingProviderName;
+    url: string;
+    externalId?: string;
+    quotedPrice?: number;
+    currency?: SavedPlace['priceCurrency'];
+    frequency?: SavedPlace['pricingFrequency'];
+    note?: string;
+  },
+  nowIso: string = new Date().toISOString()
+): { updated: SavedPlace; added: boolean } {
+  const trimmedUrl = link.url.trim();
+  if (!trimmedUrl || !isSafeHttpUrl(trimmedUrl)) {
+    return { updated: existing, added: false };
+  }
+
+  const normUrl = trimmedUrl.toLowerCase();
+  const alreadyPresent = existing.providerLinks.some(
+    (l) => l.url.trim().toLowerCase() === normUrl
+  );
+  if (alreadyPresent) {
+    return { updated: existing, added: false };
+  }
+
+  const nextLink = {
+    id: `link-${Date.now()}-${existing.providerLinks.length + 1}`,
+    provider: link.provider,
+    url: trimmedUrl,
+    externalId: link.externalId,
+    quotedPrice: link.quotedPrice,
+    currency: link.currency,
+    frequency: link.frequency,
+    note: link.note,
+  };
+
+  return {
+    added: true,
+    updated: {
+      ...existing,
+      website: existing.website || trimmedUrl,
+      providerLinks: [...existing.providerLinks, nextLink],
+      updatedAt: nowIso,
+    },
+  };
 }
 
 export interface ImportedGeoPoint {

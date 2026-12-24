@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Database,
@@ -20,9 +20,10 @@ import type {
   LifestyleInterest,
   UserPreferences,
 } from '../../types/nomad';
-import { exportPlacesToCSV } from '../../utils/linkParser';
+import { exportPlacesToEnhancedCSV } from '../../utils/googleMapsIntegration';
 import { PWAInstallButton } from '../../hooks/usePWA';
 import { SemanticLabel } from '../shared/StatusText';
+import { CloudSyncSettingsCard } from './CloudSyncSettingsCard';
 
 const DAYS: DayOfWeek[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const INTERESTS: { id: LifestyleInterest; label: string }[] = [
@@ -57,6 +58,10 @@ const TIME_ZONES = [
 const CURRENCIES: CurrencyCode[] = ['GBP', 'USD', 'EUR', 'THB', 'VND', 'JPY', 'IDR', 'COP', 'ARS'];
 
 const PLANNED_INTEGRATIONS = [
+  {
+    name: 'Google Data Portability API (Planned Separately)',
+    detail: 'Optional OAuth user-authorised export of Saved Google Maps data without unsupported two-way sync.',
+  },
   { name: 'Google Calendar & Outlook', detail: 'Sync itinerary dates, flights, and remote work blocks.' },
   { name: 'Gmail Booking Extraction', detail: 'Optional OAuth parsing for hotel and flight confirmations.' },
   { name: 'Booking.com & Hostelworld APIs', detail: 'Live availability and date-based partner quotes.' },
@@ -82,6 +87,10 @@ export const ProfileView: React.FC = () => {
   const [dataNotice, setDataNotice] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setDraft(preferences);
+  }, [preferences]);
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,7 +147,7 @@ export const ProfileView: React.FC = () => {
 
   const handleExportCSV = () => {
     downloadFile(
-      exportPlacesToCSV(savedPlaces),
+      exportPlacesToEnhancedCSV(savedPlaces, state.collections),
       `nomadhq-saved-places-${new Date().toISOString().slice(0, 10)}.csv`,
       'text/csv'
     );
@@ -195,6 +204,9 @@ export const ProfileView: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Optional Cross-Device Cloud Sync (Firebase Auth + Firestore Spark Plan) */}
+      <CloudSyncSettingsCard />
 
       {/* Main Preferences Form */}
       <form

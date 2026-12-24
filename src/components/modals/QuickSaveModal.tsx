@@ -1,18 +1,28 @@
-import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Check, Link2, Sparkles, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Check, Link2, Search, Share2, Sparkles, X } from 'lucide-react';
 import { useNomad } from '../../context/NomadContext';
 import type {
   BookingProviderName,
   CurrencyCode,
   PlaceCategory,
+  PlaceCoordinatesOrigin,
   PricingFrequency,
   SavedPlace,
 } from '../../types/nomad';
 import {
+  attachProviderLinkToPlace,
   findPotentialDuplicates,
+  isSafeHttpUrl,
   parseExternalLink,
   type ParsedLinkResult,
 } from '../../utils/linkParser';
+import {
+  isValidGooglePlaceId,
+  type WebShareTargetPayload,
+} from '../../utils/googleMapsIntegration';
+import type { GooglePlaceResult } from '../../services/googlePlacesClient';
+import { buildGoogleMapsPlaceUrl } from '../../services/accommodationProviders';
+import { GooglePlacesSearchPanel } from '../shared/GooglePlacesSearchPanel';
 import { PLACE_CATEGORY_META } from '../shared/StatusText';
 
 interface QuickSaveModalProps {
@@ -20,6 +30,7 @@ interface QuickSaveModalProps {
   onClose: () => void;
   defaultCity?: string;
   defaultCountry?: string;
+  initialSharePayload?: WebShareTargetPayload | null;
   onSaved?: (place: SavedPlace) => void;
 }
 
@@ -28,6 +39,7 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
   onClose,
   defaultCity,
   defaultCountry,
+  initialSharePayload,
   onSaved,
 }) => {
   const { state, allDestinations, upsertSavedPlace } = useNomad();
@@ -36,12 +48,15 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
   const [extracting, setExtracting] = useState(false);
   const [error, setError] = useState('');
   const [parsed, setParsed] = useState<ParsedLinkResult | null>(null);
+  const [showPlacesLookup, setShowPlacesLookup] = useState(false);
 
   const [name, setName] = useState('');
   const [category, setCategory] = useState<PlaceCategory>('apartment');
   const [city, setCity] = useState(defaultCity || 'Chiang Mai');
   const [country, setCountry] = useState(defaultCountry || 'Thailand');
   const [neighbourhood, setNeighbourhood] = useState('');
+  const [address, setAddress] = useState('');
+  const [googlePlaceId, setGooglePlaceId] = useState('');
   const [price, setPrice] = useState<string>('');
   const [currency, setCurrency] = useState<CurrencyCode>(state.preferences.preferredCurrency);
   const [frequency, setFrequency] = useState<PricingFrequency>('month');
@@ -50,16 +65,124 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
   const [tripId, setTripId] = useState<string>('');
   const [latStr, setLatStr] = useState('');
   const [lngStr, setLngStr] = useState('');
+  const [coordsOrigin, setCoordsOrigin] = useState<PlaceCoordinatesOrigin | undefined>(undefined);
+  const [placeIdFromPlacesApi, setPlaceIdFromPlacesApi] = useState(false);
 
   const duplicates = useMemo(() => {
-    if (!name.trim() && !urlInput.trim()) return [];
+    if (!name.trim() && !urlInput.trim() && !googlePlaceId.trim()) return [];
+    const byPlaceId =
+      googlePlaceId.trim()
+        ? state.savedPlaces.filter(
+            (p) => p.googlePlaceId && p.googlePlaceId === googlePlaceId.trim()
+          )
+        : [];
+    if (byPlaceId.length > 0) return byPlaceId;
     return findPotentialDuplicates(
       { name, city, url: urlInput },
       state.savedPlaces
     );
-  }, [name, city, urlInput, state.savedPlaces]);
+  }, [name, city, urlInput, googlePlaceId, state.savedPlaces]);
+
+  // Reset transient state and sync default city/country (or incoming PWA Share Target payload)
+  useEffect(() => {
+    if (!open) return;
+    setExtracting(false);
+    setError('');
+    setShowPlacesLookup(false);
+    setPrice('');
+    setCurrency(state.preferences.preferredCurrency);
+    setFrequency('month');
+    setCollectionId(state.collections[0]?.id || '');
+    setTripId('');
+
+    if (initialSharePayload) {
+      setUrlInput(initialSharePayload.url || '');
+      setParsed(
+        initialSharePayload.url ? parseExternalLink(initialSharePayload.url) : null
+      );
+      setName(initialSharePayload.suggestedName || initialSharePayload.title || '');
+      setCategory(initialSharePayload.suggestedCategory || 'custom');
+      setCity(initialSharePayload.suggestedCity || defaultCity || 'Chiang Mai');
+      setCountry(initialSharePayload.suggestedCountry || defaultCountry || 'Thailand');
+      setNeighbourhood('');
+      setAddress('');
+      setGooglePlaceId(initialSharePayload.googlePlaceId || '');
+      setNotes(initialSharePayload.notes || '');
+      setLatStr(initialSharePayload.lat !== undefined ? String(initialSharePayload.lat) : '');
+      setLngStr(initialSharePayload.lng !== undefined ? String(initialSharePayload.lng) : '');
+      setCoordsOrigin(
+        initialSharePayload.lat !== undefined && initialSharePayload.lng !== undefined
+          ? 'url_extract'
+          : undefined
+      );
+      setPlaceIdFromPlacesApi(false);
+    } else {
+      setUrlInput('');
+      setParsed(null);
+      setName('');
+      setCategory('apartment');
+      setCity(defaultCity || 'Chiang Mai');
+      setCountry(defaultCountry || 'Thailand');
+      setNeighbourhood('');
+      setAddress('');
+      setGooglePlaceId('');
+      setNotes('');
+      setLatStr('');
+      setLngStr('');
+      setCoordsOrigin(undefined);
+      setPlaceIdFromPlacesApi(false);
+    }
+  }, [
+    open,
+    defaultCity,
+    defaultCountry,
+    initialSharePayload,
+    state.preferences.preferredCurrency,
+    state.collections,
+  ]);
+
+  // Close modal on Escape key
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
+
+  const canAttachToDuplicate =
+    duplicates.length > 0 &&
+    isSafeHttpUrl(urlInput.trim()) &&
+    !duplicates[0].providerLinks.some(
+      (l) => l.url.trim().toLowerCase() === urlInput.trim().toLowerCase()
+    );
+
+  const handleAttachLinkToExisting = () => {
+    const target = duplicates[0];
+    if (!target || !isSafeHttpUrl(urlInput.trim())) return;
+
+    const parsedPrice = price.trim() !== '' ? Number(price) : undefined;
+    const { updated, added } = attachProviderLinkToPlace(target, {
+      provider: parsed?.platform || 'Other',
+      url: urlInput.trim(),
+      externalId: parsed?.externalId,
+      quotedPrice: parsedPrice !== undefined && !Number.isNaN(parsedPrice) ? parsedPrice : undefined,
+      currency,
+      frequency,
+    });
+
+    if (added) {
+      upsertSavedPlace(updated);
+      onSaved?.(updated);
+    }
+    onClose();
+  };
 
   const handleExtract = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -109,9 +232,49 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
       if (result.suggestedCountry) setCountry(result.suggestedCountry);
       if (result.lat !== undefined) setLatStr(String(result.lat));
       if (result.lng !== undefined) setLngStr(String(result.lng));
+      if (result.lat !== undefined && result.lng !== undefined) {
+        setCoordsOrigin('url_extract');
+      }
+      if (result.platform === 'Google Maps' && isValidGooglePlaceId(result.externalId)) {
+        setGooglePlaceId(result.externalId);
+        setPlaceIdFromPlacesApi(false);
+      }
     } finally {
       setExtracting(false);
     }
+  };
+
+  const handleApplyGooglePlace = (place: GooglePlaceResult) => {
+    const mapsUrl =
+      place.googleMapsUri ||
+      buildGoogleMapsPlaceUrl({
+        name: place.name,
+        city: place.city,
+        country: place.country,
+        googlePlaceId: place.placeId,
+      });
+    setName(place.name);
+    setCategory(place.suggestedCategory);
+    if (place.city) setCity(place.city);
+    if (place.country) setCountry(place.country);
+    if (place.neighbourhood) setNeighbourhood(place.neighbourhood);
+    // Compliance: attach durable Google Place ID & link only; do not cache Google Places address or coordinates
+    setGooglePlaceId(place.placeId);
+    setPlaceIdFromPlacesApi(true);
+    setUrlInput(mapsUrl);
+    setParsed({
+      valid: true,
+      originalUrl: mapsUrl,
+      platform: 'Google Maps',
+      suggestedName: place.name,
+      suggestedCategory: place.suggestedCategory,
+      suggestedCity: place.city,
+      suggestedCountry: place.country,
+      externalId: place.placeId,
+      extractionNote:
+        'Verified Google Place ID and official Google Maps link attached. OpenStreetMap coordinates remain unpinned unless you enter or pin them manually.',
+    });
+    setShowPlacesLookup(false);
   };
 
   const handleConfirmSave = (e: React.FormEvent) => {
@@ -126,20 +289,27 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
     );
 
     const now = new Date().toISOString();
-    const parsedPrice = price.trim() ? Number(price) : undefined;
-    const lat = latStr.trim()
-      ? Number(latStr)
-      : matchedDest
-        ? Number((matchedDest.lat + (Math.random() - 0.5) * 0.012).toFixed(5))
-        : undefined;
-    const lng = lngStr.trim()
-      ? Number(lngStr)
-      : matchedDest
-        ? Number((matchedDest.lng + (Math.random() - 0.5) * 0.012).toFixed(5))
-        : undefined;
+    const parsedPrice = price.trim() !== '' ? Number(price) : undefined;
+    const hasLat = latStr.trim() !== '';
+    const hasLng = lngStr.trim() !== '';
+    if (hasLat !== hasLng) {
+      setError('Please provide both latitude and longitude, or leave both blank if unpinned.');
+      return;
+    }
+    const lat = hasLat ? Number(latStr) : undefined;
+    const lng = hasLng ? Number(lngStr) : undefined;
+    if (
+      (lat !== undefined && (Number.isNaN(lat) || lat < -90 || lat > 90)) ||
+      (lng !== undefined && (Number.isNaN(lng) || lng < -180 || lng > 180))
+    ) {
+      setError('Coordinates must be valid latitude (-90 to 90) and longitude (-180 to 180).');
+      return;
+    }
 
     const platform: BookingProviderName = parsed?.platform || 'Other';
     const isAccom = ['apartment', 'hotel', 'hostel', 'coliving'].includes(category);
+
+    const validPlaceId = isValidGooglePlaceId(googlePlaceId) ? googlePlaceId.trim() : undefined;
 
     const newPlace: SavedPlace = {
       id: `place-${Date.now()}`,
@@ -149,8 +319,22 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
       city: city.trim() || 'Unknown',
       destinationId: matchedDest?.id,
       neighbourhood: neighbourhood.trim() || undefined,
+      address: address.trim() || undefined,
       lat: lat !== undefined && !Number.isNaN(lat) ? lat : undefined,
       lng: lng !== undefined && !Number.isNaN(lng) ? lng : undefined,
+      coordinatesOrigin:
+        lat !== undefined && lng !== undefined && !Number.isNaN(lat) && !Number.isNaN(lng)
+          ? coordsOrigin || 'user_manual'
+          : undefined,
+      googlePlaceId: validPlaceId,
+      googleReference: validPlaceId
+        ? {
+            placeId: validPlaceId,
+            googleMapsUri: urlInput.trim() || undefined,
+            verifiedVia: placeIdFromPlacesApi ? 'places_api_new' : 'google_maps_url',
+            linkedAt: now,
+          }
+        : undefined,
       website: urlInput.trim() || undefined,
       providerLinks: urlInput.trim()
         ? [
@@ -158,7 +342,7 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
               id: `link-${Date.now()}`,
               provider: platform,
               url: urlInput.trim(),
-              externalId: parsed?.externalId,
+              externalId: validPlaceId || parsed?.externalId,
               quotedPrice: parsedPrice,
               currency,
               frequency,
@@ -171,8 +355,16 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
       priceCurrency: currency,
       pricingFrequency: frequency,
       datePrices: [],
-      tags: [platform.toLowerCase().replace(/[^a-z0-9]+/g, '-')],
-      source: parsed ? `${parsed.platform} (Quick Save)` : 'Manual Quick Save',
+      tags: [
+        platform.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        ...(initialSharePayload ? ['pwa-share-target'] : []),
+        ...(validPlaceId ? ['google-places-verified'] : []),
+      ],
+      source: initialSharePayload
+        ? 'PWA Web Share Target'
+        : parsed
+          ? `${parsed.platform} (Quick Save)`
+          : 'Manual Quick Save',
       lastVerifiedDate: now.slice(0, 10),
       priority: 'medium',
       status: 'interested',
@@ -224,12 +416,19 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
     onClose();
   };
 
+  const isSharedShortGoogleMapsLink = Boolean(
+    initialSharePayload?.url &&
+      /(?:maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(initialSharePayload.url) &&
+      !latStr.trim() &&
+      !lngStr.trim()
+  );
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="quick-save-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs overflow-y-auto"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs overflow-y-auto"
     >
       <div className="my-6 w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-[#0F172A]">
         <div className="flex items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
@@ -256,34 +455,71 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
           </button>
         </div>
 
-        {/* Step 1: URL Paste & Extract */}
-        <form onSubmit={handleExtract} className="mt-4">
-          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-            Paste external link
-            <div className="mt-1.5 flex gap-2">
-              <input
-                type="url"
-                value={urlInput}
-                onChange={(e) => setUrlInput(e.target.value)}
-                placeholder="https://www.booking.com/hotel/th/chiang-mai-nimman-loft.en-gb.html"
-                className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-              />
-              <button
-                type="submit"
-                disabled={extracting}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F1E36] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-teal-600 dark:hover:bg-teal-500 whitespace-nowrap"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                {extracting ? 'Reading…' : 'Extract'}
-              </button>
+        {initialSharePayload && (
+          <div className="mt-3 space-y-1 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-900 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-200">
+            <div className="flex items-start gap-2">
+              <Share2 className="h-4 w-4 shrink-0 mt-0.5 text-teal-600" />
+              <span>
+                <strong>Shared via PWA Share Target</strong> — review the extracted link, title, and notes below before saving locally.
+              </span>
             </div>
-          </label>
+            {isSharedShortGoogleMapsLink && (
+              <p className="pl-6 text-[11px] text-teal-800/90 dark:text-teal-300">
+                Short Google Maps links (maps.app.goo.gl) do not expose coordinates. Save as unpinned, use Google Places Search to attach a verified Place ID, or pin manually on OpenStreetMap later.
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Step 1: URL Paste & Extract (Manual Fallback) + Optional Google Places Lookup */}
+        <form onSubmit={handleExtract} className="mt-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="quick-save-url-input" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              Paste external link (manual paste-link fallback)
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowPlacesLookup((s) => !s)}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline dark:text-teal-400"
+            >
+              <Search className="h-3.5 w-3.5" />
+              {showPlacesLookup ? 'Hide Google Places Search' : 'Search Google Places'}
+            </button>
+          </div>
+          <div className="flex gap-2">
+            <input
+              id="quick-save-url-input"
+              type="url"
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              placeholder="https://www.google.com/maps/place/... or Booking.com / Airbnb link"
+              className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            />
+            <button
+              type="submit"
+              disabled={extracting}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F1E36] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-teal-600 dark:hover:bg-teal-500 whitespace-nowrap"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {extracting ? 'Reading…' : 'Extract'}
+            </button>
+          </div>
         </form>
+
+        {showPlacesLookup && (
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
+            <GooglePlacesSearchPanel
+              compact
+              actionLabel="Fill form"
+              onSelectPlace={handleApplyGooglePlace}
+            />
+          </div>
+        )}
 
         {parsed && (
           <div className="mt-3 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-2 text-xs text-teal-900 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-200">
             <strong>{parsed.platform}</strong> detected
-            {parsed.externalId ? ` · ID: ${parsed.externalId}` : ''}. {parsed.extractionNote}
+            {googlePlaceId ? ` · Verified Place ID: ${googlePlaceId}` : parsed.externalId ? ` · ID: ${parsed.externalId}` : ''}. {parsed.extractionNote}
           </div>
         )}
 
@@ -294,11 +530,27 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
         )}
 
         {duplicates.length > 0 && (
-          <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-            <div>
-              Possible duplicate of <strong>{duplicates[0].name}</strong> ({duplicates[0].city}). You can still save or add this link directly inside the existing place record.
+          <div className="mt-3 flex flex-wrap items-start justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+            <div className="flex items-start gap-2 flex-1 min-w-[200px]">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+              <div>
+                Possible duplicate of <strong>{duplicates[0].name}</strong> ({duplicates[0].city}).{' '}
+                {canAttachToDuplicate
+                  ? 'Attach this URL directly to the existing place instead of creating a duplicate.'
+                  : isSafeHttpUrl(urlInput.trim())
+                    ? 'This exact URL is already saved on that place.'
+                    : 'You can still save separately or edit the existing place record.'}
+              </div>
             </div>
+            {canAttachToDuplicate && (
+              <button
+                type="button"
+                onClick={handleAttachLinkToExisting}
+                className="rounded-md bg-amber-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-800 whitespace-nowrap"
+              >
+                Attach link to existing place
+              </button>
+            )}
           </div>
         )}
 
@@ -433,6 +685,40 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
               </select>
             </label>
           </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Latitude (optional)
+              <input
+                type="number"
+                step="any"
+                value={latStr}
+                onChange={(e) => {
+                  setLatStr(e.target.value);
+                  setCoordsOrigin('user_manual');
+                }}
+                placeholder="Unpinned if blank"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              />
+            </label>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Longitude (optional)
+              <input
+                type="number"
+                step="any"
+                value={lngStr}
+                onChange={(e) => {
+                  setLngStr(e.target.value);
+                  setCoordsOrigin('user_manual');
+                }}
+                placeholder="Unpinned if blank"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              />
+            </label>
+          </div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Leave coordinates blank if unknown — NomadHQ never guesses pins. You can drop a pin on the map anytime via Edit Place.
+          </p>
 
           <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             Personal notes

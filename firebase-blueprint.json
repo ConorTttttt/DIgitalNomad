@@ -1,0 +1,876 @@
+{
+  "entities": {
+    "UserSyncProfile": {
+      "title": "UserSyncProfile",
+      "description": "Root per-user cloud sync profile document acting as the master ownership gate for all user subcollections.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owning user."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional user display name."
+        },
+        "schemaVersion": {
+          "type": "integer",
+          "description": "NomadHQ data schema version."
+        },
+        "syncEnabled": {
+          "type": "boolean",
+          "description": "Whether cross-device cloud sync is currently active for this user."
+        },
+        "lastSyncedDevice": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Human-readable label of the most recent syncing device."
+        },
+        "lastSyncedAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40,
+          "description": "ISO timestamp of the most recent sync operation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set at profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on every update."
+        }
+      },
+      "required": ["ownerId", "schemaVersion", "syncEnabled", "createdAt", "updatedAt"]
+    },
+    "UserSettingsRecord": {
+      "title": "UserSettingsRecord",
+      "description": "User-owned preferences, theme, and manual/demo exchange rates.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "schemaVersion": {
+          "type": "integer"
+        },
+        "preferences": {
+          "type": "object",
+          "description": "Structured UserPreferences map."
+        },
+        "exchangeRates": {
+          "type": "object",
+          "description": "Structured ExchangeRatesConfig map."
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "theme",
+        "schemaVersion",
+        "preferences",
+        "exchangeRates",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DestinationMetaRecord": {
+      "title": "DestinationMetaRecord",
+      "description": "Per-destination saved state and personal research notes for record-level syncing.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "destinationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "saved": {
+          "type": "boolean"
+        },
+        "personalNotes": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "destinationId",
+        "saved",
+        "personalNotes",
+        "deleted",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomDestinationRecord": {
+      "title": "CustomDestinationRecord",
+      "description": "User-imported custom destination profile.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "country": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "continent": {
+          "type": "string",
+          "enum": ["Asia", "South America", "Exploratory"]
+        },
+        "timeZone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "dataStatus": {
+          "type": "string",
+          "enum": ["demonstration", "awaiting_research"]
+        },
+        "payload": {
+          "type": "object",
+          "description": "Structured custom destination detail fields."
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "city",
+        "country",
+        "continent",
+        "timeZone",
+        "lat",
+        "lng",
+        "summary",
+        "dataStatus",
+        "payload",
+        "deleted",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedPlaceRecord": {
+      "title": "SavedPlaceRecord",
+      "description": "User-owned saved place record. Excludes restricted Google Places API coordinates and cached third-party content.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "customCategoryLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "destinationId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "neighbourhood": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "coordinatesOrigin": {
+          "type": "string",
+          "enum": [
+            "user_manual",
+            "osm_pin",
+            "url_extract",
+            "takeout_import",
+            "mymaps_import",
+            "demo_seed"
+          ]
+        },
+        "googlePlaceId": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "googleReference": {
+          "type": "object"
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "providerLinks": {
+          "type": "array"
+        },
+        "photoUrls": {
+          "type": "array"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "price": {
+          "type": "number"
+        },
+        "priceCurrency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 6
+        },
+        "pricingFrequency": {
+          "type": "string",
+          "enum": ["night", "day", "week", "month", "one_off", "unknown"]
+        },
+        "datePrices": {
+          "type": "array"
+        },
+        "openingHours": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "tags": {
+          "type": "array"
+        },
+        "personalRating": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "lastVerifiedDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "interested",
+            "shortlisted",
+            "contacted",
+            "booked",
+            "visited",
+            "favourite",
+            "rejected"
+          ]
+        },
+        "collectionIds": {
+          "type": "array"
+        },
+        "tripIds": {
+          "type": "array"
+        },
+        "isDemonstration": {
+          "type": "boolean"
+        },
+        "coworkingDetails": {
+          "type": "object"
+        },
+        "gymDetails": {
+          "type": "object"
+        },
+        "accommodationDetails": {
+          "type": "object"
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "category",
+        "country",
+        "city",
+        "providerLinks",
+        "photoUrls",
+        "notes",
+        "priceCurrency",
+        "pricingFrequency",
+        "datePrices",
+        "tags",
+        "source",
+        "priority",
+        "status",
+        "collectionIds",
+        "tripIds",
+        "deleted",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlaceCollectionRecord": {
+      "title": "PlaceCollectionRecord",
+      "description": "User-created collection grouping saved places.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "destinationId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "deleted",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LifestylePlanRecord": {
+      "title": "LifestylePlanRecord",
+      "description": "Monthly remote-work lifestyle plan and linked saved place items.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "destinationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "country": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "isPreferred": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "array"
+        },
+        "backupAccommodationPlaceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "backupCoworkingPlaceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "isDemonstration": {
+          "type": "boolean"
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "destinationId",
+        "city",
+        "country",
+        "items",
+        "deleted",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TripRecord": {
+      "title": "TripRecord",
+      "description": "Multi-stay trip itinerary record (expenses synced individually in the expenses subcollection).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "stays": {
+          "type": "array"
+        },
+        "isDemonstration": {
+          "type": "boolean"
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "stays",
+        "deleted",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExpenseRecord": {
+      "title": "ExpenseRecord",
+      "description": "Individual trip expense record linked to a TripRecord via tripId.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tripId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stayId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 6
+        },
+        "date": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 40
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "tripId",
+        "stayId",
+        "category",
+        "description",
+        "amount",
+        "currency",
+        "date",
+        "deleted",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VisaLogRecord": {
+      "title": "VisaLogRecord",
+      "description": "User-entered visa stay duration log entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "country": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "destinationId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "entryDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 40
+        },
+        "exitDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 40
+        },
+        "countingRule": {
+          "type": "string",
+          "enum": ["per_entry", "rolling_180", "calendar_year"]
+        },
+        "maxAllowedDays": {
+          "type": "integer"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "country",
+        "entryDate",
+        "exitDate",
+        "countingRule",
+        "maxAllowedDays",
+        "deleted",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSyncProfile" },
+      "description": "Root per-user cloud sync profile document enforcing master ownership for all subcollections."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserSettingsRecord" },
+      "description": "Per-user settings, preferences, theme, and exchange rates (document ID: preferences)."
+    },
+    "/users/{userId}/destinationMeta/{destinationId}": {
+      "schema": { "$ref": "#/entities/DestinationMetaRecord" },
+      "description": "Per-destination saved flag and personal notes for conflict-free record-level sync."
+    },
+    "/users/{userId}/customDestinations/{destinationId}": {
+      "schema": { "$ref": "#/entities/CustomDestinationRecord" },
+      "description": "User-imported custom destinations."
+    },
+    "/users/{userId}/savedPlaces/{placeId}": {
+      "schema": { "$ref": "#/entities/SavedPlaceRecord" },
+      "description": "User-owned saved places excluding restricted Google Places API coordinates and cached content."
+    },
+    "/users/{userId}/collections/{collectionId}": {
+      "schema": { "$ref": "#/entities/PlaceCollectionRecord" },
+      "description": "User-created saved place collections."
+    },
+    "/users/{userId}/lifestylePlans/{planId}": {
+      "schema": { "$ref": "#/entities/LifestylePlanRecord" },
+      "description": "User-created monthly lifestyle plans."
+    },
+    "/users/{userId}/trips/{tripId}": {
+      "schema": { "$ref": "#/entities/TripRecord" },
+      "description": "User-created multi-stay trip itineraries."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseRecord" },
+      "description": "Individual trip expenses synced independently and linked to a tripId."
+    },
+    "/users/{userId}/visaLogs/{logId}": {
+      "schema": { "$ref": "#/entities/VisaLogRecord" },
+      "description": "User-entered visa stay logs."
+    }
+  }
+}
