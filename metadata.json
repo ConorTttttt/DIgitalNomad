@@ -1,0 +1,6 @@
+{
+  "name": "NomadHQ",
+  "description": "Local-first digital nomad travel, remote-work, saved places, lifestyle planning, and itinerary platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
