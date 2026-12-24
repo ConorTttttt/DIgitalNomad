@@ -204,15 +204,14 @@ service cloud.firestore {
         ref.verifiedVia in ['places_api_new', 'google_maps_url', 'takeout_import', 'mymaps_import', 'manual'];
     }
 
+    // Firestore stops a request after 1,000 expressions, and a fully detailed place comes close.
+    // Checks already made by the callers are not repeated here: isVerifiedOwner() proves
+    // userId == request.auth.uid, and both timestamps are compared with trusted timestamps.
+    // Required fields are read directly, which denies the request when one is missing.
+    // matches() checks type and length in one step: it errors, and so denies, on anything
+    // but a string.
     function isValidSavedPlace(data, userId, placeId) {
-      return data.keys().hasAll([
-          'id', 'ownerId', 'name', 'category', 'country', 'city',
-          'providerLinks', 'photoUrls', 'notes', 'priceCurrency',
-          'pricingFrequency', 'datePrices', 'tags', 'source', 'priority',
-          'status', 'collectionIds', 'tripIds', 'deleted',
-          'clientUpdatedAt', 'createdAt', 'updatedAt'
-        ]) &&
-        data.keys().hasOnly([
+      return data.keys().hasOnly([
           'id', 'ownerId', 'name', 'category', 'customCategoryLabel',
           'country', 'city', 'destinationId', 'neighbourhood', 'address',
           'lat', 'lng', 'coordinatesOrigin', 'googlePlaceId', 'googleReference',
@@ -224,46 +223,36 @@ service cloud.firestore {
           'deleted', 'clientUpdatedAt', 'createdAt', 'updatedAt'
         ]) &&
         data.id == placeId &&
-        data.ownerId == request.auth.uid &&
         data.ownerId == userId &&
-        data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
-        data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
-        isOptionalString(data, 'customCategoryLabel', 80) &&
-        data.country is string && data.country.size() <= 120 &&
-        data.city is string && data.city.size() <= 120 &&
-        isOptionalString(data, 'destinationId', 128) &&
-        isOptionalString(data, 'neighbourhood', 120) &&
-        isOptionalString(data, 'address', 400) &&
+        data.name.matches('^(?s:.){1,200}$') &&
+        data.category.matches('^(?s:.){1,50}$') &&
+        data.get('customCategoryLabel', '').matches('^(?s:.){0,80}$') &&
+        data.country.matches('^(?s:.){0,120}$') &&
+        data.city.matches('^(?s:.){0,120}$') &&
+        data.get('destinationId', '').matches('^(?s:.){0,128}$') &&
+        data.get('neighbourhood', '').matches('^(?s:.){0,120}$') &&
+        data.get('address', '').matches('^(?s:.){0,400}$') &&
         ('lat' in data) == ('lng' in data) &&
         isOptionalNumber(data, 'lat', -90, 90) &&
         isOptionalNumber(data, 'lng', -180, 180) &&
         // Compliance Gate: Coordinates in Cloud Firestore MUST have an explicit non-Google-Places origin
-        (!('lat' in data) || (
-          'coordinatesOrigin' in data &&
-          data.coordinatesOrigin is string &&
-          data.coordinatesOrigin.size() <= 40 &&
-          isAllowedCoordinatesOrigin(data.coordinatesOrigin)
-        )) &&
-        (!('coordinatesOrigin' in data) || (
-          data.coordinatesOrigin is string &&
-          data.coordinatesOrigin.size() <= 40 &&
-          isAllowedCoordinatesOrigin(data.coordinatesOrigin)
-        )) &&
-        isOptionalString(data, 'googlePlaceId', 256) &&
+        (!('lat' in data) || 'coordinatesOrigin' in data) &&
+        (!('coordinatesOrigin' in data) || isAllowedCoordinatesOrigin(data.coordinatesOrigin)) &&
+        data.get('googlePlaceId', '').matches('^(?s:.){0,256}$') &&
         (!('googleReference' in data) || isValidGoogleReference(data.googleReference)) &&
-        isOptionalString(data, 'website', 1000) &&
+        data.get('website', '').matches('^(?s:.){0,1000}$') &&
         isBoundedMapList(data.providerLinks, 30) &&
         isBoundedStringList(data.photoUrls, 20) &&
         data.notes is string && data.notes.size() <= 10000 &&
         isOptionalNumber(data, 'price', 0, 100000000) &&
-        data.priceCurrency is string && data.priceCurrency.size() >= 3 && data.priceCurrency.size() <= 6 &&
+        data.priceCurrency.matches('^(?s:.){3,6}$') &&
         data.pricingFrequency in ['night', 'day', 'week', 'month', 'one_off', 'unknown'] &&
         isBoundedMapList(data.datePrices, 30) &&
-        isOptionalString(data, 'openingHours', 300) &&
+        data.get('openingHours', '').matches('^(?s:.){0,300}$') &&
         isBoundedStringList(data.tags, 30) &&
         isOptionalNumber(data, 'personalRating', 1, 5) &&
-        data.source is string && data.source.size() <= 200 &&
-        isOptionalString(data, 'lastVerifiedDate', 40) &&
+        data.source.matches('^(?s:.){0,200}$') &&
+        data.get('lastVerifiedDate', '').matches('^(?s:.){0,40}$') &&
         data.priority in ['high', 'medium', 'low'] &&
         data.status in ['interested', 'shortlisted', 'contacted', 'booked', 'visited', 'favourite', 'rejected'] &&
         isBoundedStringList(data.collectionIds, 50) &&
@@ -273,9 +262,7 @@ service cloud.firestore {
         isOptionalBoundedMap(data, 'gymDetails', 25) &&
         isOptionalBoundedMap(data, 'accommodationDetails', 30) &&
         data.deleted is bool &&
-        isValidIsoTimestamp(data.clientUpdatedAt) &&
-        data.createdAt is timestamp &&
-        data.updatedAt is timestamp;
+        isValidIsoTimestamp(data.clientUpdatedAt);
     }
 
     function isValidCollection(data, userId, collectionId) {
@@ -399,6 +386,32 @@ service cloud.firestore {
         data.countingRule in ['per_entry', 'rolling_180', 'calendar_year'] &&
         data.maxAllowedDays is int && data.maxAllowedDays >= 1 && data.maxAllowedDays <= 366 &&
         isOptionalString(data, 'notes', 2000) &&
+        data.deleted is bool &&
+        isValidIsoTimestamp(data.clientUpdatedAt) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Text fields are always present, with '' meaning none, so clearing one syncs.
+    function isValidResearchItem(data, userId, itemId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'url', 'notes', 'country', 'destinationId',
+          'addedAt', 'deleted', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'url', 'notes', 'country', 'destinationId',
+          'addedAt', 'deleted', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == itemId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        data.url is string && data.url.size() <= 2000 &&
+        (data.url == '' || data.url.matches('^[hH][tT][tT][pP][sS]?://.*$')) &&
+        data.notes is string && data.notes.size() <= 5000 &&
+        data.country is string && data.country.size() <= 120 &&
+        data.destinationId is string && data.destinationId.size() <= 128 &&
+        isValidIsoTimestamp(data.addedAt) &&
         data.deleted is bool &&
         isValidIsoTimestamp(data.clientUpdatedAt) &&
         data.createdAt is timestamp &&
@@ -540,28 +553,10 @@ service cloud.firestore {
         allow update: if isVerifiedOwner(userId) &&
           isValidId(placeId) &&
           isValidSavedPlace(incoming(), userId, placeId) &&
-          incoming().ownerId == existing().ownerId &&
-          incoming().id == existing().id &&
-          incoming().createdAt == existing().createdAt &&
+          // isValidSavedPlace() limits the other fields, so only these need protecting
+          !incoming().diff(existing()).affectedKeys().hasAny(['id', 'ownerId', 'createdAt']) &&
           incoming().updatedAt == request.time &&
-          hasUserProfile(userId) && (
-            // Action: Soft-delete or restore place
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'deleted', 'clientUpdatedAt', 'updatedAt'
-            ]) ||
-            // Action: Edit place details, links, collections, or user-owned pin
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'name', 'category', 'customCategoryLabel', 'country', 'city',
-              'destinationId', 'neighbourhood', 'address', 'lat', 'lng',
-              'coordinatesOrigin', 'googlePlaceId', 'googleReference', 'website',
-              'providerLinks', 'photoUrls', 'notes', 'price', 'priceCurrency',
-              'pricingFrequency', 'datePrices', 'openingHours', 'tags',
-              'personalRating', 'source', 'lastVerifiedDate', 'priority',
-              'status', 'collectionIds', 'tripIds', 'isDemonstration',
-              'coworkingDetails', 'gymDetails', 'accommodationDetails',
-              'deleted', 'clientUpdatedAt', 'updatedAt'
-            ])
-          );
+          hasUserProfile(userId);
 
         allow delete: if isVerifiedOwner(userId) && isValidId(placeId) &&
           existing().ownerId == request.auth.uid && hasUserProfile(userId);
@@ -727,6 +722,37 @@ service cloud.firestore {
           );
 
         allow delete: if isVerifiedOwner(userId) && isValidId(logId) &&
+          existing().ownerId == request.auth.uid && hasUserProfile(userId);
+      }
+
+      // 10. Research Inbox
+      match /researchItems/{itemId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(itemId) && hasUserProfile(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(itemId) &&
+          isValidResearchItem(incoming(), userId, itemId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserProfileAfter(userId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(itemId) &&
+          isValidResearchItem(incoming(), userId, itemId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasUserProfile(userId) && (
+            // Action: Edit, sort or soft-delete
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'url', 'notes', 'country', 'destinationId',
+              'addedAt', 'deleted', 'clientUpdatedAt', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(itemId) &&
           existing().ownerId == request.auth.uid && hasUserProfile(userId);
       }
     }

@@ -2,6 +2,42 @@
 
 All notable changes to NomadHQ are documented in this file.
 
+## Unreleased — Google Calendar, Live Exchange Rates & Redesign
+
+### Added
+- **Calendar (`CalendarView.tsx`, `PushTripToCalendarModal.tsx`, `googleCalendarService.ts`)**: month and agenda views of trips, `.ics` export, and an optional Google Calendar connection (`calendar.events` scope) that lists, adds and deletes events. The access token stays in memory. Fetched events are cached in `localStorage` only, and cleared on disconnect or **Delete All Local Data**.
+- **Live exchange rates (`exchangeRatesService.ts`)**: refreshed at most daily from the public `fawazahmed0/currency-api` files on jsDelivr, falling back to Cloudflare Pages. Manual rates are never overwritten. Live rates are not labelled as live in the cloud, because `firestore.rules` accepts only demonstration and manual modes.
+
+### Changed
+- **Warm editorial design** (`index.css`, all views), including the country pages and research inbox.
+
+### Fixed
+- **An empty cloud database could clear a device (`NomadContext.tsx`)**: with sync on, a missing cloud profile was read as every record having been deleted. Sync now pauses and leaves the device unchanged.
+- **The Firestore database ID was missing from `firebase-applet-config.json`**: the app would have used the `(default)` database instead of the one holding existing synced data. It has been restored.
+- **Changing the city on an existing record did not sync (`firestoreSyncService.ts`)**: `destinationId` was dropped from every update.
+- **Refreshed exchange rates were not always queued for Cloud Sync.**
+
+## Unreleased — Country Pages & Research Inbox
+
+### Added
+- **Research inbox (`ResearchPanel.tsx`, `research.ts`)**: save links and ideas under **Explore → Inbox**, from Quick Save or a phone share, then sort them into a country or city. Items also appear on those pages. Linked pages are never fetched. Adds `NomadAppState.researchItems` (older data and backups load with an empty inbox) and a `researchItems` cloud collection. **Publish `firestore.rules` before running this version with Cloud Sync on**, or sync stops with an error until you do; local data is kept.
+- **MCP tools**: `list_research` and `save_research`.
+- **Country pages in Explore (`CountriesPanel.tsx`, `countries.ts`)**: every country has a page with notes, visa details, its cities and the places saved there. Cities, islands and areas can be added without a trip, and removed again if no trip or lifestyle plan uses them. Country notes and saves reuse `destinationMeta` with a `country-…` ID, so there is no schema or rules change.
+- **MCP tools**: `get_country` and `add_destination`.
+
+### Fixed
+- **More than 250 synced records of one type (`firestoreSyncService.ts`)**: the extra records disappeared from the device. The limit is now 5,000.
+- **Edits made after enabling Cloud Sync were not uploaded (`NomadContext.tsx`)**: the outbox was read before the edit was added to it, then cleared, while the app showed "Cloud Synced". Edits are now queued immediately and uploaded one batch at a time.
+
+## Unreleased — AI Assistant Connection (MCP)
+
+### Added
+- **MCP server (`mcp/`, `server/`, `AiAssistantConnection.tsx`, `docs/MCP.md`)**: AI apps on the same computer can read and edit the synced planner, with undo. Opt-in under **Profile**. No new database collections: a researched correction to a built-in destination is saved in `customDestinations` under the same ID and replaces the built-in entry (`resolveDestinations.ts`).
+
+### Fixed
+- **Cloud Sync could not be turned on (`cloudSyncEngine.ts`)**: `stripUndefinedDeep` damaged Firestore server timestamps, so the security rules refused the first upload.
+- **Detailed saved places were refused (`firestore.rules`)**: validating them exceeded Firestore's limit of 1,000 expressions per request. The same limits are now checked with fewer expressions. **These rules must be deployed to take effect.**
+
 ## Unreleased — Optional Cross-Device Cloud Synchronisation (Firebase Spark Plan)
 
 ### Added

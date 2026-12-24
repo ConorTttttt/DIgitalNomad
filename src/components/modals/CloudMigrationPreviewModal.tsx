@@ -21,6 +21,7 @@ const DOMAIN_LABELS: Record<SyncEntityType, string> = {
   trips: 'Trips',
   expenses: 'Trip expenses',
   visaLogs: 'Visa stay logs',
+  researchItems: 'Research inbox',
   settings: 'Profile & preferences',
 };
 

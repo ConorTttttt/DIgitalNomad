@@ -39,6 +39,10 @@ This document tracks verified limitations, compliance boundaries, and remaining 
 - **Status**: Upstream build-time dependency note (`bun audit`).
 - **Details**: `vite-plugin-pwa@1.2.0` pulls in `workbox-build` → `glob@11.1.0` / `minimatch@10.2.6` and `5.1.9`, which currently carry 3 moderate ReDoS advisories during static build-time globbing only. None of these packages run inside the browser bundle or Express production server (`0` runtime vulnerabilities). Monitor `vite-plugin-pwa` / `workbox-build` releases and upgrade when upstream bumps `glob` and `minimatch`.
 
+### 2.2 `npm start` Fails
+- **Status**: Open.
+- **Details**: `node server.ts` stops with `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`, because `src/utils/proxyGuard.ts` uses TypeScript parameter properties. `npm run dev` is unaffected.
+
 ---
 
 ## 3. Existing Product Backlog (Pre-Audit)

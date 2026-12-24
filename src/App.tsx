@@ -22,6 +22,7 @@ import { SavedView } from './components/views/SavedView';
 import { TripsView } from './components/views/TripsView';
 import { CalendarView } from './components/views/CalendarView';
 import { ProfileView } from './components/views/ProfileView';
+import { countryId } from './utils/countries';
 import { DestinationProfileModal } from './components/views/DestinationProfileModal';
 import { OnboardingModal } from './components/modals/OnboardingModal';
 import { QuickSaveModal } from './components/modals/QuickSaveModal';
@@ -98,6 +99,9 @@ const NomadShell: React.FC = () => {
       }
     }
   }, []);
+
+  const [exploreCountryId, setExploreCountryId] = useState<string | null>(null);
+  const [exploreVisit, setExploreVisit] = useState(0); // remounts Explore on its Countries tab
 
   const activeDestination = useMemo(
     () => (activeDestId ? allDestinations.find((d) => d.id === activeDestId) || null : null),
@@ -299,7 +303,13 @@ const NomadShell: React.FC = () => {
               />
             )}
             {section === 'explore' && (
-              <ExploreView onOpenDestination={(id) => setActiveDestId(id)} />
+              <ExploreView
+                key={exploreVisit}
+                onOpenDestination={(id) => setActiveDestId(id)}
+                countryId={exploreCountryId}
+                onSelectCountry={setExploreCountryId}
+                onSavePlace={handleOpenQuickSave}
+              />
             )}
             {section === 'saved' && (
               <SavedView onOpenQuickSave={() => handleOpenQuickSave()} />
@@ -353,6 +363,12 @@ const NomadShell: React.FC = () => {
         <DestinationProfileModal
           destination={activeDestination}
           onClose={() => setActiveDestId(null)}
+          onOpenCountry={(country) => {
+            setActiveDestId(null);
+            setExploreCountryId(countryId(country));
+            setExploreVisit((n) => n + 1);
+            setSection('explore');
+          }}
           onQuickSaveInCity={(city, country) => {
             setActiveDestId(null);
             handleOpenQuickSave(city, country);

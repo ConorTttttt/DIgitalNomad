@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { serverTimestamp } from 'firebase/firestore';
 import { createInitialAppState } from '../data/seedData';
 import { migrateAppState } from '../services/storageAdapter';
 import type { ExpenseItem, NomadAppState, SavedPlace } from '../types/nomad';
@@ -11,6 +12,7 @@ import {
   createEmptyTombstones,
   reconcileLiveRemoteUpdate,
   sanitizePlaceForCloudSync,
+  stripUndefinedDeep,
   toValidFirestoreDocId,
   type CloudSnapshot,
 } from './cloudSyncEngine';
@@ -59,6 +61,7 @@ function makeEmptyUserState(name = 'Nomad Tester'): NomadAppState {
     lifestylePlans: [],
     trips: [],
     visaLogs: [],
+    researchItems: [],
   };
 }
 
@@ -397,5 +400,14 @@ describe('Two-Device End-to-End Synchronisation, Offline Editing & Conflict Reso
     assert.equal(restored.savedPlaces.length, 2);
     assert.equal(restored.trips[0].expenses.length, 2);
     assert.equal(restored.destinationNotes['lisbon'], 'Great autumn weather.');
+  });
+});
+
+describe('stripUndefinedDeep', () => {
+  it('drops undefined values but leaves Firestore sentinels intact', () => {
+    const updatedAt = serverTimestamp();
+    const result = stripUndefinedDeep({ a: { b: undefined, c: 1 }, updatedAt });
+    assert.deepEqual(result.a, { c: 1 });
+    assert.equal(result.updatedAt, updatedAt);
   });
 });

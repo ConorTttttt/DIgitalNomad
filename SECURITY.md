@@ -31,4 +31,5 @@ Cloud Firestore access is governed by `firestore.rules` (validated with `@fireba
 
 ## 4. Known Security Review Recommendations
 
+- Connecting an AI assistant (see [docs/MCP.md](docs/MCP.md)) stores a Firebase refresh token in `~/.nomadhq/mcp-credentials.json` (mode `600`). `/api/mcp/connection` accepts requests only from a browser on the same computer and never returns the token.
 - Before sharing NomadHQ broadly in production, the app owner should independently review `firestore.rules`, configure Firebase App Check if desired, and restrict the Firebase Web API key HTTP referrers in Google Cloud Console to authorised production domains.

@@ -188,8 +188,8 @@ export function formatFirestoreErrorMessage(error: unknown): string {
   if (lower.includes('resource-exhausted') || lower.includes('quota')) {
     return 'Free Spark plan daily Firestore quota reached. Your edits remain safely saved on this device and will sync once quota resets.';
   }
-  if (lower.includes('permission-denied') || lower.includes('missing or insufficient permissions')) {
-    return 'Cloud sync permission denied. Please ensure your Google account email is verified and sign in again.';
+  if (lower.includes('permission-denied') || lower.includes('permission_denied') || lower.includes('missing or insufficient permissions')) {
+    return 'Cloud sync permission denied. Publish the latest firestore.rules in the Firebase console, check your Google account email is verified, then sign in again. Your edits are saved on this device.';
   }
   if (lower.includes('unavailable') || lower.includes('offline') || lower.includes('network')) {
     return 'You appear to be offline. Changes are saved locally and queued for automatic synchronisation on reconnection.';

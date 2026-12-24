@@ -10,9 +10,11 @@ import type {
   SavedPlace,
   Trip,
   UserPreferences,
+  ResearchItem,
   VisaStayLog,
 } from '../types/nomad';
 import { CURRENT_SCHEMA_VERSION } from '../services/storageAdapter';
+import { isSafeHttpUrl } from './linkParser';
 
 export type SyncEntityType =
   | 'settings'
@@ -23,7 +25,8 @@ export type SyncEntityType =
   | 'lifestylePlans'
   | 'trips'
   | 'expenses'
-  | 'visaLogs';
+  | 'visaLogs'
+  | 'researchItems';
 
 export type ConflictResolutionStrategy = 'keep_local' | 'keep_cloud' | 'keep_both';
 
@@ -78,6 +81,7 @@ export type CloudExpenseRecord = ExpenseItem &
   };
 
 export type CloudVisaLogRecord = VisaStayLog & CloudRecordMeta;
+export type CloudResearchItemRecord = ResearchItem & CloudRecordMeta;
 
 export interface CloudSnapshot {
   hasRemoteProfile: boolean;
@@ -90,6 +94,7 @@ export interface CloudSnapshot {
   trips: Record<string, CloudTripRecord>;
   expenses: Record<string, CloudExpenseRecord>;
   visaLogs: Record<string, CloudVisaLogRecord>;
+  researchItems: Record<string, CloudResearchItemRecord>;
 }
 
 export interface LocalTombstones {
@@ -101,6 +106,7 @@ export interface LocalTombstones {
   trips: Record<string, string>;
   expenses: Record<string, string>;
   visaLogs: Record<string, string>;
+  researchItems: Record<string, string>;
 }
 
 export interface SyncConflict {
@@ -149,6 +155,7 @@ export interface SyncChangeSet {
   trips: CloudTripRecord[];
   expenses: CloudExpenseRecord[];
   visaLogs: CloudVisaLogRecord[];
+  researchItems: CloudResearchItemRecord[];
 }
 
 export function createEmptyTombstones(): LocalTombstones {
@@ -161,6 +168,7 @@ export function createEmptyTombstones(): LocalTombstones {
     trips: {},
     expenses: {},
     visaLogs: {},
+    researchItems: {},
   };
 }
 
@@ -176,6 +184,7 @@ export function createEmptyCloudSnapshot(): CloudSnapshot {
     trips: {},
     expenses: {},
     visaLogs: {},
+    researchItems: {},
   };
 }
 
@@ -189,6 +198,7 @@ export function createEmptyChangeSet(): SyncChangeSet {
     trips: [],
     expenses: [],
     visaLogs: [],
+    researchItems: [],
   };
 }
 
@@ -224,7 +234,8 @@ export function stripUndefinedDeep<T>(value: T): T {
       .filter((item) => item !== undefined)
       .map((item) => stripUndefinedDeep(item)) as unknown as T;
   }
-  if (value && typeof value === 'object') {
+  // Only plain objects: rebuilding a Firestore sentinel such as serverTimestamp() breaks it.
+  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
       if (v !== undefined) {
@@ -484,6 +495,24 @@ export function sanitizeVisaLogForCloudSync(
   });
 }
 
+export function sanitizeResearchItemForCloudSync(
+  item: ResearchItem,
+  deleted = false,
+  overrideUpdatedAt?: string
+): CloudResearchItemRecord {
+  return {
+    id: toValidFirestoreDocId(item.id, 'research'),
+    title: (item.title || 'Untitled').slice(0, 300),
+    url: isSafeHttpUrl(item.url || '') ? new URL(item.url.trim()).href.slice(0, 2000) : '',
+    notes: (item.notes || '').slice(0, 5000),
+    country: (item.country || '').slice(0, 120),
+    destinationId: (item.destinationId || '').slice(0, 128),
+    addedAt: normalizeIsoTimestamp(item.addedAt),
+    deleted,
+    clientUpdatedAt: normalizeIsoTimestamp(overrideUpdatedAt),
+  };
+}
+
 export function sanitizeCustomDestinationForCloudSync(
   dest: Destination,
   deleted = false,
@@ -616,6 +645,11 @@ export function buildLocalCloudSnapshot(
     snapshot.visaLogs[rec.id] = rec;
   }
 
+  for (const item of state.researchItems) {
+    const rec = sanitizeResearchItemForCloudSync(item);
+    snapshot.researchItems[rec.id] = rec;
+  }
+
   return { snapshot, restrictedFieldsExcludedCount, demoRecordsSkipped };
 }
 
@@ -665,6 +699,8 @@ function summarizeRecord(entityType: SyncEntityType, rec: Record<string, unknown
       return `${rec.city || ''}, ${rec.country || ''}`;
     case 'visaLogs':
       return `${rec.country || ''} (${rec.entryDate || ''} → ${rec.exitDate || ''})`;
+    case 'researchItems':
+      return `${rec.title || ''}${rec.country ? ` · ${rec.country}` : ''}`;
     case 'settings': {
       const prefs = (rec.preferences as Partial<UserPreferences>) || {};
       return `${prefs.name || 'Profile'} · ${prefs.employerTimeZone || ''} · ${prefs.preferredCurrency || ''} ${prefs.monthlyBudget || ''}`;
@@ -676,6 +712,7 @@ function labelForRecord(entityType: SyncEntityType, id: string, rec: Record<stri
   if (entityType === 'settings') return 'Profile & Preferences';
   if (entityType === 'destinationMeta') return `Destination: ${String(rec.destinationId || id)}`;
   if (entityType === 'visaLogs') return `Visa log: ${String(rec.country || id)}`;
+  if (entityType === 'researchItems') return `Research: ${String(rec.title || id)}`;
   if (entityType === 'expenses') return `Expense: ${String(rec.description || id)}`;
   if (entityType === 'customDestinations') return `Destination: ${String(rec.city || id)}`;
   return String(rec.name || id);
@@ -706,6 +743,7 @@ export function buildCloudMigrationPreview(
     trips: 0,
     expenses: 0,
     visaLogs: 0,
+    researchItems: 0,
   };
   const remoteOnlyCounts: Record<SyncEntityType, number> = {
     settings: 0,
@@ -717,6 +755,7 @@ export function buildCloudMigrationPreview(
     trips: 0,
     expenses: 0,
     visaLogs: 0,
+    researchItems: 0,
   };
 
   let identicalCount = 0;
@@ -809,6 +848,7 @@ export function buildCloudMigrationPreview(
     'trips',
     'expenses',
     'visaLogs',
+    'researchItems',
   ];
 
   for (const entityType of mapEntities) {
@@ -987,6 +1027,11 @@ export function reconstructStateFromCloudSnapshot(
       return rest;
     });
 
+  const researchItems: ResearchItem[] = Object.values(snapshot.researchItems)
+    .filter((r) => !r.deleted)
+    .map(({ deleted: _deleted, clientUpdatedAt: _ts, ...rest }) => rest)
+    .sort((a, b) => b.addedAt.localeCompare(a.addedAt));
+
   return {
     version: CURRENT_SCHEMA_VERSION,
     theme: settings?.theme || fallbackState.theme,
@@ -1031,6 +1076,7 @@ export function reconstructStateFromCloudSnapshot(
     lifestylePlans,
     trips,
     visaLogs,
+    researchItems,
   };
 }
 
@@ -1267,6 +1313,13 @@ export function applyMigrationAndMerge(
     mergedSnapshot.visaLogs,
     changesToPush.visaLogs
   );
+  mergeMap(
+    'researchItems',
+    localSnapshot.researchItems,
+    remoteSnapshot.researchItems,
+    mergedSnapshot.researchItems,
+    changesToPush.researchItems
+  );
 
   const mergedState = reconstructStateFromCloudSnapshot(mergedSnapshot, localState);
 
@@ -1386,6 +1439,7 @@ export function reconcileLiveRemoteUpdate(
   reconcileMap('trips', localSnapshot.trips, remoteSnapshot.trips, reconciled.trips);
   reconcileMap('expenses', localSnapshot.expenses, remoteSnapshot.expenses, reconciled.expenses);
   reconcileMap('visaLogs', localSnapshot.visaLogs, remoteSnapshot.visaLogs, reconciled.visaLogs);
+  reconcileMap('researchItems', localSnapshot.researchItems, remoteSnapshot.researchItems, reconciled.researchItems);
 
   const nextState = reconstructStateFromCloudSnapshot(reconciled, localState);
   return { nextState, conflicts };

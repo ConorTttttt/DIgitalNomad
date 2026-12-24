@@ -2,7 +2,7 @@
 
 ## 1. Data Invariants
 
-1. **Strict Per-User Isolation**: Every document lives under `/users/{userId}` (or one of its 9 record-level subcollections). No authenticated or unauthenticated user may read, list, create, update, or delete another user's documents.
+1. **Strict Per-User Isolation**: Every document lives under `/users/{userId}` (or one of its 10 record-level subcollections). No authenticated or unauthenticated user may read, list, create, update, or delete another user's documents.
 2. **Verified Identity Only**: Every Firestore read and write requires `request.auth != null`, `request.auth.token.email_verified == true`, and `request.auth.uid == userId`.
 3. **Master Gate Ownership**: Every subcollection document requires a valid parent `/users/{userId}` document whose `ownerId == request.auth.uid` (verified via `get()` on existing documents or `getAfter()` on atomic batch creation).
 4. **Immutable Ownership & Creation Timestamps**: `ownerId` and `createdAt` can never be modified after creation (`incoming().ownerId == existing().ownerId && incoming().createdAt == existing().createdAt`).

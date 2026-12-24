@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Check, Link2, Search, Share2, Sparkles, X } from 'lucide-react';
+import { newResearchItem, parseResearchText } from '../../utils/research';
 import { useNomad } from '../../context/NomadContext';
 import type {
   BookingProviderName,
@@ -42,7 +43,7 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
   initialSharePayload,
   onSaved,
 }) => {
-  const { state, allDestinations, upsertSavedPlace } = useNomad();
+  const { state, allDestinations, upsertSavedPlace, upsertResearchItem } = useNomad();
 
   const [urlInput, setUrlInput] = useState('');
   const [extracting, setExtracting] = useState(false);
@@ -768,13 +769,25 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
             />
           </label>
 
-          <div className="flex items-center justify-end gap-2 border-t border-[#E2DDD5] pt-4 dark:border-[#332F2A]">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#E2DDD5] pt-4 dark:border-[#332F2A]">
             <button
               type="button"
               onClick={onClose}
               className="we-btn-secondary px-4 py-2 text-sm"
             >
               Cancel
+            </button>
+            <button
+              type="button"
+              disabled={!name.trim() && !urlInput.trim()}
+              onClick={() => {
+                const parsedText = parseResearchText(`${name} ${urlInput}`);
+                upsertResearchItem(newResearchItem({ ...parsedText, notes: notes.trim().slice(0, 5000) }));
+                onClose();
+              }}
+              className="we-btn-secondary px-4 py-2 text-sm disabled:opacity-60"
+            >
+              Save to research inbox
             </button>
             <button
               type="submit"

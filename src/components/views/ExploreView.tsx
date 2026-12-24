@@ -8,6 +8,8 @@ import {
   Search,
   Upload,
   Check,
+  Globe2,
+  Inbox,
   AlertTriangle,
 } from 'lucide-react';
 import { useNomad } from '../../context/NomadContext';
@@ -15,6 +17,8 @@ import type { Continent, Destination, SavedPlace } from '../../types/nomad';
 import { evaluateDestinationMatch } from '../../utils/destinationScoring';
 import { formatMoney } from '../../utils/budgetEngine';
 import { parseDestinationResearchImport } from '../../services/storageAdapter';
+import { CountriesPanel } from './CountriesPanel';
+import { ResearchInbox } from './ResearchPanel';
 import { InteractiveMap } from '../shared/InteractiveMap';
 import {
   climateTone,
@@ -29,11 +33,19 @@ const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'S
 
 interface ExploreViewProps {
   onOpenDestination: (destinationId: string) => void;
+  countryId: string | null;
+  onSelectCountry: (countryId: string | null) => void;
+  onSavePlace: (city: string, country: string) => void;
 }
 
-export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) => {
+export const ExploreView: React.FC<ExploreViewProps> = ({
+  onOpenDestination,
+  countryId,
+  onSelectCountry,
+  onSavePlace,
+}) => {
   const { state, allDestinations, toggleSaveDestination, importCustomDestinations } = useNomad();
-  const [subTab, setSubTab] = useState<'discover' | 'calendar' | 'compare' | 'import'>('discover');
+  const [subTab, setSubTab] = useState<'countries' | 'inbox' | 'discover' | 'calendar' | 'compare' | 'import'>('countries');
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
 
   // Filter controls
@@ -61,6 +73,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
   const [importText, setImportText] = useState('');
   const [importFormat, setImportFormat] = useState<'csv' | 'json'>('csv');
   const [importStatus, setImportStatus] = useState('');
+
+  const unsortedCount = state.researchItems.filter((r) => !r.country).length;
 
   const countries = useMemo(() => {
     const set = new Set(
@@ -133,7 +147,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
 
   const mapAsPlaces: SavedPlace[] = useMemo(
     () =>
-      filtered.map(({ dest, match }) => {
+      // Cities added without coordinates are stored as 0,0
+      filtered.filter(({ dest }) => dest.lat !== 0 || dest.lng !== 0).map(({ dest, match }) => {
         const isSaved = state.savedDestinationIds.includes(dest.id);
         return {
           id: dest.id,
@@ -199,12 +214,14 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
             Explore Destinations
           </h1>
           <p className="mt-0.5 text-xs text-[#57534E] dark:text-[#A8A29E]">
-            Asia &amp; South America research database ({allDestinations.length} cities; exploratory destinations separated; unknowns clearly marked).
+            Open a country to see its cities, or research somewhere new ({allDestinations.length} cities so far; unknowns clearly marked).
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1 rounded-[12px] bg-[#EFECE6] p-1 dark:bg-[#2A2723]">
           {[
+            { id: 'countries', label: 'Countries', icon: Globe2 },
+            { id: 'inbox', label: unsortedCount ? `Inbox (${unsortedCount})` : 'Inbox', icon: Inbox },
             { id: 'discover', label: 'Discover', icon: Search },
             { id: 'calendar', label: 'Seasonal Calendar', icon: Calendar },
             { id: 'compare', label: `Compare (${compareIds.length})`, icon: Columns },
@@ -230,6 +247,17 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
           })}
         </div>
       </div>
+
+      {subTab === 'countries' && (
+        <CountriesPanel
+          selectedId={countryId}
+          onSelect={onSelectCountry}
+          onOpenDestination={onOpenDestination}
+          onSavePlace={onSavePlace}
+        />
+      )}
+
+      {subTab === 'inbox' && <ResearchInbox />}
 
       {/* DISCOVER TAB */}
       {subTab === 'discover' && (

@@ -391,6 +391,7 @@ test('migrateAppState preserves user data and safely flags legacy Google Places 
     collections: [],
     trips: [],
     visaLogs: [],
+    researchItems: [],
   };
 
   const migrated = migrateAppState(legacyState);

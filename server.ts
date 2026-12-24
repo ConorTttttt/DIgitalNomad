@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
+import { registerMcpRoutes } from './server/mcpRoutes.ts';
 import { parseExternalLink } from './src/utils/linkParser.ts';
 import {
   DailyRequestBudget,
@@ -191,6 +192,7 @@ function enforceProxyGuards(
 
 async function startServer() {
   const app = express();
+  registerMcpRoutes(app);
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
 

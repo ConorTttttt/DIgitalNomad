@@ -127,6 +127,7 @@ export function migrateAppState(raw: unknown): NomadAppState {
       : fallback.lifestylePlans,
     trips: Array.isArray(parsed.trips) ? parsed.trips : fallback.trips,
     visaLogs: Array.isArray(parsed.visaLogs) ? parsed.visaLogs : fallback.visaLogs,
+    researchItems: Array.isArray(parsed.researchItems) ? parsed.researchItems : [],
   };
 }
 
@@ -179,6 +180,7 @@ export const localStorageAdapter: NomadStorageAdapter = {
       lifestylePlans: [],
       trips: [],
       visaLogs: [],
+      researchItems: [],
       preferences: {
         ...createInitialAppState().preferences,
         name: 'Nomad User',

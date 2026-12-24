@@ -52,7 +52,7 @@ Cloud sync is implemented in three decoupled modules:
 
 3. **`src/services/firestoreSyncService.ts`**:
    - Handles Google popup sign-in/sign-out (`signInWithPopup`, `signOut`).
-   - Uses bounded, Spark-plan-friendly queries (`where('ownerId', '==', uid)`, `limit(250)`) across 9 per-user subcollections.
+   - Uses bounded, Spark-plan-friendly queries (`where('ownerId', '==', uid)`, `limit(5000)`) across 10 per-user subcollections.
    - Commits changes in chunked atomic batches (`<= 350` ops), ordering root `/users/{uid}` and parent `trips` before dependent `expenses` so server-side relational security rules always pass.
    - Subscribes via `onSnapshot(..., { includeMetadataChanges: true })` to propagate edits across devices in real time and surface `hasPendingWrites` offline queue status without ever writing inside listener callbacks.
 

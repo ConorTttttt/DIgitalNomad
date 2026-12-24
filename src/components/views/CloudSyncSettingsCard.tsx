@@ -12,6 +12,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useNomad, type CloudSyncStatus } from '../../context/NomadContext';
+import { AiAssistantConnection } from './AiAssistantConnection';
 import { SemanticLabel } from '../shared/StatusText';
 import type { ConflictResolutionStrategy } from '../../utils/cloudSyncEngine';
 
@@ -59,6 +60,7 @@ const SYNC_SCOPE_ITEMS = [
   'Lifestyle plans',
   'Trips & individual expenses',
   'Visa stay logs',
+  'Research inbox',
   'Profile, theme & exchange rates',
 ];
 
@@ -272,6 +274,8 @@ export const CloudSyncSettingsCard: React.FC = () => {
               Sign Out (Keep Local Data)
             </button>
           </div>
+
+          {syncEnabled && <AiAssistantConnection uid={user.uid} />}
         </div>
       )}
 

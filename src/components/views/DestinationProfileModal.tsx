@@ -8,6 +8,7 @@ import {
   ShieldAlert,
   X,
 } from 'lucide-react';
+import { AddResearch, ResearchList } from './ResearchPanel';
 import { useNomad } from '../../context/NomadContext';
 import type { Destination } from '../../types/nomad';
 import { convertWorkingHours } from '../../utils/timezoneEngine';
@@ -42,12 +43,14 @@ interface DestinationProfileModalProps {
   destination: Destination | null;
   onClose: () => void;
   onQuickSaveInCity: (city: string, country: string) => void;
+  onOpenCountry: (country: string) => void;
 }
 
 export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = ({
   destination,
   onClose,
   onQuickSaveInCity,
+  onOpenCountry,
 }) => {
   const { state, toggleSaveDestination, setDestinationNote } = useNomad();
   const [tab, setTab] = useState<ProfileTab>('overview');
@@ -86,6 +89,7 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
   if (!destination || !match || !workGMT || !workSummer) return null;
 
   const isSaved = state.savedDestinationIds.includes(destination.id);
+  const research = state.researchItems.filter((r) => r.destinationId === destination.id);
   const cityPlaces = state.savedPlaces.filter(
     (p) =>
       p.destinationId === destination.id ||
@@ -166,6 +170,13 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
         {/* Status strip */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2DDD5] bg-[#EFECE6]/55 px-5 py-2.5 text-xs dark:border-[#332F2A] dark:bg-[#2A2723]/55">
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenCountry(destination.country)}
+              className="font-semibold text-[#2F5D50] underline dark:text-[#52947E]"
+            >
+              All of {destination.country}
+            </button>
             <SemanticLabel tone={destination.dataStatus === 'demonstration' ? 'amber' : 'grey'}>
               {destination.dataStatus === 'demonstration' ? 'Demonstration data' : 'Awaiting research'}
             </SemanticLabel>
@@ -257,6 +268,12 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
                     className="we-input mt-1.5 w-full p-3 text-sm font-normal"
                   />
                 </label>
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="text-sm font-bold text-[#1C1917] dark:text-[#F5F2EB]">Research ({research.length})</h3>
+                <AddResearch country={destination.country} destinationId={destination.id} />
+                <ResearchList items={research} />
               </div>
             </div>
           )}

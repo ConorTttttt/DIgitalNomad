@@ -40,13 +40,15 @@ import {
   type CloudSettingsRecord,
   type CloudSnapshot,
   type CloudTripRecord,
+  type CloudResearchItemRecord,
   type CloudVisaLogRecord,
   type SyncChangeSet,
   type SyncEntityType,
 } from '../utils/cloudSyncEngine';
 import { CURRENT_SCHEMA_VERSION } from './storageAdapter';
 
-const SUBCOLLECTION_LIMIT = 250;
+// Records beyond the limit look deleted to this device, so keep it well above real use.
+const SUBCOLLECTION_LIMIT = 5000;
 const MAX_BATCH_OPS = 350;
 
 export interface CloudAuthUser {
@@ -115,7 +117,7 @@ function stripServerFields<T extends object>(docData: DocumentData): T {
 
 /**
  * Reads the user's complete record-level cloud snapshot using owner-filtered,
- * Spark-plan-bounded queries (`where('ownerId', '==', uid)`, `limit(250)`).
+ * Spark-plan-bounded queries (`where('ownerId', '==', uid)`, `limit(5000)`).
  */
 export async function fetchCloudSnapshot(uid: string): Promise<{
   snapshot: CloudSnapshot;
@@ -182,9 +184,20 @@ export async function fetchCloudSnapshot(uid: string): Promise<{
     loadSubcollection<CloudTripRecord>('trips', snapshot.trips),
     loadSubcollection<CloudExpenseRecord>('expenses', snapshot.expenses),
     loadSubcollection<CloudVisaLogRecord>('visaLogs', snapshot.visaLogs),
+    loadSubcollection<CloudResearchItemRecord>('researchItems', snapshot.researchItems),
   ]);
 
   return { snapshot, knownDocKeys };
+}
+
+/** Drops the fields that `firestore.rules` never allow to change after creation. */
+export function withoutImmutableFields(
+  subcol: SyncEntityType,
+  { id: _id, ...fields }: Record<string, unknown>
+): Record<string, unknown> {
+  if (subcol === 'expenses') delete fields.tripId;
+  if (subcol === 'destinationMeta') delete fields.destinationId;
+  return fields;
 }
 
 interface QueuedWriteOp {
@@ -228,6 +241,7 @@ export async function commitRecordChanges(
   for (const r of changes.trips) ops.push({ subcol: 'trips', id: r.id, payload: r as unknown as Record<string, unknown> });
   for (const r of changes.expenses) ops.push({ subcol: 'expenses', id: r.id, payload: r as unknown as Record<string, unknown> });
   for (const r of changes.visaLogs) ops.push({ subcol: 'visaLogs', id: r.id, payload: r as unknown as Record<string, unknown> });
+  for (const r of changes.researchItems) ops.push({ subcol: 'researchItems', id: r.id, payload: r as unknown as Record<string, unknown> });
 
   const nowIso = new Date().toISOString();
   const profileRef = doc(db, 'users', uid);
@@ -274,7 +288,7 @@ export async function commitRecordChanges(
       const cleanPayload = stripUndefinedDeep(op.payload);
       if (nextKnown.has(key)) {
         // Update preserves immutable createdAt & ownerId
-        const { id: _id, tripId: _tripId, destinationId: _destId, ...mutableFields } = cleanPayload;
+        const mutableFields = withoutImmutableFields(op.subcol, cleanPayload);
         batch.update(ref, {
           ...mutableFields,
           updatedAt: serverTimestamp(),
@@ -325,7 +339,7 @@ export async function upsertSingleCloudRecord(
   const cleanPayload = stripUndefinedDeep(payload);
 
   const tryUpdate = async () => {
-    const { id: _id, tripId: _tripId, destinationId: _destId, ...mutableFields } = cleanPayload;
+    const mutableFields = withoutImmutableFields(subcol, cleanPayload);
     await updateDoc(ref, {
       ...mutableFields,
       updatedAt: serverTimestamp(),
@@ -404,6 +418,7 @@ export function subscribeToUserCloudData(
     trips: { ...initialSnapshot.trips },
     expenses: { ...initialSnapshot.expenses },
     visaLogs: { ...initialSnapshot.visaLogs },
+    researchItems: { ...initialSnapshot.researchItems },
   };
   const knownKeys = new Set<string>(initialKnownKeys);
   const pendingBySubcol = new Map<SyncEntityType, boolean>();
@@ -427,6 +442,7 @@ export function subscribeToUserCloudData(
           trips: { ...currentSnapshot.trips },
           expenses: { ...currentSnapshot.expenses },
           visaLogs: { ...currentSnapshot.visaLogs },
+          researchItems: { ...currentSnapshot.researchItems },
         },
         { hasPendingWrites, fromCache, knownDocKeys: new Set(knownKeys) }
       );
@@ -443,6 +459,7 @@ export function subscribeToUserCloudData(
     'trips',
     'expenses',
     'visaLogs',
+    'researchItems',
   ];
 
   const unsubscribers: Unsubscribe[] = [];

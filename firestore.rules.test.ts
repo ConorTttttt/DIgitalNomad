@@ -174,6 +174,7 @@ describe('Firestore Security Rules Blueprint Coverage & Eight Pillars', () => {
       'match /trips/{tripId}',
       'match /expenses/{expenseId}',
       'match /visaLogs/{logId}',
+      'match /researchItems/{itemId}',
     ];
     assert.equal(Object.keys(blueprint.firestore).length, requiredSubcollections.length);
     for (const block of requiredSubcollections) {
