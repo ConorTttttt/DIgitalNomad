@@ -2,6 +2,7 @@
 
 NomadHQ maintains two aligned persistence layers:
 1. **Local Storage (`localStorage`, primary)** — `nomadhq_local_state_v1` (`NomadAppState`) + `nomadhq_cloud_sync_meta_v1` (local sync outbox, dirty record keys, and delete tombstones).
+   - `visitedPlaces`, `contacts`, `travelDocuments`, `packingLists` and `packingTemplates` (`DeviceOnlyRecords`) exist only here and in JSON backups. They are never written to Firestore, and a sync leaves them unchanged.
 2. **Cloud Firestore (optional, Spark plan)** — Record-level per-user document hierarchy defined in `firebase-blueprint.json` and enforced by `firestore.rules` in named database `ai-studio-nomadhq-9de1b45b-868d-4b2b-9ef5-c29d0a3a9a68`.
 
 ---

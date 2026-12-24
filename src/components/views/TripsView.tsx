@@ -10,6 +10,7 @@ import {
   CheckSquare,
   Clock,
   Layers,
+  Luggage,
   Map as MapIcon,
   Plus,
   Receipt,
@@ -20,23 +21,25 @@ import {
 } from 'lucide-react';
 import { useNomad } from '../../context/NomadContext';
 import type { CurrencyCode, DestinationStay, ExpenseItem, SavedPlace, Trip } from '../../types/nomad';
-import { createDefaultReadinessChecklist } from '../../data/seedData';
 import {
   calculateLifestylePlanMonthlyTotal,
   convertCurrency,
   formatMoney,
 } from '../../utils/budgetEngine';
 import { convertWorkingHours } from '../../utils/timezoneEngine';
+import { createStay, suggestStayDates } from '../../utils/stayPlanning';
 import { calculateNights, validateTripAdvisories } from '../../utils/tripValidator';
 import { InteractiveMap } from '../shared/InteractiveMap';
 import { SemanticLabel } from '../shared/StatusText';
 import { LifestylePlansPanel } from './trips/LifestylePlansPanel';
 import { WorkingHoursPanel } from './trips/WorkingHoursPanel';
 import { CostCalculatorPanel } from './trips/CostCalculatorPanel';
+import { PackingPanel } from './trips/PackingPanel';
+import { BankImportPanel } from './trips/BankImportPanel';
 import { VisaTrackerPanel } from './trips/VisaTrackerPanel';
 import { PushTripToCalendarModal } from '../modals/PushTripToCalendarModal';
 
-type TripsSubTab = 'itineraries' | 'lifestyle' | 'hours' | 'costs' | 'visas';
+type TripsSubTab = 'itineraries' | 'lifestyle' | 'hours' | 'costs' | 'visas' | 'packing';
 type ItineraryViewMode = 'timeline' | 'calendar' | 'map' | 'cards' | 'budget';
 
 interface TripsViewProps {
@@ -53,7 +56,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
     addExpenseToTrip,
     deleteExpenseFromTrip,
   } = useNomad();
-  const { trips, savedPlaces, lifestylePlans, preferences, exchangeRates, theme } = state;
+  const { trips, savedPlaces, lifestylePlans, preferences, exchangeRates, theme, visaLogs } = state;
 
   const [subTab, setSubTab] = useState<TripsSubTab>('itineraries');
   const [selectedTripId, setSelectedTripId] = useState<string>(trips[0]?.id || '');
@@ -69,8 +72,8 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
   // Add stay form
   const [showAddStay, setShowAddStay] = useState(false);
   const [stayDestId, setStayDestId] = useState('chiang-mai');
-  const [stayArrival, setStayArrival] = useState('2026-05-01');
-  const [stayDeparture, setStayDeparture] = useState('2026-05-31');
+  const [stayArrival, setStayArrival] = useState(() => suggestStayDates(undefined).arrival);
+  const [stayDeparture, setStayDeparture] = useState(() => suggestStayDates(undefined).departure);
 
   // Expense form
   const [expDesc, setExpDesc] = useState('');
@@ -92,8 +95,9 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
       lifestylePlans,
       prefs: preferences,
       rates: exchangeRates,
+      visaLogs,
     });
-  }, [activeTrip, allDestinations, savedPlaces, lifestylePlans, preferences, exchangeRates]);
+  }, [activeTrip, allDestinations, savedPlaces, lifestylePlans, preferences, exchangeRates, visaLogs]);
 
   // Places for map view of the active trip
   const tripMapPlaces = useMemo<SavedPlace[]>(() => {
@@ -144,26 +148,12 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
     const now = new Date().toISOString();
     const firstDest =
       allDestinations.find((d) => d.id === newTripFirstDestId) || allDestinations[0];
-    const matchingPlan = lifestylePlans.find((p) => p.destinationId === firstDest.id);
+    const { arrival, departure } = suggestStayDates(undefined);
     const created: Trip = {
       id: `trip-${Date.now()}`,
       name: newTripName.trim(),
       description: newTripDesc.trim() || 'Multi-destination remote-work itinerary.',
-      stays: [
-        {
-          id: `stay-${Date.now()}`,
-          destinationId: firstDest.id,
-          country: firstDest.country,
-          city: firstDest.city,
-          arrivalDate: '2026-06-01',
-          departureDate: '2026-07-01',
-          lifestylePlanId: matchingPlan?.id,
-          visaStatus: 'not_checked',
-          transportBooked: false,
-          notes: '',
-          checklist: createDefaultReadinessChecklist(['destination_researched']),
-        },
-      ],
+      stays: [createStay(firstDest, arrival, departure, lifestylePlans)],
       expenses: [],
       createdAt: now,
       updatedAt: now,
@@ -180,20 +170,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
     if (!activeTrip) return;
     const dest = allDestinations.find((d) => d.id === stayDestId);
     if (!dest) return;
-    const matchingPlan = lifestylePlans.find((p) => p.destinationId === dest.id);
-    const newStay: DestinationStay = {
-      id: `stay-${Date.now()}`,
-      destinationId: dest.id,
-      country: dest.country,
-      city: dest.city,
-      arrivalDate: stayArrival,
-      departureDate: stayDeparture,
-      lifestylePlanId: matchingPlan?.id,
-      visaStatus: 'not_checked',
-      transportBooked: false,
-      notes: '',
-      checklist: createDefaultReadinessChecklist(['destination_researched']),
-    };
+    const newStay = createStay(dest, stayArrival, stayDeparture, lifestylePlans);
     upsertTrip({
       ...activeTrip,
       stays: [...activeTrip.stays, newStay],
@@ -295,7 +272,8 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
             { id: 'lifestyle', label: 'Lifestyle Plans', icon: Layers },
             { id: 'hours', label: 'Working Hours', icon: Clock },
             { id: 'costs', label: 'Cost Calculator', icon: Calculator },
-            { id: 'visas', label: 'Visa Tracker', icon: ShieldCheck },
+            { id: 'visas', label: 'Visas & Documents', icon: ShieldCheck },
+            { id: 'packing', label: 'Packing', icon: Luggage },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -325,6 +303,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
       {subTab === 'hours' && <WorkingHoursPanel />}
       {subTab === 'costs' && <CostCalculatorPanel />}
       {subTab === 'visas' && <VisaTrackerPanel />}
+      {subTab === 'packing' && <PackingPanel />}
 
       {subTab === 'itineraries' && (
         <div className="space-y-6">
@@ -779,6 +758,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                           <option>Gym</option>
                           <option>Food &amp; Dining</option>
                           <option>Visa / Insurance</option>
+                          <option>Other</option>
                         </select>
                         <div className="flex gap-1.5">
                           <input
@@ -852,6 +832,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                       </div>
                     )}
                   </div>
+                  <BankImportPanel key={activeTrip.id} trip={activeTrip} />
                 </div>
               )}
 

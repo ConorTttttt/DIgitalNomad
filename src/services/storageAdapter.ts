@@ -1,5 +1,6 @@
 import type { Destination, NomadAppState } from '../types/nomad';
 import { createInitialAppState } from '../data/seedData';
+import { readDeviceOnlyRecords } from '../utils/deviceOnlyRecords';
 
 const STORAGE_KEY = 'nomadhq_local_state_v1';
 
@@ -128,6 +129,7 @@ export function migrateAppState(raw: unknown): NomadAppState {
     trips: Array.isArray(parsed.trips) ? parsed.trips : fallback.trips,
     visaLogs: Array.isArray(parsed.visaLogs) ? parsed.visaLogs : fallback.visaLogs,
     researchItems: Array.isArray(parsed.researchItems) ? parsed.researchItems : [],
+    ...readDeviceOnlyRecords(parsed),
   };
 }
 
@@ -181,6 +183,7 @@ export const localStorageAdapter: NomadStorageAdapter = {
       trips: [],
       visaLogs: [],
       researchItems: [],
+      ...readDeviceOnlyRecords({}),
       preferences: {
         ...createInitialAppState().preferences,
         name: 'Nomad User',
@@ -213,7 +216,8 @@ export const localStorageAdapter: NomadStorageAdapter = {
     if (!isPlainObject(candidate.preferences)) {
       throw new Error('Invalid NomadHQ backup file format: missing preferences.');
     }
-    const migrated = migrateAppState(candidate);
+    // A backup made before these lists existed must not erase them
+    const migrated = migrateAppState({ ...readDeviceOnlyRecords(this.load()), ...candidate });
     this.save(migrated);
     return migrated;
   },

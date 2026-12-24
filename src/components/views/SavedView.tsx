@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Bookmark,
   CloudSun,
@@ -13,6 +13,7 @@ import {
   Search,
   Trash2,
   Upload,
+  Users,
 } from 'lucide-react';
 import { useNomad } from '../../context/NomadContext';
 import type { PlaceCategory, PlaceStatus, SavedPlace } from '../../types/nomad';
@@ -27,12 +28,13 @@ import { WeatherComparePanel } from '../shared/WeatherComparePanel';
 import { weatherAriaSuffix, WeatherPill } from '../shared/WeatherDisplay';
 import { useTemperatureUnit, useWeather } from '../../hooks/useWeather';
 import { PlaceEditorModal } from '../modals/PlaceEditorModal';
+import { ContactsPanel } from './ContactsPanel';
 import { GoogleMapsHubPanel } from './GoogleMapsHubPanel';
 import {
   convertCurrency,
   formatMoney,
-  normalizePriceToMonthly,
 } from '../../utils/budgetEngine';
+import { calculateStayCost, comparableMonthlyPrice } from '../../utils/stayPlanning';
 import { evaluateDestinationMatch } from '../../utils/destinationScoring';
 import {
   estimateTravelTimes,
@@ -57,7 +59,7 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
     upsertCollection,
   } = useNomad();
 
-  const [tab, setTab] = useState<'places' | 'map' | 'compare' | 'mymaps'>('places');
+  const [tab, setTab] = useState<'places' | 'map' | 'compare' | 'mymaps' | 'contacts'>('places');
   const [search, setSearch] = useState('');
   const [cityFilter, setCityFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState<PlaceCategory | 'all'>('all');
@@ -120,16 +122,16 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
 
     return [...list].sort((a, b) => {
       if (sortBy === 'price_asc') {
-        const pa = a.price ?? Number.MAX_SAFE_INTEGER;
-        const pb = b.price ?? Number.MAX_SAFE_INTEGER;
-        return pa - pb;
+        const monthly = (p: SavedPlace) =>
+          comparableMonthlyPrice(p, state.preferences.preferredCurrency, state.exchangeRates) ?? Number.MAX_VALUE;
+        return monthly(a) - monthly(b);
       }
       if (sortBy === 'rating_desc') {
         return (b.personalRating || 0) - (a.personalRating || 0);
       }
       return b.updatedAt.localeCompare(a.updatedAt);
     });
-  }, [state.savedPlaces, cityFilter, categoryFilter, statusFilter, collectionFilter, search, sortBy]);
+  }, [state.savedPlaces, cityFilter, categoryFilter, statusFilter, collectionFilter, search, sortBy, state.preferences.preferredCurrency, state.exchangeRates]);
 
   const comparablePlaces = useMemo(() => {
     return state.savedPlaces.filter((p) => {
@@ -144,6 +146,18 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
 
   const referencePlace = state.savedPlaces.find((p) => p.id === referencePlaceId);
 
+  const [nights, setNights] = useState(30);
+  const currency = state.preferences.preferredCurrency;
+  /** Total and deposit in the planner's currency. */
+  const stayCost = useCallback(
+    (p: SavedPlace, forNights: number) => {
+      const cost = calculateStayCost(p, forNights);
+      const convert = (n: number) => convertCurrency(n, p.priceCurrency, currency, state.exchangeRates);
+      return cost && { total: convert(cost.total), fees: convert(cost.fees), deposit: convert(cost.deposit) };
+    },
+    [currency, state.exchangeRates]
+  );
+
   const comparisonHighlights = useMemo(() => {
     let cheapestId = '';
     let cheapestCost = Number.MAX_SAFE_INTEGER;
@@ -153,18 +167,10 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
     let bestRating = -1;
 
     for (const p of comparablePlaces) {
-      const monthly = normalizePriceToMonthly(p.price, p.pricingFrequency, 30);
-      if (monthly !== undefined) {
-        const inPref = convertCurrency(
-          monthly,
-          p.priceCurrency,
-          state.preferences.preferredCurrency,
-          state.exchangeRates
-        );
-        if (inPref < cheapestCost) {
-          cheapestCost = inPref;
-          cheapestId = p.id;
-        }
+      const cost = compareType === 'accommodation' ? stayCost(p, nights)?.total : comparableMonthlyPrice(p, currency, state.exchangeRates);
+      if (cost !== undefined && cost < cheapestCost) {
+        cheapestCost = cost;
+        cheapestId = p.id;
       }
       if (
         canPlotPlaceOnOpenStreetMap(referencePlace) &&
@@ -186,7 +192,7 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
     }
 
     return { cheapestId, closestId, bestMatchId };
-  }, [comparablePlaces, referencePlace, state.preferences.preferredCurrency, state.exchangeRates]);
+  }, [comparablePlaces, referencePlace, compareType, nights, currency, stayCost, state.exchangeRates]);
 
   const handleCreateCollection = (e: React.FormEvent) => {
     e.preventDefault();
@@ -252,6 +258,7 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
             { id: 'map', label: 'Interactive Map', icon: MapIcon },
             { id: 'compare', label: 'Compare Places', icon: Columns },
             { id: 'mymaps', label: 'Google Maps & Import', icon: Upload },
+            { id: 'contacts', label: `Contacts (${state.contacts.length})`, icon: Users },
           ].map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -273,7 +280,7 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
           })}
         </div>
 
-        <select
+        {tab !== 'contacts' && <select
           aria-label="Filter saved places by city"
           value={cityFilter}
           onChange={(e) => setCityFilter(e.target.value)}
@@ -283,8 +290,10 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
           {cities.map((c) => (
             <option key={c} value={c}>{c}</option>
           ))}
-        </select>
+        </select>}
       </div>
+
+      {tab === 'contacts' && <ContactsPanel />}
 
       {/* PLACES TAB */}
       {tab === 'places' && (
@@ -460,7 +469,7 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
               className="we-input px-3 py-2 text-sm"
             >
               <option value="newest">Sort: Recently updated</option>
-              <option value="price_asc">Sort: Lowest price</option>
+              <option value="price_asc">Sort: Lowest monthly cost</option>
               <option value="rating_desc">Sort: Highest personal rating</option>
             </select>
           </div>
@@ -779,6 +788,40 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
                       </td>
                     ))}
                   </tr>
+                  {compareType === 'accommodation' && (
+                    <tr>
+                      <td className="py-2.5 pr-3 text-[#57534E] dark:text-[#A8A29E]">
+                        <label>
+                          Estimated total for{' '}
+                          <input
+                            type="number"
+                            min={1}
+                            max={365}
+                            value={nights}
+                            onChange={(e) => setNights(Math.min(365, Math.max(1, Math.round(Number(e.target.value)) || 1)))}
+                            className="we-input w-16 px-1.5 py-1 font-mono tabular-nums"
+                          />{' '}
+                          nights
+                        </label>
+                      </td>
+                      {comparablePlaces.map((p) => {
+                        const cost = stayCost(p, nights);
+                        return (
+                          <td key={p.id} className="px-3 py-2.5 text-[#57534E] dark:text-[#A8A29E]">
+                            <span className="font-mono font-semibold tabular-nums text-[#1C1917] dark:text-[#F5F2EB]">
+                              {cost ? `~${formatMoney(cost.total, currency)}` : 'Unknown'}
+                            </span>
+                            {cost && (
+                              <span className="block text-[11px]">
+                                {cost.fees > 0 ? `includes ${formatMoney(cost.fees, currency)} fees` : 'no fees recorded'}
+                                {cost.deposit > 0 && `, plus ${formatMoney(cost.deposit, currency)} deposit`}
+                              </span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  )}
                   <tr>
                     <td className="py-2.5 pr-3 text-[#57534E] dark:text-[#A8A29E]">Location</td>
                     {comparablePlaces.map((p) => (

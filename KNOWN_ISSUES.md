@@ -51,8 +51,9 @@ This document tracks verified limitations, compliance boundaries, and remaining 
 
 ## 3. Existing Product Backlog (Pre-Audit)
 
-- **Normalised price sorting**: Saved place price sorting currently compares raw numeric price values without normalising across currencies or billing frequencies (`night`/`week`/`month`).
-- **Accommodation editor details**: Additional deposit, cleaning fee, and structured cancellation deadline fields are planned for a future slice.
+- **Device-only records**: the been list, contacts, document reminders and packing lists are not in Cloud Sync. Move them to another device with a JSON backup.
+- **Booking email import**: planned, pending real sample emails.
+- **Accommodation editor details**: Structured cancellation deadline fields are planned for a future slice.
 - **Trip & Lifestyle Plan CRUD**: Editing/deleting individual trip stops, bookings, checklist items, and lifestyle plan slots is planned for a future slice.
 - **Seasonal Calendar year selector**: Dynamic year selection and direct Trip → Seasonal Calendar synchronisation are planned.
 - **AI Assistant privacy notice & modal focus trapping**: Explicit opt-in banner before sending profile summaries to Gemini AI Research, plus full keyboard focus trapping across modals.

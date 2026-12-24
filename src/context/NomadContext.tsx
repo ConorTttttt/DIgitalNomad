@@ -10,6 +10,7 @@ import React, {
 import type {
   Destination,
   DestinationStay,
+  DeviceOnlyRecords,
   ExchangeRatesConfig,
   ExpenseItem,
   LifestylePlan,
@@ -29,6 +30,7 @@ import {
   shouldAutoRefreshExchangeRates,
 } from '../services/exchangeRatesService';
 import { clearCachedGoogleCalendarEvents } from '../services/googleCalendarService';
+import { clearClimateCache } from '../services/climateService';
 import { localStorageAdapter } from '../services/storageAdapter';
 import { clearWeatherCache } from '../services/weatherService';
 import { resolveDestinations } from '../utils/resolveDestinations';
@@ -203,6 +205,10 @@ interface NomadContextValue {
   updatePreferences: (patch: Partial<UserPreferences>) => void;
   toggleTheme: () => void;
   toggleSaveDestination: (destinationId: string) => void;
+  /** Saves several at once, leaving any already saved. */
+  saveDestinations: (destinationIds: string[]) => void;
+  /** Edits records kept on this device and in backups, outside Cloud Sync. */
+  updateDeviceRecords: (edit: (records: DeviceOnlyRecords) => Partial<DeviceOnlyRecords>) => void;
   setDestinationNote: (destinationId: string, note: string) => void;
   importCustomDestinations: (newDests: Destination[]) => void;
   deleteCustomDestination: (destinationId: string) => void;
@@ -989,6 +995,27 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         changes.settings = sanitizeSettingsForCloudSync(nextState, now);
         void pushChangesToCloud(changes, ['settings:preferences']);
       },
+      updateDeviceRecords: (edit) => setState((prev) => ({ ...prev, ...edit(prev) })),
+      saveDestinations: (destinationIds) => {
+        const now = new Date().toISOString();
+        const prev = stateRef.current;
+        const added = [...new Set(destinationIds)].filter((id) => !prev.savedDestinationIds.includes(id));
+        if (added.length === 0) return;
+        setState((s) => ({ ...s, savedDestinationIds: [...new Set([...s.savedDestinationIds, ...added])] }));
+        const changes = createEmptyChangeSet();
+        for (const id of added) {
+          const safeId = toValidFirestoreDocId(id, 'dest');
+          changes.destinationMeta.push({
+            id: safeId,
+            destinationId: safeId,
+            saved: true,
+            personalNotes: (prev.destinationNotes[id] || '').slice(0, 10000),
+            deleted: false,
+            clientUpdatedAt: now,
+          });
+        }
+        void pushChangesToCloud(changes, changes.destinationMeta.map((m) => `destinationMeta:${m.id}`));
+      },
       toggleSaveDestination: (destinationId) => {
         const now = new Date().toISOString();
         const prev = stateRef.current;
@@ -1276,6 +1303,7 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setState((prev) => ({
           ...prev,
           trips: prev.trips.filter((t) => t.id !== tripId),
+          packingLists: prev.packingLists.filter((l) => l.id !== tripId),
         }));
         const safeId = toValidFirestoreDocId(tripId, 'trip');
         updateSyncMeta((prev) => ({
@@ -1487,6 +1515,7 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const cleared = localStorageAdapter.clear();
         clearCachedGoogleCalendarEvents();
         clearWeatherCache();
+        clearClimateCache();
         setState(cleared);
         setExchangeRatesError(null);
       },

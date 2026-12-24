@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Bookmark, ChevronRight, CloudSun, MapPin, Plus, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Bookmark, CalendarPlus, Check, ChevronRight, CloudSun, MapPin, Plus, Search, Trash2 } from 'lucide-react';
 import { useNomad } from '../../context/NomadContext';
 import type { Continent, CurrencyCode, Destination } from '../../types/nomad';
 import { useTemperatureUnit, useWeather } from '../../hooks/useWeather';
@@ -21,6 +21,12 @@ import { hasWeatherCoordinates } from '../../services/weatherService';
 import { CityLocationPicker, type CityLocation } from '../shared/CityLocationPicker';
 import { WeatherComparePanel } from '../shared/WeatherComparePanel';
 import { WeatherAttribution } from '../shared/WeatherDisplay';
+import { ContactsPanel } from './ContactsPanel';
+import { PlanStayModal } from '../modals/PlanStayModal';
+import { Flag } from '../shared/Flag';
+import { buildBeenList } from '../../utils/beenList';
+import { todayISO } from '../../utils/stayPlanning';
+import { travelAdviceUrl } from '../../utils/travelAdvice';
 import { CityWeather, CountryMoney } from './CountryPlanning';
 import { AddResearch, ResearchList } from './ResearchPanel';
 import { PLACE_CATEGORY_META, remoteWorkPermissionMeta, SemanticLabel } from '../shared/StatusText';
@@ -304,7 +310,9 @@ const CountryCard: React.FC<{
           <h3 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB]">
             {/* The ::after layer makes the whole card open the country */}
             <button type="button" onClick={() => onSelect(c.id)} className="text-left after:absolute after:inset-0 after:rounded-[16px]">
-              {c.name}
+              <span className="inline-flex items-center gap-2">
+                <Flag country={c.name} /> {c.name}
+              </span>
             </button>
           </h3>
           <p className={`mt-0.5 line-clamp-2 text-xs ${MUTED}`}>
@@ -353,7 +361,14 @@ interface CountryPageProps extends Pick<CountriesPanelProps, 'onOpenDestination'
 }
 
 const CountryPage: React.FC<CountryPageProps> = ({ country, month, onBack, onOpenDestination, onSavePlace }) => {
-  const { state, toggleSaveDestination, setDestinationNote, deleteCustomDestination } = useNomad();
+  const { state, toggleSaveDestination, setDestinationNote, deleteCustomDestination, updateDeviceRecords } = useNomad();
+  const [planningId, setPlanningId] = useState<string | null>(null);
+  const been = useMemo(
+    () => buildBeenList(state.visitedPlaces, state.trips, todayISO()).some((c) => c.id === country.id),
+    [state.visitedPlaces, state.trips, country.id]
+  );
+  const adviceUrl = travelAdviceUrl(country.name);
+  const planning = country.cities.find((d) => d.id === planningId);
   const [draftNotes, setDraftNotes] = useState<string | null>(null);
   const [adding, setAdding] = useState<string | null>(null); // the city name to start the form with
   const [locatingId, setLocatingId] = useState<string | null>(null);
@@ -412,7 +427,29 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, month, onBack, onOpe
         )}
         <div className="space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F5F2EB]">{country.name}</h2>
+            <h2 className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F5F2EB]">
+              <span className="inline-flex items-center gap-3">
+                <Flag country={country.name} className="h-6 w-9" /> {country.name}
+              </span>
+            </h2>
+            <div className="flex flex-wrap gap-2">
+            {been ? (
+              <span className="we-chip-sage inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold">
+                <Check className="h-3.5 w-3.5" strokeWidth={1.5} /> Been here
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  updateDeviceRecords((r) => ({
+                    visitedPlaces: [...r.visitedPlaces, { id: `been-${crypto.randomUUID()}`, country: country.name, city: '' }],
+                  }))
+                }
+                className="we-btn-secondary px-3 py-2 text-xs font-semibold"
+              >
+                I’ve been here
+              </button>
+            )}
             <button
               type="button"
               aria-pressed={country.saved}
@@ -424,6 +461,7 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, month, onBack, onOpe
               <Bookmark className="h-3.5 w-3.5" strokeWidth={1.5} />
               {country.saved ? 'Saved country' : 'Save country'}
             </button>
+            </div>
           </div>
           {country.cities.length > 0 && (
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-4">
@@ -576,6 +614,13 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, month, onBack, onOpe
                       >
                         <MapPin className="h-3.5 w-3.5" strokeWidth={1.5} /> Save a place here
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => setPlanningId(d.id)}
+                        className={`ml-4 inline-flex items-center gap-1 text-xs font-semibold hover:underline ${SAGE}`}
+                      >
+                        <CalendarPlus className="h-3.5 w-3.5" strokeWidth={1.5} /> Plan a stay
+                      </button>
                       {!isBuiltInDestination(d.id) &&
                         (locatingId === d.id ? (
                           <CityLocationForm country={country} city={d} onClose={() => setLocatingId(null)} />
@@ -676,6 +721,19 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, month, onBack, onOpe
                 )}
               </>
             )}
+            {adviceUrl && (
+              <p>
+                <a href={adviceUrl} target="_blank" rel="noopener noreferrer" className={`font-semibold underline ${SAGE}`}>
+                  UK government travel advice
+                </a>{' '}
+                covers entry rules, safety and health.
+              </p>
+            )}
+          </section>
+
+          <section id="country-section-people" className="scroll-mt-20 space-y-3">
+            <h3 className={HEADING}>People you know here</h3>
+            <ContactsPanel country={country.name} />
           </section>
 
           <section id="country-section-notes" className={`${CARD} scroll-mt-20 p-4`}>
@@ -698,6 +756,13 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, month, onBack, onOpe
         </aside>
       </div>
 
+      {planning && (
+        <PlanStayModal
+          destination={planning}
+          places={country.places.filter((p) => placeIsInCity(p, planning))}
+          onClose={() => setPlanningId(null)}
+        />
+      )}
       {comparing && (
         <WeatherComparePanel initialIds={located.map((d) => d.id)} onClose={() => setComparing(false)} />
       )}

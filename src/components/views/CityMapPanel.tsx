@@ -13,6 +13,7 @@ import {
 } from '../../utils/cityMap';
 import { canPlotPlaceOnOpenStreetMap } from '../../utils/googleMapsIntegration';
 import { PlaceEditorModal } from '../modals/PlaceEditorModal';
+import { PlanStayModal } from '../modals/PlanStayModal';
 import { InteractiveMap } from '../shared/InteractiveMap';
 import { PLACE_CATEGORY_META, SemanticLabel } from '../shared/StatusText';
 import { CityPlaceSearch } from './CityPlaceSearch';
@@ -49,6 +50,7 @@ export const CityMapPanel: React.FC<CityMapPanelProps> = ({ destination, places 
   const { state, upsertSavedPlace } = useNomad();
   const [selectedId, setSelectedId] = useState<string>();
   const [pinTarget, setPinTarget] = useState<SavedPlace | null>(null);
+  const [planningId, setPlanningId] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ place?: SavedPlace; category?: PlaceCategory } | null>(null);
 
   const { spots, stays, unpinned } = useMemo(() => summariseCityMap(places), [places]);
@@ -182,6 +184,13 @@ export const CityMapPanel: React.FC<CityMapPanelProps> = ({ destination, places 
                     ))}
                   </ul>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setPlanningId(s.stay.id)}
+                  className={`text-xs font-semibold hover:underline ${SAGE}`}
+                >
+                  Plan a stay here
+                </button>
               </li>
             ))}
           </ol>
@@ -239,6 +248,14 @@ export const CityMapPanel: React.FC<CityMapPanelProps> = ({ destination, places 
         )}
       </section>
 
+      {planningId && (
+        <PlanStayModal
+          destination={destination}
+          places={places}
+          accommodationId={planningId}
+          onClose={() => setPlanningId(null)}
+        />
+      )}
       {/* In a portal so the profile's backdrop filter cannot trap the fixed-position editor */}
       {editing &&
         createPortal(

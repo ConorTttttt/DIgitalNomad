@@ -12,6 +12,7 @@ import {
   Inbox,
   AlertTriangle,
   CloudSun,
+  Flag as FlagIcon,
 } from 'lucide-react';
 import { useNomad } from '../../context/NomadContext';
 import type { Continent, Destination, SavedPlace } from '../../types/nomad';
@@ -19,6 +20,7 @@ import { evaluateDestinationMatch } from '../../utils/destinationScoring';
 import { formatMoney } from '../../utils/budgetEngine';
 import { parseDestinationResearchImport } from '../../services/storageAdapter';
 import { CountriesPanel } from './CountriesPanel';
+import { BeenPanel } from './BeenPanel';
 import { ResearchInbox } from './ResearchPanel';
 import { InteractiveMap } from '../shared/InteractiveMap';
 import { WeatherComparePanel } from '../shared/WeatherComparePanel';
@@ -49,7 +51,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   onSavePlace,
 }) => {
   const { state, allDestinations, toggleSaveDestination, importCustomDestinations } = useNomad();
-  const [subTab, setSubTab] = useState<'countries' | 'inbox' | 'discover' | 'calendar' | 'compare' | 'import'>('countries');
+  const [subTab, setSubTab] = useState<'countries' | 'been' | 'inbox' | 'discover' | 'calendar' | 'compare' | 'import'>('countries');
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
 
   const [weatherOpen, setWeatherOpen] = useState(false);
@@ -239,6 +241,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
         <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-[12px] bg-[#EFECE6] p-1 sm:flex-wrap dark:bg-[#2A2723]">
           {[
             { id: 'countries', label: 'Countries', icon: Globe2 },
+            { id: 'been', label: 'Been', icon: FlagIcon },
             { id: 'inbox', label: unsortedCount ? `Inbox (${unsortedCount})` : 'Inbox', icon: Inbox },
             { id: 'discover', label: 'Discover', icon: Search },
             { id: 'calendar', label: 'Seasonal Calendar', icon: Calendar },
@@ -272,6 +275,15 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           onSelect={onSelectCountry}
           onOpenDestination={onOpenDestination}
           onSavePlace={onSavePlace}
+        />
+      )}
+
+      {subTab === 'been' && (
+        <BeenPanel
+          onSelectCountry={(id) => {
+            onSelectCountry(id);
+            setSubTab('countries');
+          }}
         />
       )}
 

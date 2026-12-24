@@ -109,6 +109,9 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
   const [accomGymInc, setAccomGymInc] = useState(initialPlace?.accommodationDetails?.gymIncluded === true);
   const [accomCancel, setAccomCancel] = useState(initialPlace?.accommodationDetails?.cancellationTerms || '');
 
+  const fee = (key: 'cleaningFee' | 'taxesFee' | 'deposit') => String(initialPlace?.accommodationDetails?.[key] ?? '');
+  const [accomFees, setAccomFees] = useState({ cleaningFee: fee('cleaningFee'), taxesFee: fee('taxesFee'), deposit: fee('deposit') });
+
   const [formError, setFormError] = useState('');
 
   // Re-hydrate every form field whenever the modal opens or target place changes
@@ -177,6 +180,7 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
     setAccomCoworkingInc(initialPlace?.accommodationDetails?.coworkingIncluded === true);
     setAccomGymInc(initialPlace?.accommodationDetails?.gymIncluded === true);
     setAccomCancel(initialPlace?.accommodationDetails?.cancellationTerms || '');
+    setAccomFees({ cleaningFee: fee('cleaningFee'), taxesFee: fee('taxesFee'), deposit: fee('deposit') });
     setFormError('');
   }, [
     open,
@@ -382,6 +386,9 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
             coworkingIncluded: accomCoworkingInc,
             gymIncluded: accomGymInc,
             cancellationTerms: accomCancel.trim() || undefined,
+            ...Object.fromEntries(
+              Object.entries(accomFees).map(([key, value]) => [key, value === '' ? undefined : Math.max(0, Number(value) || 0)])
+            ),
           }
         : undefined,
       isDemonstration: initialPlace?.isDemonstration,
@@ -859,6 +866,27 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                     className="we-input mt-1 w-full px-2.5 py-1.5 text-sm"
                   />
                 </label>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {(
+                  [
+                    ['cleaningFee', 'Cleaning fee'],
+                    ['taxesFee', 'Taxes and other fees'],
+                    ['deposit', 'Refundable deposit'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label key={key} className="block text-xs text-[#57534E] dark:text-[#A8A29E]">
+                    {label} ({priceCurrency})
+                    <input
+                      type="number"
+                      min={0}
+                      step="any"
+                      value={accomFees[key]}
+                      onChange={(e) => setAccomFees((f) => ({ ...f, [key]: e.target.value }))}
+                      className="we-input mt-1 w-full px-2.5 py-1.5 text-sm font-mono tabular-nums"
+                    />
+                  </label>
+                ))}
               </div>
               <div className="flex flex-wrap gap-4 text-xs text-[#1C1917] dark:text-[#F5F2EB]">
                 <label className="flex items-center gap-1.5 cursor-pointer">

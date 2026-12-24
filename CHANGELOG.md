@@ -2,6 +2,29 @@
 
 All notable changes to NomadHQ are documented in this file.
 
+## Unreleased — Been List, Contacts & Trip Planning
+
+### Added
+- **Places you've been (Explore → Been)**: countries and cities with flags, plus a "want to go" list of saved countries. Stays on real trips are added once they start. Country pages have an **I've been here** button.
+- **Contacts (Saved → Contacts)**: who you met, where, their nationality and where they live now, with flags. Country pages list the people you know there.
+- **Import from World Explorer**: reads its backup file for visited and wanted countries, contacts and reusable packing lists. Photos and birthdays are not imported. Existing records are kept, and importing twice adds nothing.
+- **Visa length warnings (`visaLength.ts`)**: trips warn when a stay is longer than the visa-free days on record. Arrival and departure days both count, back-to-back stays count as one visit, and logged stays count towards rolling and yearly limits. The MCP trip tools show the same warnings.
+- **Plan a stay**: from a city, its map or a country page, add dates to a new or existing trip, with visa warnings and an estimated stay cost first.
+- **Packing lists and document expiry reminders (Trips)**. Reminders hold a date only and also show on Home.
+- **Measured monthly averages (`climateService.ts`)**: temperature and rain over the last five full years on each city's Weather tab, from Open-Meteo. Cached in `localStorage` only.
+- **Bank import (Trips → Budget)**: choose payments from a Monzo, Revolut or Wise CSV to add as expenses. The file is read on the device and not kept.
+- **UK government travel advice links** on country pages.
+- **Cleaning fee, taxes and deposit** in the place editor, and an estimated total for any number of nights in Compare Places.
+
+The been list, contacts, reminders and packing lists stay on the device and in JSON backups. They are **not** in Cloud Sync, so `firestore.rules` is unchanged. Older data loads with empty lists, and restoring an older backup keeps the current ones.
+
+### Changed
+- New trips and stops start with upcoming dates instead of fixed 2026 ones.
+- New dependency: `country-flag-icons` (MIT). Flags are bundled, so they work offline and on Windows.
+
+### Fixed
+- **Sorting saved places by price** compared raw numbers. It now compares monthly cost in one currency.
+
 ## Unreleased — Live Weather & Air Quality
 
 ### Fixed

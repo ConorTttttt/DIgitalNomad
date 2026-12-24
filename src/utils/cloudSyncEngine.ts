@@ -1,4 +1,5 @@
 import { VISIT_FREQUENCIES } from './cityMap';
+import { readDeviceOnlyRecords } from './deviceOnlyRecords';
 import type {
   Destination,
   ExchangeRatesConfig,
@@ -1081,6 +1082,8 @@ export function reconstructStateFromCloudSnapshot(
     trips,
     visaLogs,
     researchItems,
+    // The cloud never holds these, so without this a sync would erase them
+    ...readDeviceOnlyRecords(fallbackState),
   };
 }
 

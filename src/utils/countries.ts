@@ -9,6 +9,11 @@ const ISO_CODES =
 const regionNames = new Intl.DisplayNames(['en-GB'], { type: 'region' });
 const WORLD_COUNTRIES = ISO_CODES.map((code) => regionNames.of(code) ?? code);
 
+/** Every country in the world, A to Z. */
+export const COUNTRY_NAMES = [...WORLD_COUNTRIES].sort((a, b) => a.localeCompare(b));
+
+export const countryNameFromCode = (iso2: string): string => regionNames.of(iso2) ?? iso2;
+
 const CONFIDENCE_ORDER: ConfidenceLevel[] = ['high', 'medium', 'low', 'demonstration', 'awaiting_research'];
 
 export interface CountryRecord {

@@ -8,6 +8,7 @@ import type {
   VisaStayLog,
 } from '../types/nomad';
 import { calculateLifestylePlanMonthlyTotal, formatMoney } from './budgetEngine';
+import { checkVisaLength, visaIssueDetail, visaIssueTitle } from './visaLength';
 import { checkCoworkingCompatibility, convertWorkingHours } from './timezoneEngine';
 
 export interface TripAdvisoryWarning {
@@ -45,8 +46,9 @@ export function validateTripAdvisories(params: {
   lifestylePlans: LifestylePlan[];
   prefs: UserPreferences;
   rates: ExchangeRatesConfig;
+  visaLogs?: VisaStayLog[];
 }): TripAdvisoryWarning[] {
-  const { trip, destinations, savedPlaces, lifestylePlans, prefs, rates } = params;
+  const { trip, destinations, savedPlaces, lifestylePlans, prefs, rates, visaLogs = [] } = params;
   const warnings: TripAdvisoryWarning[] = [];
 
   // Sort copy by arrival date to detect overlaps
@@ -186,6 +188,18 @@ export function validateTripAdvisories(params: {
         explanation: `Flights or overland transport for arrival on ${stay.arrivalDate} are still unmarked.`,
       });
     }
+  }
+
+  // 7. Planned days beyond the recorded visa-free stay
+  for (const issue of checkVisaLength(trip.stays, destinations, visaLogs)) {
+    warnings.push({
+      id: `visa-length-${issue.stayId}`,
+      stayId: issue.stayId,
+      severity: 'high',
+      category: 'visa',
+      title: visaIssueTitle(issue),
+      explanation: visaIssueDetail(issue),
+    });
   }
 
   return warnings;

@@ -3,6 +3,7 @@ import { AlertTriangle, Plus, ShieldAlert, Trash2 } from 'lucide-react';
 import { useNomad } from '../../../context/NomadContext';
 import type { VisaStayLog } from '../../../types/nomad';
 import { evaluateVisaDayTracker } from '../../../utils/tripValidator';
+import { DocumentsPanel } from './DocumentsPanel';
 import { remoteWorkPermissionMeta, SemanticLabel } from '../../shared/StatusText';
 
 export const VisaTrackerPanel: React.FC = () => {
@@ -54,6 +55,8 @@ export const VisaTrackerPanel: React.FC = () => {
           </p>
         </div>
       </div>
+
+      <DocumentsPanel />
 
       {/* Configurable Visa Day Tracker */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

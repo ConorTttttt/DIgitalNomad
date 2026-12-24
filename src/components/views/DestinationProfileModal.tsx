@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Bookmark,
+  CalendarPlus,
   ExternalLink,
   Link2,
   MapPin,
@@ -9,6 +10,8 @@ import {
   X,
 } from 'lucide-react';
 import { CityMapPanel } from './CityMapPanel';
+import { PlanStayModal } from '../modals/PlanStayModal';
+import { ClimateTable } from '../shared/ClimateTable';
 import { AddResearch, ResearchList } from './ResearchPanel';
 import { useNomad } from '../../context/NomadContext';
 import type { Destination } from '../../types/nomad';
@@ -57,6 +60,7 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
 }) => {
   const { state, toggleSaveDestination, setDestinationNote } = useNomad();
   const [tab, setTab] = useState<ProfileTab>('overview');
+  const [planning, setPlanning] = useState(false);
   const [sampleDate, setSampleDate] = useState('2026-01-15');
 
   const match = useMemo(() => {
@@ -154,6 +158,14 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
                 >
                   <Link2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                   Quick Save Place
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPlanning(true)}
+                  className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#FFFFFF]/90 px-3 py-1.5 text-xs font-semibold text-[#1C1917] shadow-sm hover:bg-[#FFFFFF]"
+                >
+                  <CalendarPlus className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  Plan a stay
                 </button>
                 <button
                   type="button"
@@ -365,6 +377,8 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
               <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
                 Historical seasonal climate patterns (kept strictly separate from live weather forecasts).
               </p>
+              <ClimateTable city={destination} />
+              <h3 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB]">Seasonal notes</h3>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {destination.monthlyClimate.map((entry) => {
                   const meta = climateTone(entry.status);
@@ -652,6 +666,7 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
           )}
         </div>
       </div>
+      {planning && <PlanStayModal destination={destination} places={cityPlaces} onClose={() => setPlanning(false)} />}
     </div>
   );
 };

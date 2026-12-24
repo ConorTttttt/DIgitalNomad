@@ -112,6 +112,7 @@ Because Google does not offer a real-time two-way personal Saved Lists API for G
   - Sends only destination coordinates, rounded to two decimal places. No notes, saved places or account details. As with any web request, Open-Meteo sees the device's IP address.
   - `https://api.open-meteo.com/v1/forecast` and `https://air-quality-api.open-meteo.com/v1/air-quality`, one batched request each with a 6-second timeout. Requests run only while a view showing weather is open.
   - Cached for 30 minutes in `localStorage` (`nomadhq_weather_cache_v1`); never written to backups or Cloud Firestore.
+  - Monthly averages come from `archive-api.open-meteo.com`, once a year per city, when its Weather tab is opened. Cached in `nomadhq_climate_cache_v1` under the same rules.
   - Attribution is required (CC BY 4.0) and shown in the comparison panel and destination profile. The free API is for non-commercial use; a commercial NomadHQ would need a paid Open-Meteo plan.
   - Free use is limited per IP address (10,000 calls a day, and each city in a batch may count as a call). After an HTTP 429, background refreshes pause for up to an hour; **Refresh** still tries.
 - **Open-Meteo place search (`src/services/geocodingService.ts`)**: `https://geocoding-api.open-meteo.com/v1/search`, called from the browser with no key, only when **Find location** is pressed. Sends the typed city name and country code. Uses GeoNames data (CC BY 4.0, attributed beside the results); the chosen coordinates are saved with the city and may sync.
