@@ -12,12 +12,14 @@ import type {
   UserPreferences,
   VisaStayLog,
 } from '../types/nomad';
-import { ALL_INITIAL_DESTINATIONS } from '../data/destinations';
 import { createInitialAppState } from '../data/seedData';
 import { localStorageAdapter } from '../services/storageAdapter';
+import { useServerSync, type SyncStatus } from '../hooks/useServerSync';
+import { resolveDestinations } from '../utils/destinationOverrides';
 
 interface NomadContextValue {
   state: NomadAppState;
+  syncStatus: SyncStatus;
   allDestinations: Destination[];
   updatePreferences: (patch: Partial<UserPreferences>) => void;
   toggleTheme: () => void;
@@ -64,6 +66,8 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     localStorageAdapter.save(state);
   }, [state]);
 
+  const syncStatus = useServerSync(state, setState);
+
   // Sync dark mode class on <html>
   useEffect(() => {
     const root = document.documentElement;
@@ -74,17 +78,16 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [state.theme]);
 
-  const allDestinations = useMemo(() => {
-    const merged = [...ALL_INITIAL_DESTINATIONS, ...state.customDestinations];
-    return merged.map((d) => ({
-      ...d,
-      personalNotes: state.destinationNotes[d.id] ?? d.personalNotes ?? '',
-    }));
-  }, [state.customDestinations, state.destinationNotes]);
+  const { customDestinations, destinationOverrides, destinationNotes } = state;
+  const allDestinations = useMemo(
+    () => resolveDestinations({ customDestinations, destinationOverrides, destinationNotes }),
+    [customDestinations, destinationOverrides, destinationNotes]
+  );
 
   const value = useMemo<NomadContextValue>(
     () => ({
       state,
+      syncStatus,
       allDestinations,
       updatePreferences: (patch) =>
         setState((prev) => ({
@@ -257,7 +260,7 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       },
       exportBackupJSON: () => localStorageAdapter.exportJSON(state),
     }),
-    [state, allDestinations]
+    [state, syncStatus, allDestinations]
   );
 
   return <NomadContext.Provider value={value}>{children}</NomadContext.Provider>;

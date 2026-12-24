@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
+import { registerStateRoutes } from './server/stateRoutes.ts';
 import { parseExternalLink } from './src/utils/linkParser.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -55,6 +56,7 @@ function getGeminiClient(): GoogleGenAI | null {
 
 async function startServer() {
   const app = express();
+  registerStateRoutes(app);
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {

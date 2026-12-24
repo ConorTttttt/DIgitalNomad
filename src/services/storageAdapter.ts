@@ -2,6 +2,7 @@ import type { Destination, NomadAppState } from '../types/nomad';
 import { createInitialAppState } from '../data/seedData';
 
 const STORAGE_KEY = 'nomadhq_local_state_v1';
+export const SYNC_BASE_KEY = 'nomadhq_sync_base_v1';
 
 export interface NomadStorageAdapter {
   mode: 'local-first';
@@ -27,6 +28,7 @@ export const localStorageAdapter: NomadStorageAdapter = {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) {
+        window.localStorage.removeItem(SYNC_BASE_KEY);
         const seeded = createInitialAppState();
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
         return seeded;
@@ -61,6 +63,8 @@ export const localStorageAdapter: NomadStorageAdapter = {
         visaLogs: Array.isArray(parsed.visaLogs) ? parsed.visaLogs : fallback.visaLogs,
       };
     } catch {
+      // Forget the sync base, or the demo fallback would look like edits and replace shared data.
+      window.localStorage.removeItem(SYNC_BASE_KEY);
       return createInitialAppState();
     }
   },

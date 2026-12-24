@@ -34,7 +34,7 @@ const NAV_ITEMS: { id: NavSection; label: string; icon: React.ComponentType<{ cl
 ];
 
 const NomadShell: React.FC = () => {
-  const { state, allDestinations, toggleTheme } = useNomad();
+  const { state, syncStatus, allDestinations, toggleTheme } = useNomad();
   const [section, setSection] = useState<NavSection>('home');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -147,7 +147,11 @@ const NomadShell: React.FC = () => {
               {currentNavLabel}
             </span>
             <span className="hidden sm:inline-flex items-center rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-              Local-First · Demo Data Labelled
+              {syncStatus === 'synced'
+                ? 'Local-First · AI Sync On'
+                : syncStatus === 'error'
+                  ? 'Local-First · Sync Problem'
+                  : 'Local-First · Demo Data Labelled'}
             </span>
           </div>
 

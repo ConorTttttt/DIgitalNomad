@@ -321,11 +321,19 @@ export const VisaTrackerPanel: React.FC = () => {
                     </td>
                     <td className="py-2.5">
                       <SemanticLabel
-                        tone={d.immigration.confidence === 'awaiting_research' ? 'grey' : 'amber'}
+                        tone={
+                          d.immigration.confidence === 'awaiting_research'
+                            ? 'grey'
+                            : d.immigration.confidence === 'demonstration'
+                              ? 'amber'
+                              : 'teal'
+                        }
                       >
                         {d.immigration.confidence === 'awaiting_research'
                           ? 'Awaiting research'
-                          : 'Demo — verify'}
+                          : d.immigration.confidence === 'demonstration'
+                            ? 'Demo — verify'
+                            : `Updated ${d.immigration.lastVerifiedDate ?? ''}`}
                       </SemanticLabel>
                     </td>
                   </tr>

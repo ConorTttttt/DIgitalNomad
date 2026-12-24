@@ -514,6 +514,27 @@ export interface ExchangeRatesConfig {
   ratesFromGBP: Record<CurrencyCode, number>;
 }
 
+/** Researched corrections layered over a destination's built-in data. */
+export interface DestinationOverride {
+  fields?: Partial<
+    Pick<
+      Destination,
+      | 'summary'
+      | 'internetReliability'
+      | 'typicalDownloadMbps'
+      | 'coworkingAvailability'
+      | 'touristSafety'
+      | 'safetyNotes'
+      | 'healthcareNotes'
+    >
+  >;
+  immigration?: Partial<ImmigrationInfo>;
+  costEstimate?: DestinationCostEstimate;
+  climateByMonth?: Record<string, Pick<MonthlyClimateEntry, 'status' | 'reason' | 'hazards'>>;
+  sources: SourceReference[];
+  updatedAt: string;
+}
+
 export interface NomadAppState {
   version: number;
   theme: 'light' | 'dark';
@@ -521,6 +542,7 @@ export interface NomadAppState {
   savedDestinationIds: string[];
   destinationNotes: Record<string, string>;
   customDestinations: Destination[];
+  destinationOverrides?: Record<string, DestinationOverride>;
   savedPlaces: SavedPlace[];
   collections: PlaceCollection[];
   lifestylePlans: LifestylePlan[];
