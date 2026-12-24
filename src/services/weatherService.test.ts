@@ -153,6 +153,24 @@ test('one endpoint failing does not lose the other', async () => {
   assert.equal(data.a.air, null);
 });
 
+test('a rate limit pauses background refreshes but not an explicit one', async () => {
+  let calls = 0;
+  let now = NOW;
+  const fetchImpl: typeof fetch = async () => {
+    calls += 1;
+    return new Response('{}', { status: 429, headers: { 'Retry-After': '120' } });
+  };
+  const options = { fetchImpl, now: () => now };
+  assert.equal((await fetchWeather([A], options)).ok, false);
+  assert.equal((await fetchWeather([A], options)).ok, false);
+  assert.equal(calls, 2);
+  await fetchWeather([A], { ...options, force: true });
+  assert.equal(calls, 4);
+  now += 120_000;
+  await fetchWeather([A], options);
+  assert.equal(calls, 6);
+});
+
 test('stops waiting at the timeout', async () => {
   const fetchImpl: typeof fetch = (_, init) =>
     new Promise((_resolve, reject) => {

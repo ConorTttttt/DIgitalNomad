@@ -239,6 +239,8 @@ function writeCache(cache: WeatherCache): void {
 export function clearWeatherCache(): void {
   memoryCache = null;
   memoryUnit = null;
+  pausedUntil.weather = 0;
+  pausedUntil.air = 0;
   try {
     window.localStorage.removeItem(WEATHER_CACHE_STORAGE_KEY);
     window.localStorage.removeItem(TEMPERATURE_UNIT_STORAGE_KEY);
@@ -381,17 +383,26 @@ function parseAir(raw: unknown, fetchedAt: number): AirReading | null {
   return europeanAqi === null ? null : { fetchedAt, europeanAqi, pm25: num(raw.current.pm2_5) };
 }
 
+/** After a 429, background refreshes wait; an explicit refresh still tries. */
+const pausedUntil: Record<ReadingKind, number> = { weather: 0, air: 0 };
+const DEFAULT_PAUSE_MS = 10 * 60 * 1000;
+const MAX_PAUSE_MS = 60 * 60 * 1000;
+
 async function requestBatch(
   kind: ReadingKind,
   locations: WeatherLocation[],
-  fetchImpl: typeof fetch,
-  timeoutMs: number
+  { fetchImpl, timeoutMs, now }: Required<FetchWeatherOptions>
 ): Promise<unknown[]> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetchImpl(buildOpenMeteoUrl(kind, locations), { signal: controller.signal });
+    if (response.status === 429) {
+      const retryAfterMs = Number(response.headers.get('Retry-After')) * 1000;
+      pausedUntil[kind] = now() + Math.min(retryAfterMs > 0 ? retryAfterMs : DEFAULT_PAUSE_MS, MAX_PAUSE_MS);
+    }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    pausedUntil[kind] = 0;
     const payload: unknown = await response.json();
     // One location comes back as an object, several as an array in request order
     const results = Array.isArray(payload) ? payload : [payload];
@@ -409,8 +420,9 @@ const pending = new Map<string, Promise<boolean>>();
 async function refreshReadings(
   kind: ReadingKind,
   locations: WeatherLocation[],
-  { force, fetchImpl, timeoutMs, now }: Required<FetchWeatherOptions>
+  options: Required<FetchWeatherOptions>
 ): Promise<boolean> {
+  const { force, now } = options;
   const cache = readCache();
   const wanted = locations.filter((l) => {
     const reading = lookUp(cache, l, now())[kind];
@@ -420,8 +432,9 @@ async function refreshReadings(
   const shared = wanted.flatMap((l) => pending.get(pendingKey(l)) ?? []);
   const batch = wanted.filter((l) => !pending.has(pendingKey(l)));
 
+  if (batch.length > 0 && !force && now() < pausedUntil[kind]) return false;
   if (batch.length > 0) {
-    const request = requestBatch(kind, batch, fetchImpl, timeoutMs)
+    const request = requestBatch(kind, batch, options)
       .then((results) => {
         const fetchedAt = now();
         // Read again: the other endpoint may have saved while this one was loading
