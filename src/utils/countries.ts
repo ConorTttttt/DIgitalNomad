@@ -110,11 +110,19 @@ export const isBuiltInDestination = (id: string) => ALL_INITIAL_DESTINATIONS.som
 export const placeIsInCity = (place: SavedPlace, city: Destination) =>
   place.destinationId === city.id || sameText(place.city, city.city);
 
+/** ISO 3166-1 code for a country name, when it is one the app knows. */
+export function countryCode(name: string): string | undefined {
+  const index = WORLD_COUNTRIES.findIndex((n) => countryId(n) === countryId(name));
+  return index >= 0 ? ISO_CODES[index] : undefined;
+}
+
 export interface NewDestinationInput {
   city: string;
   country: string;
   timeZone: string;
   localCurrency: CurrencyCode;
+  lat?: number;
+  lng?: number;
   summary?: string;
 }
 

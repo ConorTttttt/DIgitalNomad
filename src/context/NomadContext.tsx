@@ -1040,7 +1040,11 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const now = new Date().toISOString();
         setState((prev) => ({
           ...prev,
-          customDestinations: [...prev.customDestinations, ...newDests],
+          // A record with an existing ID is an edit, so it replaces the old one
+          customDestinations: [
+            ...prev.customDestinations.filter((d) => !newDests.some((n) => n.id === d.id)),
+            ...newDests,
+          ],
         }));
         const changes = createEmptyChangeSet();
         const keys: string[] = [];

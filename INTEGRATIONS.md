@@ -114,6 +114,7 @@ Because Google does not offer a real-time two-way personal Saved Lists API for G
   - Cached for 30 minutes in `localStorage` (`nomadhq_weather_cache_v1`); never written to backups or Cloud Firestore.
   - Attribution is required (CC BY 4.0) and shown in the comparison panel and destination profile. The free API is for non-commercial use; a commercial NomadHQ would need a paid Open-Meteo plan.
   - Free use is limited per IP address (10,000 calls a day, and each city in a batch may count as a call). After an HTTP 429, background refreshes pause for up to an hour; **Refresh** still tries.
+- **Open-Meteo place search (`src/services/geocodingService.ts`)**: `https://geocoding-api.open-meteo.com/v1/search`, called from the browser with no key, only when **Find location** is pressed. Sends the typed city name and country code. Uses GeoNames data (CC BY 4.0, attributed beside the results); the chosen coordinates are saved with the city and may sync.
 - **OpenStreetMap + Leaflet**: Default zero-key interactive map and click-to-pin coordinate picker (`InteractiveMap`, `PinPickerMap`).
 - **Optional Gemini Planning Assistant (`/api/assistant`)**: Enabled only when `GEMINI_API_KEY` is configured on the server; never writes saved places without explicit user preview and confirmation.
 - **Accommodation Providers (`src/services/accommodationProviders.ts`)**: Honest external redirect links + user-entered manual quotes for Booking.com, Hostelworld, Airbnb, and Agoda (no fabricated live availability).

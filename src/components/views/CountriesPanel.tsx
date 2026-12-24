@@ -1,16 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowLeft, Bookmark, ChevronRight, MapPin, Plus, Search, Trash2 } from 'lucide-react';
 import { useNomad } from '../../context/NomadContext';
-import type { CurrencyCode } from '../../types/nomad';
+import type { CurrencyCode, Destination } from '../../types/nomad';
 import { CURRENCY_SYMBOLS } from '../../utils/budgetEngine';
 import {
   buildCountries,
+  countryCode,
   countryImmigration,
   createDestination,
   isBuiltInDestination,
   placeIsInCity,
   type CountryRecord,
 } from '../../utils/countries';
+import { hasWeatherCoordinates } from '../../services/weatherService';
+import { CityLocationPicker, type CityLocation } from '../shared/CityLocationPicker';
 import { CountryPlanning } from './CountryPlanning';
 import { AddResearch, ResearchList } from './ResearchPanel';
 import { PLACE_CATEGORY_META, remoteWorkPermissionMeta, SemanticLabel } from '../shared/StatusText';
@@ -132,6 +135,7 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, onBack, onOpenDestin
   const { state, toggleSaveDestination, setDestinationNote, deleteCustomDestination } = useNomad();
   const [draftNotes, setDraftNotes] = useState<string | null>(null);
   const [adding, setAdding] = useState<string | null>(null); // the city name to start the form with
+  const [locatingId, setLocatingId] = useState<string | null>(null);
   const visa = countryImmigration(country.cities);
 
   const inUse = (destinationId: string) =>
@@ -315,6 +319,18 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, onBack, onOpenDestin
                 >
                   <MapPin className="h-3.5 w-3.5" /> Save a place here
                 </button>
+                {!isBuiltInDestination(d.id) &&
+                  (locatingId === d.id ? (
+                    <CityLocationForm country={country} city={d} onClose={() => setLocatingId(null)} />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setLocatingId(d.id)}
+                      className="ml-4 text-xs font-semibold text-[#2F5D50] hover:underline dark:text-[#52947E]"
+                    >
+                      {hasWeatherCoordinates(d) ? 'Change map location' : 'Set map location'}
+                    </button>
+                  ))}
               </li>
             );
           })}
@@ -349,6 +365,48 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, onBack, onOpenDestin
   );
 };
 
+/** Centres the pin map on somewhere already located in the country. */
+const mapCenterFor = (country: CountryRecord) => country.cities.find(hasWeatherCoordinates);
+
+const CityLocationForm: React.FC<{ country: CountryRecord; city: Destination; onClose: () => void }> = ({
+  country,
+  city,
+  onClose,
+}) => {
+  const { state, importCustomDestinations } = useNomad();
+  const [location, setLocation] = useState<CityLocation | null>(
+    hasWeatherCoordinates(city) ? { lat: city.lat, lng: city.lng, timeZone: null } : null
+  );
+  const save = () => {
+    // The stored record, because `city` also carries notes that are kept separately
+    const stored = state.customDestinations.find((d) => d.id === city.id);
+    if (stored && location) {
+      const { lat, lng } = location;
+      importCustomDestinations([{ ...stored, lat, lng, updatedAt: new Date().toISOString() }]);
+    }
+    onClose();
+  };
+  return (
+    <div className="mt-3 space-y-3 border-t border-[#E2DDD5] pt-3 dark:border-[#332F2A]">
+      <CityLocationPicker
+        city={city.city}
+        countryCode={countryCode(country.name)}
+        mapCenter={mapCenterFor(country)}
+        value={location}
+        onChange={setLocation}
+      />
+      <div className="flex gap-2">
+        <button type="button" onClick={save} disabled={!location} className={`${PRIMARY} disabled:opacity-60`}>
+          Save location
+        </button>
+        <button type="button" onClick={onClose} className="we-btn-secondary px-3.5 py-2 text-xs font-semibold">
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+};
+
 const AddCityForm: React.FC<{ country: CountryRecord; initialCity: string; onClose: () => void }> = ({
   country,
   initialCity,
@@ -358,6 +416,7 @@ const AddCityForm: React.FC<{ country: CountryRecord; initialCity: string; onClo
   const [city, setCity] = useState(initialCity);
   const [timeZone, setTimeZone] = useState(shared(country.cities.map((d) => d.timeZone)));
   const [localCurrency, setLocalCurrency] = useState(shared(country.cities.map((d) => d.localCurrency)));
+  const [location, setLocation] = useState<CityLocation | null>(null);
   const [summary, setSummary] = useState('');
   const [error, setError] = useState('');
 
@@ -367,7 +426,7 @@ const AddCityForm: React.FC<{ country: CountryRecord; initialCity: string; onClo
     try {
       importCustomDestinations([
         createDestination(
-          { city, country: country.name, timeZone, localCurrency: localCurrency as CurrencyCode, summary },
+          { city, country: country.name, timeZone, localCurrency: localCurrency as CurrencyCode, lat: location?.lat, lng: location?.lng, summary },
           allDestinations
         ),
       ]);
@@ -382,7 +441,7 @@ const AddCityForm: React.FC<{ country: CountryRecord; initialCity: string; onClo
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className={LABEL}>
           City, island or area
-          <input required autoFocus maxLength={120} value={city} onChange={(e) => setCity(e.target.value)} className={FIELD} />
+          <input required autoFocus maxLength={120} value={city} onChange={(e) => { setCity(e.target.value); setLocation(null); }} className={FIELD} />
         </label>
         <label className={LABEL}>
           Time zone
@@ -403,6 +462,16 @@ const AddCityForm: React.FC<{ country: CountryRecord; initialCity: string; onClo
           </select>
         </label>
       </div>
+      <CityLocationPicker
+        city={city}
+        countryCode={countryCode(country.name)}
+        mapCenter={mapCenterFor(country)}
+        value={location}
+        onChange={(next) => {
+          setLocation(next);
+          if (next?.timeZone) setTimeZone(next.timeZone);
+        }}
+      />
       <label className={LABEL}>
         Why are you interested? (optional)
         <textarea rows={2} maxLength={2000} value={summary} onChange={(e) => setSummary(e.target.value)} className={FIELD} />

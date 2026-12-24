@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL_INITIAL_DESTINATIONS } from '../data/destinations';
 import { createInitialAppState } from '../data/seedData';
-import { buildCountries, countryId, countryImmigration, createDestination, countryCurrencies } from './countries';
+import { buildCountries, countryCode, countryId, countryImmigration, createDestination, countryCurrencies } from './countries';
 import { formatExchangeAmount, getExchangeRate } from './budgetEngine';
 
 test('countries group cities, places and notes, including countries with nothing yet', () => {
@@ -58,4 +58,14 @@ test('exchange rates are never assumed, and small amounts stay readable', () => 
   assert.equal(formatExchangeAmount(32000, 'VND'), '₫32,000');
   assert.equal(formatExchangeAmount(1 / 32000, 'GBP'), '£0.000031');
   assert.equal(formatExchangeAmount(0, 'GBP'), '£0');
+});
+
+test('cities keep a chosen map location, and countries resolve to ISO codes', () => {
+  const base = { country: 'Vietnam', timeZone: 'Asia/Ho_Chi_Minh', localCurrency: 'VND' as const };
+  const located = createDestination({ ...base, city: 'Tam Ky', lat: 15.57, lng: 108.47 }, ALL_INITIAL_DESTINATIONS);
+  assert.deepEqual([located.lat, located.lng], [15.57, 108.47]);
+  const unlocated = createDestination({ ...base, city: 'Tam Ky' }, ALL_INITIAL_DESTINATIONS);
+  assert.deepEqual([unlocated.lat, unlocated.lng], [0, 0]);
+  for (const { country } of ALL_INITIAL_DESTINATIONS) assert.match(countryCode(country) ?? country, /^[A-Z]{2}$/);
+  assert.equal(countryCode('Atlantis'), undefined);
 });

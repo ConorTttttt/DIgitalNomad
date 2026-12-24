@@ -6,6 +6,9 @@ interface PinPickerMapProps {
   lat?: number;
   lng?: number;
   fallbackCenter?: { lat: number; lng: number };
+  fallbackZoom?: number;
+  /** Closest zoom applied when a pin is set. */
+  pinZoom?: number;
   onChange: (coords: { lat: number; lng: number } | null) => void;
 }
 
@@ -13,6 +16,8 @@ export const PinPickerMap: React.FC<PinPickerMapProps> = ({
   lat,
   lng,
   fallbackCenter,
+  fallbackZoom = 13,
+  pinZoom = 14,
   onChange,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -35,7 +40,7 @@ export const PinPickerMap: React.FC<PinPickerMapProps> = ({
 
     const map = L.map(containerRef.current, {
       center: [initialLat, initialLng],
-      zoom: hasPin ? 15 : 13,
+      zoom: hasPin ? pinZoom + 1 : fallbackZoom,
       zoomControl: true,
     });
 
@@ -68,7 +73,7 @@ export const PinPickerMap: React.FC<PinPickerMapProps> = ({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || hasPin || !fallbackCenter) return;
-    map.setView([fallbackCenter.lat, fallbackCenter.lng], 13, { animate: false });
+    map.setView([fallbackCenter.lat, fallbackCenter.lng], fallbackZoom, { animate: false });
   }, [fallbackCenter?.lat, fallbackCenter?.lng, hasPin]);
 
   useEffect(() => {
@@ -88,7 +93,7 @@ export const PinPickerMap: React.FC<PinPickerMapProps> = ({
       } else {
         markerRef.current = L.marker([lat!, lng!], { icon }).addTo(map);
       }
-      map.setView([lat!, lng!], Math.max(map.getZoom(), 14), { animate: false });
+      map.setView([lat!, lng!], Math.max(map.getZoom(), pinZoom), { animate: false });
     } else if (markerRef.current) {
       map.removeLayer(markerRef.current);
       markerRef.current = null;
