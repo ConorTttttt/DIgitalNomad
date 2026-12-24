@@ -435,6 +435,10 @@ server.registerTool(
       priceCurrency: currency.optional(),
       pricingFrequency: z.enum(['night', 'day', 'week', 'month', 'one_off', 'unknown']).optional(),
       openingHours: shortText.optional(),
+      visitFrequency: z
+        .enum(['daily', 'weekly', 'once', 'ignore'])
+        .optional()
+        .describe('How often the user will go there; used to rank places to stay by location'),
       notes: text.optional(),
       tags: z.array(name).max(30).optional(),
       priority: z.enum(['high', 'medium', 'low']).optional(),

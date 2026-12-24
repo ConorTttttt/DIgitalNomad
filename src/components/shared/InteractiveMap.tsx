@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { PlaceCategory, SavedPlace } from '../../types/nomad';
 import { PLACE_CATEGORY_META } from './StatusText';
+import { isPlaceToStay } from '../../utils/cityMap';
 import { formatMoney } from '../../utils/budgetEngine';
 import {
   estimateTravelTimes,
@@ -43,7 +44,8 @@ function escapeHtml(value: string): string {
 
 function buildMarkerPillLabel(place: SavedPlace): string {
   const matchTag = place.tags.find((t) => t.toLowerCase().includes('% match'));
-  if (place.price !== undefined && place.price > 0) {
+  // A price identifies a place to stay; everything else is easier to find by name
+  if (isPlaceToStay(place) && place.price !== undefined && place.price > 0) {
     const formatted = formatMoney(place.price, place.priceCurrency);
     return matchTag ? `${formatted} · ${matchTag.replace(' match', '')}` : formatted;
   }
@@ -69,11 +71,18 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
 
-  const [categoryFilter, setCategoryFilter] = useState<PlaceCategory | 'all'>('all');
+  const [chosenCategory, setCategoryFilter] = useState<PlaceCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [walkRadiusMin, setWalkRadiusMin] = useState<number>(15);
   const [geoMessage, setGeoMessage] = useState<string>('');
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
+
+  // Only categories on this map are offered, so no filter leads to an empty map
+  const quickCategories = useMemo<(PlaceCategory | 'all')[]>(() => {
+    const present = new Set(places.filter((p) => canPlotPlaceOnOpenStreetMap(p)).map((p) => p.category));
+    return ['all', ...(Object.keys(PLACE_CATEGORY_META) as PlaceCategory[]).filter((c) => present.has(c))];
+  }, [places]);
+  const categoryFilter = quickCategories.includes(chosenCategory) ? chosenCategory : 'all';
 
   const mappablePlaces = useMemo(
     () =>
@@ -108,29 +117,19 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
   const isAccommodationSelected =
     selectedPlace &&
-    ['apartment', 'hotel', 'hostel', 'coliving'].includes(selectedPlace.category) &&
+    isPlaceToStay(selectedPlace) &&
     canPlotPlaceOnOpenStreetMap(selectedPlace);
 
   const walkRadiusKm = (walkRadiusMin / 60) * (4.8 / 1.25);
 
   const nearbyFacilities = useMemo(() => {
     if (!isAccommodationSelected || !selectedPlace || !canPlotPlaceOnOpenStreetMap(selectedPlace)) return [];
-    const targetCats: PlaceCategory[] = [
-      'coworking',
-      'gym',
-      'supermarket',
-      'cafe',
-      'restaurant',
-      'hospital',
-      'pharmacy',
-      'transport_station',
-    ];
     return places
       .filter(
         (p) =>
           p.id !== selectedPlace.id &&
           canPlotPlaceOnOpenStreetMap(p) &&
-          targetCats.includes(p.category)
+          !isPlaceToStay(p)
       )
       .map((p) => {
         const dist = haversineDistanceKm(selectedPlace.lat!, selectedPlace.lng!, p.lat!, p.lng!);
@@ -295,16 +294,6 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     );
   };
 
-  const quickCategories: (PlaceCategory | 'all')[] = [
-    'all',
-    'apartment',
-    'coliving',
-    'coworking',
-    'gym',
-    'cafe',
-    'supermarket',
-    'hospital',
-  ];
 
   return (
     <div className="space-y-3">
@@ -417,10 +406,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             <div>
               <h4 className="font-display text-sm font-semibold text-[#1C1917] dark:text-[#F5F2EB] flex items-center gap-2">
                 <Footprints className="h-4 w-4 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
-                Nearby facilities around {selectedPlace.name}
+                Near {selectedPlace.name}
               </h4>
               <p className="text-xs text-[#57534E] dark:text-[#A8A29E] mt-0.5">
-                Filter your saved coworking spaces, gyms, supermarkets, cafés, and hospitals by walking radius.
+                Everything you have saved within this walking time.
               </p>
             </div>
             <div className="flex items-center gap-1 rounded-full bg-[#EFECE6] p-1 dark:bg-[#2A2723]">
@@ -443,7 +432,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
           {nearbyFacilities.length === 0 ? (
             <p className="mt-3 text-xs text-[#57534E] dark:text-[#A8A29E]">
-              No saved facilities within a {walkRadiusMin}-minute walk. Increase the walking radius or save more nearby places in {selectedPlace.city}.
+              No saved places within a {walkRadiusMin}-minute walk. Increase the walking radius or save more nearby places in {selectedPlace.city}.
             </p>
           ) : (
             <div className="mt-3 divide-y divide-[#E2DDD5] dark:divide-[#332F2A]">

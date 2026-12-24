@@ -230,6 +230,9 @@ export type PlaceCategory =
   | 'activity'
   | 'custom';
 
+/** How often a place will be visited during a stay. */
+export type VisitFrequency = 'daily' | 'weekly' | 'once' | 'ignore';
+
 export type PlaceStatus =
   | 'interested'
   | 'shortlisted'
@@ -396,6 +399,7 @@ export interface SavedPlace {
   openingHours?: string;
   tags: string[];
   personalRating?: number; // 1..5
+  visitFrequency?: VisitFrequency; // unset = the category's default
   source: string;
   lastVerifiedDate?: string;
   priority: PlacePriority;

@@ -6,8 +6,10 @@ All notable changes to NomadHQ are documented in this file.
 
 ### Fixed
 - **Country visa stay showed as unknown** when another city in the country had it recorded.
+- **Beaches, sights, bars and activities were missing from the map's nearby list (`InteractiveMap.tsx`)**. Its category filters now match the places on the map, including hotels and hostels, and only places to stay are labelled by price.
 
 ### Added
+- **City map on each city's profile (`CityMapPanel.tsx`, `cityMap.ts`)**: your saved places on one map, with hotels, hostels and other stays ranked by walking distance to them. Mark each place as daily, weekly, once or not counted. Places without a pin are listed as not counted. The choice is saved as an optional `visitFrequency` on saved places, included in backups and Cloud Sync. **Deploy the updated `firestore.rules` before using it with Cloud Sync**: until then, batches containing a changed place are refused.
 - **Compare Weather (`WeatherComparePanel.tsx`)**: opens from Explore and Saved. Compares up to 6 cities side by side with current conditions, European AQI and a 7-day forecast, sortable by warmest, lowest rain or cleanest air, in °C or °F.
 - **Redesigned countries in Explore (`CountriesPanel.tsx`)**: your own countries come first, and each card shows its lowest living cost, visa-free stay and season for a chosen month, with region filters and sorting. Country pages have a summary header, weather on each city's card and practical details alongside. The list keeps its filters and position when you go back.
 - **Weather and exchange rate on country pages (`CountryPlanning.tsx`)**: current weather and AQI for each city, a 7-day comparison of that country's cities, and a two-way currency converter using the planner's rates. Demo and manual rates are labelled, and countries whose own currency is unsupported say so.

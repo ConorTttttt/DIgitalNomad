@@ -317,6 +317,7 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
         .map((t) => t.trim())
         .filter(Boolean),
       personalRating: rating ? Number(rating) : undefined,
+      visitFrequency: initialPlace?.visitFrequency,
       source: initialPlace?.source || 'Personal Entry',
       lastVerifiedDate: now.slice(0, 10),
       priority,

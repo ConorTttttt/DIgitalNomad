@@ -16,7 +16,7 @@ All cloud data is isolated under `/users/{userId}` where `{userId}` strictly equ
 | `/users/{userId}/settings/{settingId}` | `UserSettingsRecord` | Document `preferences`: stores `theme`, `preferences` map, and `exchangeRates` map. |
 | `/users/{userId}/destinationMeta/{destinationId}` | `DestinationMetaRecord` | Per-destination `saved` boolean and `personalNotes` string so notes on different cities never conflict. |
 | `/users/{userId}/customDestinations/{destinationId}` | `CustomDestinationRecord` | User-imported custom destinations (`city`, `country`, `continent`, `timeZone`, `lat`, `lng`, `summary`, `dataStatus`, `payload`). |
-| `/users/{userId}/savedPlaces/{placeId}` | `SavedPlaceRecord` | Individual saved places with user-owned links, tags, pricing, collections, notes, optional user-owned pin coordinates, and optional ToS-exempt `googlePlaceId` / `googleReference`. |
+| `/users/{userId}/savedPlaces/{placeId}` | `SavedPlaceRecord` | Individual saved places with user-owned links, tags, pricing, collections, notes, optional `visitFrequency` (`daily`, `weekly`, `once`, `ignore`), optional user-owned pin coordinates, and optional ToS-exempt `googlePlaceId` / `googleReference`. |
 | `/users/{userId}/collections/{collectionId}` | `PlaceCollectionRecord` | User-defined saved place collections (`name`, `description`, `destinationId`). |
 | `/users/{userId}/lifestylePlans/{planId}` | `LifestylePlanRecord` | Monthly lifestyle cost/routine plans (`name`, `destinationId`, `city`, `country`, `isPreferred`, `items`). |
 | `/users/{userId}/trips/{tripId}` | `TripRecord` | Multi-stay trip itineraries (`name`, `description`, `stays`). Expenses are stored separately below. |

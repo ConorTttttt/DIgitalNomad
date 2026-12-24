@@ -1,3 +1,4 @@
+import { VISIT_FREQUENCIES } from './cityMap';
 import type {
   Destination,
   ExchangeRatesConfig,
@@ -378,6 +379,9 @@ export function sanitizePlaceForCloudSync(
       place.personalRating <= 5
         ? place.personalRating
         : undefined,
+    visitFrequency: VISIT_FREQUENCIES.some((f) => f.id === place.visitFrequency)
+      ? place.visitFrequency
+      : undefined,
     source: clampString(place.source || 'User entry', 200) || 'User entry',
     lastVerifiedDate: clampString(place.lastVerifiedDate, 40),
     priority: place.priority || 'medium',

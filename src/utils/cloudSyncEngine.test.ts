@@ -411,3 +411,13 @@ describe('stripUndefinedDeep', () => {
     assert.equal(result.updatedAt, updatedAt);
   });
 });
+
+describe('City map visit frequency', () => {
+  it('syncs a valid choice and drops an unknown one', () => {
+    const sync = (visitFrequency: unknown) =>
+      sanitizePlaceForCloudSync(makePlace({ visitFrequency } as Partial<SavedPlace>)).record;
+    assert.equal(sync('weekly').visitFrequency, 'weekly');
+    assert.equal('visitFrequency' in sync('hourly'), false);
+    assert.equal('visitFrequency' in sync(undefined), false);
+  });
+});

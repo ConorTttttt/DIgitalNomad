@@ -217,7 +217,7 @@ service cloud.firestore {
           'lat', 'lng', 'coordinatesOrigin', 'googlePlaceId', 'googleReference',
           'website', 'providerLinks', 'photoUrls', 'notes', 'price',
           'priceCurrency', 'pricingFrequency', 'datePrices', 'openingHours',
-          'tags', 'personalRating', 'source', 'lastVerifiedDate', 'priority',
+          'tags', 'personalRating', 'visitFrequency', 'source', 'lastVerifiedDate', 'priority',
           'status', 'collectionIds', 'tripIds', 'isDemonstration',
           'coworkingDetails', 'gymDetails', 'accommodationDetails',
           'deleted', 'clientUpdatedAt', 'createdAt', 'updatedAt'
@@ -251,6 +251,7 @@ service cloud.firestore {
         data.get('openingHours', '').matches('^(?s:.){0,300}$') &&
         isBoundedStringList(data.tags, 30) &&
         isOptionalNumber(data, 'personalRating', 1, 5) &&
+        data.get('visitFrequency', 'once') in ['daily', 'weekly', 'once', 'ignore'] &&
         data.source.matches('^(?s:.){0,200}$') &&
         data.get('lastVerifiedDate', '').matches('^(?s:.){0,40}$') &&
         data.priority in ['high', 'medium', 'low'] &&

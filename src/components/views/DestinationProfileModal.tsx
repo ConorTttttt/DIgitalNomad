@@ -8,6 +8,7 @@ import {
   ShieldAlert,
   X,
 } from 'lucide-react';
+import { CityMapPanel } from './CityMapPanel';
 import { AddResearch, ResearchList } from './ResearchPanel';
 import { useNomad } from '../../context/NomadContext';
 import type { Destination } from '../../types/nomad';
@@ -30,6 +31,7 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 
 type ProfileTab =
   | 'overview'
+  | 'map'
   | 'working'
   | 'weather'
   | 'cost'
@@ -99,6 +101,7 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
 
   const tabs: { id: ProfileTab; label: string }[] = [
     { id: 'overview', label: 'Overview' },
+    { id: 'map', label: 'City map' },
     { id: 'working', label: 'Working remotely' },
     { id: 'weather', label: 'Weather' },
     { id: 'cost', label: 'Cost of living' },
@@ -561,6 +564,8 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
               </div>
             </div>
           )}
+
+          {tab === 'map' && <CityMapPanel key={destination.id} destination={destination} places={cityPlaces} />}
 
           {tab === 'neighbourhoods' && (
             <div className="space-y-3">
