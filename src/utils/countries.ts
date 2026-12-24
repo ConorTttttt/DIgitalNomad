@@ -1,6 +1,7 @@
 import { ALL_INITIAL_DESTINATIONS } from '../data/destinations';
 import { parseDestinationResearchImport } from '../services/storageAdapter';
-import type { ConfidenceLevel, CurrencyCode, Destination, NomadAppState, ResearchItem, SavedPlace } from '../types/nomad';
+import { estimateMonthlyCost } from './destinationScoring';
+import type { ConfidenceLevel, CurrencyCode, Destination, ExchangeRatesConfig, NomadAppState, ResearchItem, SavedPlace } from '../types/nomad';
 
 const ISO_CODES =
   'AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GF GH GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PF PG PH PK PL PR PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VN VU WS XK YE ZA ZM ZW'.split(' ');
@@ -72,7 +73,9 @@ export function buildCountries(
 export function countryImmigration(cities: Destination[]) {
   const best = [...cities].sort(
     (a, b) =>
-      CONFIDENCE_ORDER.indexOf(a.immigration.confidence) - CONFIDENCE_ORDER.indexOf(b.immigration.confidence)
+      CONFIDENCE_ORDER.indexOf(a.immigration.confidence) - CONFIDENCE_ORDER.indexOf(b.immigration.confidence) ||
+      // Between equals, prefer a record that states the stay length
+      Number(a.immigration.visaFreeDays === undefined) - Number(b.immigration.visaFreeDays === undefined)
   )[0];
   if (!best) return null;
   // Missing details are not a disagreement, so only recorded values are compared.
@@ -81,6 +84,33 @@ export function countryImmigration(cities: Destination[]) {
     cities.map((d) => d.immigration.remoteWorkingPermission).filter((p) => p !== 'not_researched')
   );
   return { city: best.city, immigration: best.immigration, conflicting: visaFreeDays.size > 1 || remoteWork.size > 1 };
+}
+
+export type CountrySeason = 'recommended' | 'good' | 'varies' | 'less_favourable' | 'unknown';
+
+/** A country's season in one month. Any poor city makes it "varies", so good ones never hide it. */
+export function countrySeason(cities: Pick<Destination, 'monthlyClimate'>[], month: number): CountrySeason {
+  const statuses = new Set(
+    cities.map((d) => d.monthlyClimate.find((m) => m.month === month)?.status ?? 'unknown')
+  );
+  statuses.delete('unknown');
+  if (statuses.size === 0) return 'unknown';
+  if (statuses.has('less_favourable')) return statuses.size === 1 ? 'less_favourable' : 'varies';
+  return statuses.has('good') ? 'good' : 'recommended';
+}
+
+/** The cheapest researched city in a country. */
+export function countryLowestCost(
+  cities: Destination[],
+  currency: CurrencyCode,
+  rates: ExchangeRatesConfig
+): { city: string; monthly: number } | null {
+  return cities
+    .flatMap((d) => {
+      const monthly = estimateMonthlyCost(d, currency, rates);
+      return monthly === undefined ? [] : [{ city: d.city, monthly }];
+    })
+    .reduce<{ city: string; monthly: number } | null>((low, c) => (low && low.monthly <= c.monthly ? low : c), null);
 }
 
 /** Real currencies the planner cannot convert; cities there are recorded in US or Singapore dollars. */

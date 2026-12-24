@@ -4,8 +4,12 @@ All notable changes to NomadHQ are documented in this file.
 
 ## Unreleased — Live Weather & Air Quality
 
+### Fixed
+- **Country visa stay showed as unknown** when another city in the country had it recorded.
+
 ### Added
 - **Compare Weather (`WeatherComparePanel.tsx`)**: opens from Explore and Saved. Compares up to 6 cities side by side with current conditions, European AQI and a 7-day forecast, sortable by warmest, lowest rain or cleanest air, in °C or °F.
+- **Redesigned countries in Explore (`CountriesPanel.tsx`)**: your own countries come first, and each card shows its lowest living cost, visa-free stay and season for a chosen month, with region filters and sorting. Country pages have a summary header, weather on each city's card and practical details alongside. The list keeps its filters and position when you go back.
 - **Weather and exchange rate on country pages (`CountryPlanning.tsx`)**: current weather and AQI for each city, a 7-day comparison of that country's cities, and a two-way currency converter using the planner's rates. Demo and manual rates are labelled, and countries whose own currency is unsupported say so.
 - **Map locations for your own cities (`CityLocationPicker.tsx`, `geocodingService.ts`)**: search by name or place a pin when adding a city, or later with **Set map location**, so it gets weather too. You always confirm the match. Choosing a search result also fills in the time zone of a new city.
 - **Weather on destination cards and profiles (`WeatherDisplay.tsx`)**: a temperature pill in Explore → Discover and Saved, and a live forecast card in the destination profile, separate from the historical climate notes.

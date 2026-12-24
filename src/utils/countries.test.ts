@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL_INITIAL_DESTINATIONS } from '../data/destinations';
 import { createInitialAppState } from '../data/seedData';
-import { buildCountries, countryCode, countryId, countryImmigration, createDestination, countryCurrencies } from './countries';
+import { buildCountries, countryCode, countryLowestCost, countrySeason, countryId, countryImmigration, createDestination, countryCurrencies } from './countries';
 import { formatExchangeAmount, getExchangeRate } from './budgetEngine';
 
 test('countries group cities, places and notes, including countries with nothing yet', () => {
@@ -68,4 +68,24 @@ test('cities keep a chosen map location, and countries resolve to ISO codes', ()
   assert.deepEqual([unlocated.lat, unlocated.lng], [0, 0]);
   for (const { country } of ALL_INITIAL_DESTINATIONS) assert.match(countryCode(country) ?? country, /^[A-Z]{2}$/);
   assert.equal(countryCode('Atlantis'), undefined);
+});
+
+test('a country season never hides a poor city, and ignores unresearched ones', () => {
+  const season = (...statuses: string[]) =>
+    countrySeason(statuses.map((status) => ({ monthlyClimate: [{ month: 3, status }] })) as never, 3);
+  assert.equal(season('recommended', 'unknown'), 'recommended');
+  assert.equal(season('recommended', 'good'), 'good');
+  assert.equal(season('recommended', 'less_favourable'), 'varies');
+  assert.equal(season('less_favourable'), 'less_favourable');
+  assert.equal(season('unknown'), 'unknown');
+  assert.equal(season(), 'unknown');
+});
+
+test('country cost and visa stay come from researched cities', () => {
+  const state = createInitialAppState();
+  const inCountry = (name: string) => ALL_INITIAL_DESTINATIONS.filter((d) => d.country === name);
+  const thailand = countryLowestCost(inCountry('Thailand'), 'GBP', state.exchangeRates)!;
+  assert.ok(thailand.monthly > 0 && inCountry('Thailand').some((d) => d.city === thailand.city));
+  assert.equal(countryLowestCost(inCountry('Laos'), 'GBP', state.exchangeRates), null);
+  assert.equal(countryImmigration(inCountry('Vietnam'))!.immigration.visaFreeDays, 45);
 });

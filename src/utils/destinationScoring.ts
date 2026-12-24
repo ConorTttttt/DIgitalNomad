@@ -1,4 +1,10 @@
-import type { Destination, ExchangeRatesConfig, UserPreferences } from '../types/nomad';
+import type {
+  CurrencyCode,
+  Destination,
+  DestinationCostEstimate,
+  ExchangeRatesConfig,
+  UserPreferences,
+} from '../types/nomad';
 import { convertCurrency } from './budgetEngine';
 import { convertWorkingHours } from './timezoneEngine';
 
@@ -12,6 +18,31 @@ export interface DestinationMatchResult {
   estimatedMonthlyPreferred?: number;
   localWorkHoursLabel: string;
   workHoursCompatible: boolean;
+}
+
+function comfortableMonthlyCost(c: DestinationCostEstimate): number {
+  return (
+    c.accommodationComfortable +
+    c.foodMonthly +
+    c.groceriesMonthly +
+    c.coworkingMonthly +
+    c.gymMonthly +
+    c.localTransportMonthly +
+    c.mobileDataMonthly +
+    c.utilitiesMonthly +
+    c.laundryMonthly +
+    c.entertainmentMonthly
+  );
+}
+
+/** Comfortable monthly cost in the given currency, or undefined when it has not been researched. */
+export function estimateMonthlyCost(
+  { costEstimate }: Pick<Destination, 'costEstimate'>,
+  currency: CurrencyCode,
+  rates: ExchangeRatesConfig
+): number | undefined {
+  if (!costEstimate) return undefined;
+  return Math.round(convertCurrency(comfortableMonthlyCost(costEstimate), costEstimate.currency, currency, rates));
 }
 
 /**
@@ -80,26 +111,8 @@ export function evaluateDestinationMatch(
     warnings.push(`Month ${travelMonth} weather: ${monthClimate.reason}`);
   }
 
-  // Estimate monthly cost
-  let estimatedMonthlyGBP: number | undefined;
-  let estimatedMonthlyPreferred: number | undefined;
-  if (destination.costEstimate) {
-    const c = destination.costEstimate;
-    estimatedMonthlyGBP =
-      c.accommodationComfortable +
-      c.foodMonthly +
-      c.groceriesMonthly +
-      c.coworkingMonthly +
-      c.gymMonthly +
-      c.localTransportMonthly +
-      c.mobileDataMonthly +
-      c.utilitiesMonthly +
-      c.laundryMonthly +
-      c.entertainmentMonthly;
-    estimatedMonthlyPreferred = Math.round(
-      convertCurrency(estimatedMonthlyGBP, c.currency, prefs.preferredCurrency, rates)
-    );
-  }
+  const estimatedMonthlyGBP = destination.costEstimate && comfortableMonthlyCost(destination.costEstimate);
+  const estimatedMonthlyPreferred = estimateMonthlyCost(destination, prefs.preferredCurrency, rates);
 
   // If almost all research data is unknown, do NOT fabricate a score
   if (unknownFields.length >= 3 && destination.dataStatus === 'awaiting_research') {

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { ArrowLeftRight, CloudSun, RefreshCw } from 'lucide-react';
+import { ArrowLeftRight, RefreshCw } from 'lucide-react';
 import { useNomad } from '../../context/NomadContext';
-import { useTemperatureUnit, useWeather } from '../../hooks/useWeather';
 import {
   formatExchangeRatesUpdatedCaption,
   getExchangeRateSource,
@@ -14,127 +13,71 @@ import {
   getUpcomingDays,
   hasWeatherCoordinates,
   isStaleReading,
+  type DestinationWeather,
+  type TemperatureUnit,
 } from '../../services/weatherService';
-import type { CurrencyCode } from '../../types/nomad';
+import type { CurrencyCode, Destination } from '../../types/nomad';
 import { CURRENCY_SYMBOLS, formatExchangeAmount, getExchangeRate } from '../../utils/budgetEngine';
 import { countryCurrencies, type CountryRecord } from '../../utils/countries';
 import { SemanticLabel } from '../shared/StatusText';
-import { WeatherComparePanel } from '../shared/WeatherComparePanel';
-import { AqiPill, WeatherAttribution, WeatherIcon } from '../shared/WeatherDisplay';
+import { AqiPill, WeatherIcon } from '../shared/WeatherDisplay';
 
 const MUTED = 'text-[#57534E] dark:text-[#A8A29E]';
 const PRIMARY = 'text-[#1C1917] dark:text-[#F5F2EB]';
 const HEADING = `font-display text-sm font-bold ${PRIMARY}`;
 
-/** Live weather and exchange rates for a country page. */
-export const CountryPlanning: React.FC<{
-  country: CountryRecord;
-  onOpenDestination: (destinationId: string) => void;
-}> = ({ country, onOpenDestination }) => (
-  <section aria-label={`Weather and money in ${country.name}`} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-    <CountryWeather country={country} onOpenDestination={onOpenDestination} />
-    <CountryMoney country={country} />
-  </section>
-);
-
-const CountryWeather: React.FC<{
-  country: CountryRecord;
-  onOpenDestination: (destinationId: string) => void;
-}> = ({ country, onOpenDestination }) => {
-  const unit = useTemperatureUnit();
-  const [comparing, setComparing] = useState(false);
-  const { data, loading, now } = useWeather(country.cities);
-  const located = country.cities.filter(hasWeatherCoordinates);
-
+/** One city's current weather, for a city card. */
+export const CityWeather: React.FC<{
+  city: Destination;
+  entry: DestinationWeather | undefined;
+  unit: TemperatureUnit;
+  now: number;
+  loading: boolean;
+}> = ({ city, entry, unit, now, loading }) => {
+  const { weather = null, air = null } = entry ?? {};
+  if (!weather) {
+    return (
+      <p className={`text-xs ${MUTED}`}>
+        {!hasWeatherCoordinates(city)
+          ? 'Weather unavailable: no map location'
+          : loading
+            ? 'Loading weather…'
+            : 'Weather unavailable'}
+      </p>
+    );
+  }
+  const today = getUpcomingDays(weather, now)[0];
+  const rain = averageRainProbability(weather, now);
   return (
-    <div className="we-card space-y-3 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className={HEADING}>Weather now</h3>
-        {located.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setComparing(true)}
-            className="we-btn-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
-          >
-            <CloudSun className="h-3.5 w-3.5" strokeWidth={1.5} />
-            7-day forecast
-          </button>
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <span className={`inline-flex items-center gap-1.5 ${PRIMARY}`}>
+        <WeatherIcon code={weather.weatherCode} className="h-5 w-5" />
+        <span className="font-mono text-base font-semibold tabular-nums">
+          {formatTemperature(weather.temperatureC, unit, true)}
+        </span>
+      </span>
+      {(air || !loading) && <AqiPill air={air} now={now} />}
+      <span className={`text-[11px] ${MUTED}`}>
+        {describeWeatherCode(weather.weatherCode).label}
+        {today && (
+          <span className="font-mono tabular-nums">
+            {' '}
+            {formatTemperature(today.lowC, unit)}–{formatTemperature(today.highC, unit)}
+          </span>
         )}
-      </div>
-
-      {country.cities.length === 0 ? (
-        <p className={`text-xs ${MUTED}`}>Weather is shown by city, and {country.name} has none in your planner yet.</p>
-      ) : (
-        <ul className="divide-y divide-[#E2DDD5] dark:divide-[#332F2A]">
-          {country.cities.map((city) => {
-            const { weather = null, air = null } = data[city.id] ?? {};
-            const today = weather ? getUpcomingDays(weather, now)[0] : undefined;
-            const rain = weather ? averageRainProbability(weather, now) : null;
-            return (
-              <li key={city.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2.5 first:pt-0 last:pb-0">
-                <div className="min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => onOpenDestination(city.id)}
-                    className={`text-left text-xs font-semibold hover:underline ${PRIMARY}`}
-                  >
-                    {city.city}
-                  </button>
-                  <p className={`text-[11px] ${MUTED}`}>
-                    {weather ? (
-                      <>
-                        {describeWeatherCode(weather.weatherCode).label}
-                        {today && (
-                          <>
-                            {' · '}
-                            <span className="font-mono tabular-nums">
-                              {formatTemperature(today.lowC, unit)}–{formatTemperature(today.highC, unit)}
-                            </span>
-                          </>
-                        )}
-                        {rain !== null && (
-                          <>
-                            {' · '}
-                            <span className="font-mono tabular-nums">{rain}%</span> avg rain chance
-                          </>
-                        )}
-                        {isStaleReading(weather, now) && !loading && ` · ${formatUpdatedAgo(weather.fetchedAt, now)}`}
-                      </>
-                    ) : !hasWeatherCoordinates(city) ? (
-                      'Weather unavailable: no map coordinates'
-                    ) : loading ? (
-                      'Loading weather…'
-                    ) : (
-                      'Weather unavailable'
-                    )}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  {weather && (
-                    <span className={`inline-flex items-center gap-1.5 ${PRIMARY}`}>
-                      <WeatherIcon code={weather.weatherCode} className="h-5 w-5" />
-                      <span className="font-mono text-base font-semibold tabular-nums">
-                        {formatTemperature(weather.temperatureC, unit, true)}
-                      </span>
-                    </span>
-                  )}
-                  {(air || (weather && !loading)) && <AqiPill air={air} now={now} />}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {located.length > 0 && <WeatherAttribution />}
-      {comparing && (
-        <WeatherComparePanel initialIds={located.map((d) => d.id)} onClose={() => setComparing(false)} />
-      )}
+        {rain !== null && (
+          <>
+            {' · '}
+            <span className="font-mono tabular-nums">{rain}%</span> avg rain chance
+          </>
+        )}
+        {isStaleReading(weather, now) && !loading && ` · ${formatUpdatedAgo(weather.fetchedAt, now)}`}
+      </span>
     </div>
   );
 };
 
-const CountryMoney: React.FC<{ country: CountryRecord }> = ({ country }) => {
+export const CountryMoney: React.FC<{ country: CountryRecord }> = ({ country }) => {
   const { state, cloudSync, refreshExchangeRates, exchangeRatesLoading, exchangeRatesError } = useNomad();
   const home = state.preferences.preferredCurrency;
   const { currencies, unsupported } = countryCurrencies(country);

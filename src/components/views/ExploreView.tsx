@@ -236,7 +236,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           Compare Weather
         </button>
 
-        <div className="flex flex-wrap items-center gap-1 rounded-[12px] bg-[#EFECE6] p-1 dark:bg-[#2A2723]">
+        <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-[12px] bg-[#EFECE6] p-1 sm:flex-wrap dark:bg-[#2A2723]">
           {[
             { id: 'countries', label: 'Countries', icon: Globe2 },
             { id: 'inbox', label: unsortedCount ? `Inbox (${unsortedCount})` : 'Inbox', icon: Inbox },
@@ -252,7 +252,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 key={t.id}
                 type="button"
                 onClick={() => setSubTab(t.id as typeof subTab)}
-                className={`inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-xs font-medium transition-colors duration-150 ease-out whitespace-nowrap ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-xs font-medium transition-colors duration-150 ease-out whitespace-nowrap ${
                   active
                     ? 'bg-[#2F5D50]/14 text-[#2F5D50] border border-[#2F5D50]/25 font-semibold dark:bg-[#52947E]/18 dark:text-[#52947E] dark:border-[#52947E]/35'
                     : 'border border-transparent text-[#57534E] hover:text-[#1C1917] dark:text-[#A8A29E] dark:hover:text-[#F5F2EB]'
