@@ -1,5 +1,11 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  type Auth,
+} from 'firebase/auth';
 import {
   doc,
   getDocFromServer,
@@ -39,11 +45,16 @@ export interface FirestoreErrorInfo {
   };
 }
 
+const rawFirestoreDatabaseId = (
+  firebaseConfig as { firestoreDatabaseId?: string }
+).firestoreDatabaseId?.trim();
+
+export const firestoreDatabaseId = rawFirestoreDatabaseId || '(default)';
+
 export const isFirebaseConfigured = Boolean(
   firebaseConfig &&
     firebaseConfig.apiKey &&
-    firebaseConfig.projectId &&
-    firebaseConfig.firestoreDatabaseId
+    firebaseConfig.projectId
 );
 
 let appInstance: FirebaseApp | null = null;
@@ -54,28 +65,122 @@ if (isFirebaseConfigured) {
   appInstance = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
   authInstance = getAuth(appInstance);
   try {
-    dbInstance = initializeFirestore(
-      appInstance,
-      {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
-        }),
-      },
-      firebaseConfig.firestoreDatabaseId
-    );
+    dbInstance = rawFirestoreDatabaseId
+      ? initializeFirestore(
+          appInstance,
+          {
+            localCache: persistentLocalCache({
+              tabManager: persistentMultipleTabManager(),
+            }),
+          },
+          rawFirestoreDatabaseId
+        )
+      : initializeFirestore(appInstance, {
+          localCache: persistentLocalCache({
+            tabManager: persistentMultipleTabManager(),
+          }),
+        });
   } catch {
     // Fallback if persistent cache is already initialised or restricted by browser privacy mode
-    dbInstance = getFirestore(appInstance, firebaseConfig.firestoreDatabaseId);
+    dbInstance = rawFirestoreDatabaseId
+      ? getFirestore(appInstance, rawFirestoreDatabaseId)
+      : getFirestore(appInstance);
   }
 }
 
 export const firebaseApp = appInstance;
 export const auth = authInstance;
 export const db = dbInstance;
-export const firestoreDatabaseId = firebaseConfig.firestoreDatabaseId;
 
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+export const GOOGLE_CALENDAR_SCOPES = [
+  'https://www.googleapis.com/auth/calendar.events',
+] as const;
+
+export const googleCalendarProvider = new GoogleAuthProvider();
+for (const scope of GOOGLE_CALENDAR_SCOPES) {
+  googleCalendarProvider.addScope(scope);
+}
+googleCalendarProvider.setCustomParameters({ prompt: 'select_account' });
+
+// Keep Google Calendar OAuth access token strictly in memory (never in localStorage, sessionStorage, or Firestore)
+let cachedCalendarAccessToken: string | null = null;
+let cachedCalendarAccountEmail: string | null = null;
+
+type CalendarTokenListener = (state: { accessToken: string | null; email: string | null }) => void;
+const calendarTokenListeners = new Set<CalendarTokenListener>();
+
+function notifyCalendarTokenListeners(): void {
+  const snapshot = {
+    accessToken: cachedCalendarAccessToken,
+    email: cachedCalendarAccountEmail,
+  };
+  for (const listener of calendarTokenListeners) {
+    listener(snapshot);
+  }
+}
+
+export function getCalendarAccessToken(): string | null {
+  return cachedCalendarAccessToken;
+}
+
+export function getCalendarAccountEmail(): string | null {
+  return cachedCalendarAccountEmail;
+}
+
+export function clearCalendarAccessToken(): void {
+  if (cachedCalendarAccessToken === null && cachedCalendarAccountEmail === null) return;
+  cachedCalendarAccessToken = null;
+  cachedCalendarAccountEmail = null;
+  notifyCalendarTokenListeners();
+}
+
+export function subscribeCalendarToken(listener: CalendarTokenListener): () => void {
+  calendarTokenListeners.add(listener);
+  return () => {
+    calendarTokenListeners.delete(listener);
+  };
+}
+
+if (authInstance) {
+  onAuthStateChanged(authInstance, (user) => {
+    if (!user) {
+      clearCalendarAccessToken();
+    }
+  });
+}
+
+/**
+ * Signs in (or re-authorises) via Firebase GoogleAuthProvider with the
+ * `calendar.events` scope and caches the short-lived OAuth access token in memory.
+ */
+export async function connectGoogleCalendar(): Promise<{
+  accessToken: string;
+  email: string | null;
+  displayName: string | null;
+}> {
+  if (!auth || !isFirebaseConfigured) {
+    throw new Error('Firebase Authentication is not configured in this environment.');
+  }
+  const result = await signInWithPopup(auth, googleCalendarProvider);
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  const accessToken = credential?.accessToken;
+  if (!accessToken) {
+    throw new Error(
+      'Google sign-in completed without granting Calendar access. Please allow Google Calendar permission and try again.'
+    );
+  }
+  cachedCalendarAccessToken = accessToken;
+  cachedCalendarAccountEmail = result.user.email || null;
+  notifyCalendarTokenListeners();
+  return {
+    accessToken,
+    email: result.user.email || null,
+    displayName: result.user.displayName || null,
+  };
+}
 
 export function formatFirestoreErrorMessage(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);

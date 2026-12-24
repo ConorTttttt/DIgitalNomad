@@ -21,7 +21,7 @@ import { evaluateDestinationMatch } from '../../utils/destinationScoring';
 import { calculateNights, validateTripAdvisories } from '../../utils/tripValidator';
 import { climateTone, DestinationVisual, SemanticLabel } from '../shared/StatusText';
 
-export type NavSection = 'home' | 'explore' | 'saved' | 'trips' | 'profile';
+export type NavSection = 'home' | 'explore' | 'saved' | 'trips' | 'calendar' | 'profile';
 
 interface HomeViewProps {
   onNavigate: (section: NavSection) => void;

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bookmark,
   Briefcase,
+  Calendar,
   ChevronLeft,
   ChevronRight,
   Compass,
@@ -19,6 +20,7 @@ import { HomeView, type NavSection } from './components/views/HomeView';
 import { ExploreView } from './components/views/ExploreView';
 import { SavedView } from './components/views/SavedView';
 import { TripsView } from './components/views/TripsView';
+import { CalendarView } from './components/views/CalendarView';
 import { ProfileView } from './components/views/ProfileView';
 import { DestinationProfileModal } from './components/views/DestinationProfileModal';
 import { OnboardingModal } from './components/modals/OnboardingModal';
@@ -41,6 +43,7 @@ const NAV_ITEMS: {
   { id: 'explore', label: 'Explore', icon: Compass },
   { id: 'saved', label: 'Saved', icon: Bookmark },
   { id: 'trips', label: 'Trips', icon: Briefcase },
+  { id: 'calendar', label: 'Calendar', icon: Calendar },
   { id: 'profile', label: 'Profile', icon: User },
 ];
 
@@ -304,6 +307,7 @@ const NomadShell: React.FC = () => {
             {section === 'trips' && (
               <TripsView onOpenDestination={(id) => setActiveDestId(id)} />
             )}
+            {section === 'calendar' && <CalendarView />}
             {section === 'profile' && <ProfileView />}
           </main>
         </div>
@@ -311,7 +315,7 @@ const NomadShell: React.FC = () => {
         {/* Mobile Bottom Navigation Bar */}
         <nav
           aria-label="Mobile navigation"
-          className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-[#E2DDD5] bg-[#FFFFFF]/95 px-2 backdrop-blur-md dark:border-[#332F2A] dark:bg-[#201E1B]/95 lg:hidden pb-safe"
+          className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around gap-0.5 border-t border-[#E2DDD5] bg-[#FFFFFF]/95 px-1.5 backdrop-blur-md dark:border-[#332F2A] dark:bg-[#201E1B]/95 lg:hidden pb-safe"
         >
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -321,14 +325,14 @@ const NomadShell: React.FC = () => {
                 key={item.id}
                 type="button"
                 onClick={() => setSection(item.id)}
-                className={`flex min-h-[44px] min-w-[58px] flex-col items-center justify-center gap-0.5 rounded-[10px] px-2 py-1 text-[11px] font-medium transition-colors duration-150 ease-out ${
+                className={`flex min-h-[44px] flex-1 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 py-1 text-[10px] font-medium transition-colors duration-150 ease-out ${
                   active
                     ? 'bg-[#2F5D50]/12 text-[#2F5D50] font-semibold dark:bg-[#52947E]/15 dark:text-[#52947E]'
                     : 'text-[#57534E] dark:text-[#A8A29E]'
                 }`}
               >
-                <Icon className="h-5 w-5" strokeWidth={1.5} />
-                <span>{item.label}</span>
+                <Icon className="h-5 w-5 shrink-0" strokeWidth={1.5} />
+                <span className="truncate max-w-full">{item.label}</span>
               </button>
             );
           })}

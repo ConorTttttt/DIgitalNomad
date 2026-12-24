@@ -6,6 +6,7 @@ import {
   Briefcase,
   Calculator,
   Calendar as CalendarIcon,
+  CalendarPlus,
   CheckSquare,
   Clock,
   Layers,
@@ -33,6 +34,7 @@ import { LifestylePlansPanel } from './trips/LifestylePlansPanel';
 import { WorkingHoursPanel } from './trips/WorkingHoursPanel';
 import { CostCalculatorPanel } from './trips/CostCalculatorPanel';
 import { VisaTrackerPanel } from './trips/VisaTrackerPanel';
+import { PushTripToCalendarModal } from '../modals/PushTripToCalendarModal';
 
 type TripsSubTab = 'itineraries' | 'lifestyle' | 'hours' | 'costs' | 'visas';
 type ItineraryViewMode = 'timeline' | 'calendar' | 'map' | 'cards' | 'budget';
@@ -56,6 +58,7 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
   const [subTab, setSubTab] = useState<TripsSubTab>('itineraries');
   const [selectedTripId, setSelectedTripId] = useState<string>(trips[0]?.id || '');
   const [viewMode, setViewMode] = useState<ItineraryViewMode>('timeline');
+  const [tripToPushCalendar, setTripToPushCalendar] = useState<Trip | null>(null);
 
   // Create new trip form
   const [showNewTrip, setShowNewTrip] = useState(false);
@@ -505,6 +508,18 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
                         </button>
                       ))}
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setTripToPushCalendar(activeTrip)}
+                      aria-label={`Push ${activeTrip.name} to Google Calendar`}
+                      className="we-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold"
+                    >
+                      <CalendarPlus
+                        className="h-3.5 w-3.5 text-[#C2410C] dark:text-[#EA580C]"
+                        strokeWidth={1.5}
+                      />
+                      Push to Calendar
+                    </button>
                     <button
                       type="button"
                       onClick={() => setShowAddStay((v) => !v)}
@@ -1179,6 +1194,11 @@ export const TripsView: React.FC<TripsViewProps> = ({ onOpenDestination }) => {
           )}
         </div>
       )}
+
+      <PushTripToCalendarModal
+        trip={tripToPushCalendar}
+        onClose={() => setTripToPushCalendar(null)}
+      />
     </div>
   );
 };
