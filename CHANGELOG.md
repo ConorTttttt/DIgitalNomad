@@ -1,0 +1,67 @@
+# Changelog
+
+All notable changes to NomadHQ are documented in this file.
+
+## Unreleased — AI Assistant Connection (MCP)
+
+### Added
+- **MCP server (`mcp/`, `server/`, `AiAssistantConnection.tsx`, `docs/MCP.md`)**: AI apps on the same computer can read and edit the synced planner, with undo. Opt-in under **Profile**. No new database collections: a researched correction to a built-in destination is saved in `customDestinations` under the same ID and replaces the built-in entry (`resolveDestinations.ts`).
+
+### Fixed
+- **Cloud Sync could not be turned on (`cloudSyncEngine.ts`)**: `stripUndefinedDeep` damaged Firestore server timestamps, so the security rules refused the first upload.
+- **Detailed saved places were refused (`firestore.rules`)**: validating them exceeded Firestore's limit of 1,000 expressions per request. The same limits are now checked with fewer expressions. **These rules must be deployed to take effect.**
+
+## Unreleased — Optional Cross-Device Cloud Synchronisation (Firebase Spark Plan)
+
+### Added
+- **Optional Firebase Authentication (Google Sign-In) & Cloud Firestore Sync (`src/services/firebase.ts`, `src/services/firestoreSyncService.ts`, `src/utils/cloudSyncEngine.ts`)**: Added opt-in cross-device record-level synchronisation on the free Firebase Spark plan (no billing or paid services required) using named Firestore database `ai-studio-nomadhq-9de1b45b-868d-4b2b-9ef5-c29d0a3a9a68` with multi-tab IndexedDB offline persistence (`persistentLocalCache`).
+- **Local-First Mode & JSON Backups Preserved (`src/context/NomadContext.tsx`, `src/services/storageAdapter.ts`)**: Account-free local-only mode remains the default. Local resets (`Reset to UK Demo Data`, `Delete All Local Data`) automatically pause cloud sync first to prevent accidental cloud overwrites, and restoring a JSON backup while synced opens the Migration Preview safely.
+- **Interactive Cloud Migration Preview & Conflict Resolution (`CloudMigrationPreviewModal.tsx`, `CloudSyncSettingsCard.tsx`)**: Added Cloud Sync settings under **Profile** showing sync status, last successful sync timestamp, offline pending queue, error notices, and inline conflict resolution (`Keep this device`, `Keep cloud version`, `Keep both`). Initial sign-in displays a Migration Preview with demo-seed exclusion, duplicate detection/non-destructive merging, and restricted third-party API exclusion transparency.
+- **Per-User Firestore Security Rules & Defence-in-Depth (`firestore.rules`, `firebase-blueprint.json`, `security_spec.md`, `eslint.config.js`, `firestore.rules.test.ts`)**: Deployed hardened per-user Firestore rules enforcing `email_verified == true`, strict owner-only isolation across all 9 subcollections, immutable `ownerId`/`createdAt`, server-enforced `request.time` timestamps, bounded strings/lists, relational trip-to-expense integrity, and database-level rejection of restricted Google Places API coordinates.
+- **Documentation & Automated Tests (`AGENTS.md`, `ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `SECURITY.md`, `ROADMAP.md`, `src/utils/cloudSyncEngine.test.ts`)**: Updated project documentation and added unit/integration tests covering compliance sanitisation, migration preview, duplicate merging, offline editing, tombstones, conflict resolution, and two-device state convergence.
+
+## Unreleased — Google Maps Integration Audit & Hardening
+
+### Compliance & Data Separation
+- **Google Places API Storage & Retention Compliance (`server.ts`, `googlePlacesClient.ts`, `GoogleMapsHubPanel.tsx`, `QuickSaveModal.tsx`)**: Removed `location` from Places API (New) `X-Goog-FieldMask` headers and stopped persisting Google Places `formattedAddress` or coordinates in `localStorage`. Saving a Google Places Search result now persists only the durable ToS-exempt `googlePlaceId`, official Google Maps URL, and user-editable metadata while keeping user-owned notes, addresses, and OpenStreetMap pins strictly separated (`googleReference`, `coordinatesOrigin`).
+- **Leaflet / OpenStreetMap Map Compatibility (`googleMapsIntegration.ts`, `InteractiveMap.tsx`, `SavedView.tsx`, `PlaceEditorModal.tsx`, `storageAdapter.ts`)**: Added `canPlotPlaceOnOpenStreetMap()` gating across map rendering, walking-distance calculations, comparison views, and KML/CSV/GeoJSON exports so Google Places API coordinates are never plotted on OpenStreetMap tiles. `migrateAppState` preserves all existing local storage records while safely flagging any legacy `Google Places API (New)` records.
+- **Required Google Attribution (`GooglePlacesSearchPanel.tsx`)**: Added theme-aware **Powered by Google** attribution bars inside both the Autocomplete suggestion dropdown and beneath Text Search results, alongside links to the Google Maps End User Terms and Google Privacy Policy.
+
+### Security, Proxy Guardrails & Cost Controls
+- **API Proxy Authentication, Rate Limits & Daily Budget (`src/utils/proxyGuard.ts`, `server.ts`, `.env.example`)**: Added `X-NomadHQ-Client: web` header enforcement, same-origin `Origin` verification, optional `API_PROXY_TOKEN` Bearer support, per-IP sliding-window rate limits, server-wide UTC daily Google Places cap (`GOOGLE_PLACES_DAILY_LIMIT`, default `250`), `Cache-Control: no-store`, 10-second upstream timeouts, sanitised upstream errors, and IPv6 loopback/private SSRF host blocking (`::1`, `fe80:`, `fc/fd`, `::ffff:`). Local rate limits (`rateLimited: true`) are cleanly separated from upstream Google Cloud quota exhaustion.
+
+### Round-Trip Accuracy, Deduplication & Mobile Share Polish
+- **Intra-Batch Deduplication & Multi-Collection Round-Trips (`googleMapsIntegration.ts`, `GoogleMapsHubPanel.tsx`)**: Multi-file Takeout `.zip` imports now merge duplicate entries across JSON and CSV files (combining collections and notes while marking duplicate rows as `Skip`). CSV and KML exports/imports preserve all multi-collection memberships, `neighbourhood`, and `primary_url` / `google_maps_url` links, and neutralise spreadsheet formula injection on text cells while keeping negative coordinates numeric.
+- **PWA Web Share Target & Fallback Hardening (`App.tsx`, `QuickSaveModal.tsx`, `googleMapsIntegration.ts`)**: Elevated Quick Save modal layering above onboarding on incoming shares, handled empty `/share-target` visits cleanly via manual paste-link fallback, added length/scheme hardening, and surfaced explicit guidance for short `maps.app.goo.gl` links.
+- **Documentation & Regression Tests (`KNOWN_ISSUES.md`, `INTEGRATIONS.md`, `src/utils/googleMapsIntegration.test.ts`)**: Created `KNOWN_ISSUES.md`, updated `INTEGRATIONS.md`, and added unit/regression tests covering proxy guardrails, OpenStreetMap compliance gating, legacy storage migration, intra-batch ZIP deduplication, multi-collection CSV/KML round-trips, CSV formula neutralisation, and Share Target edge cases.
+
+## Unreleased — Extended Google Maps Integration
+
+### Added
+- **Dedicated Google Takeout Saved-List Importer (`GoogleMapsHubPanel`, `googleMapsIntegration.ts`)**: Parses Google Takeout `.zip` archives, `Saved Places.json`, and saved-list `.csv` files (`Favourite places.csv`, `Want to go.csv`, custom lists) locally in the browser while preserving original URLs, personal notes/comments, and list names as collections, and treating Takeout's `[0, 0]` empty-coordinate placeholder honestly as unpinned.
+- **Interactive Import Preview, Category Suggestions, Collection Mapping & Duplicate Detection**: Preview every imported Takeout or My Maps item with editable category suggestions, per-list/folder collection mapping (existing or auto-created collections), and duplicate detection with per-row actions (`Import as new`, `Merge link/list into existing`, or `Skip`).
+- **Open in Google Maps Buttons (`SavedView`, `InteractiveMap`, `PlaceEditorModal`, `accommodationProviders.ts`)**: Consistent official Google Maps links (`https://www.google.com/maps/search/?api=1&...`) using `query_place_id` only when a verified `googlePlaceId` exists.
+- **Google Maps Shortlist Export (Up to 20 Valid Place IDs)**: Strict 20-Place-ID cap with honest reporting of skipped places lacking verified Place IDs and truncated extras, generating official multi-stop Google Maps route URLs (`origin_place_id` / `destination_place_id` / `waypoint_place_ids`), copyable Markdown/links, and shortlist CSV export.
+- **PWA Web Share Target + Manual Paste-Link Fallback (`vite.config.ts`, `App.tsx`, `QuickSaveModal.tsx`)**: Added `share_target` (`/share-target`) to the Web App Manifest so installed PWAs on compatible devices pre-populate Quick Save directly from shared Google Maps / booking links (including URLs embedded in Android share text), alongside an explicit manual paste-link fallback for unsupported browsers.
+- **Improved Google My Maps KML, KMZ & CSV Import / Export**: Preserves `<Folder>` layers as collections on import and export, extracts `<ExtendedData>` links/categories/Place IDs, handles RFC-4180 multi-line quoted CSVs and My Maps `WKT` points, and honestly reports unpinned places omitted from KML.
+- **Optional Google Places API (New) Search & Autocomplete (`server.ts`, `googlePlacesClient.ts`, `GooglePlacesSearchPanel.tsx`)**: Server-side proxy routes (`/api/places/autocomplete`, `/api/places/search`, `/api/places/details/:placeId`) using Places API (New) with session tokens, Pro-tier field masks, rate-limit/quota handling, and a graceful unconfigured fallback.
+- **Documentation & Regression Tests (`INTEGRATIONS.md`, `src/utils/googleMapsIntegration.test.ts`)**: Documented all Google Maps workflows, compliance rules, and a separate architectural plan for an optional Google Data Portability API integration, backed by automated `node:test` regression tests.
+
+## Unreleased — Task 1: Core Data Integrity & Saved Place UX
+
+### Fixed
+- **Place Editor State Hydration (`PlaceEditorModal`, `SavedView`)**: Re-hydrates all form fields whenever the modal opens or switches between existing places and manual creation, keys the modal by place ID, preserves all existing metadata (`id`, `createdAt`, `isDemonstration`, `providerLinks`, `datePrices`, `photoUrls`, `googlePlaceId`, `website`), and closes cleanly with `Escape`.
+- **Quick Save Context Sync (`QuickSaveModal`)**: Synchronises `defaultCity`, `defaultCountry`, currency, and default collection every time Quick Save opens from any destination profile, resets transient extraction/error state, and closes cleanly with `Escape`.
+- **Honest Place Coordinates (`QuickSaveModal`, `PlaceEditorModal`, `SavedView`, `InteractiveMap`)**: Removed synthetic random coordinate jitter around city centres when latitude/longitude are omitted. Unlocated places now remain honestly unpinned (`lat: undefined, lng: undefined`), display an explicit `Unpinned` semantic label with a one-click `Pin location` action, and show `Unknown — pin location` rather than guessed walking times in comparison views.
+- **Profile Form Sync (`ProfileView`)**: Synchronises local draft form state whenever preferences change from **Restore JSON Backup**, **Reset to UK Demo Data**, or **Delete All Local Data**.
+
+### Added
+- **Interactive Map Pin Picker (`PinPickerMap`)**: Added a click-to-pin OpenStreetMap Leaflet picker inside `PlaceEditorModal` with coordinate readout and a **Clear pin** button.
+- **One-Click Duplicate Link Attachment (`QuickSaveModal`, `attachProviderLinkToPlace`)**: When Quick Save detects a duplicate saved place, users can attach the new provider URL directly to the existing record without creating duplicates.
+- **Backwards-Compatible Storage Migration (`migrateAppState` in `storageAdapter.ts`)**: Pure migration helper that preserves existing record IDs and explicit empty arrays (`[]`) across load and JSON backup restore, and rejects malformed backup payloads cleanly.
+- **Regression Tests (`src/utils/storage.test.ts`)**: Added `node:test` coverage for state migrations, backup round-trips, invalid backup rejection, coordinate validation (including `0,0`), and duplicate provider link attachment.
+
+### Remaining Planned Backlog (Upcoming Vertical Slices)
+- **Task 2**: Normalised monthly-equivalent price sorting across currencies/frequencies; accommodation fee/deposit/cancellation editor fields; Trip & Lifestyle Plan CRUD editing (delete stops/bookings/checklist items, edit accommodation/coworking/gym/daily routine links).
+- **Task 3**: Dynamic year selector for the seasonal calendar and Trip → Seasonal Calendar integration.
+- **Task 4**: Explicit privacy opt-in notice before sending optional profile summaries to Gemini AI Research, plus modal focus trapping and ARIA polish.

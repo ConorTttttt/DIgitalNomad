@@ -2,7 +2,6 @@ import type { Destination, NomadAppState } from '../types/nomad';
 import { createInitialAppState } from '../data/seedData';
 
 const STORAGE_KEY = 'nomadhq_local_state_v1';
-export const SYNC_BASE_KEY = 'nomadhq_sync_base_v1';
 
 export interface NomadStorageAdapter {
   mode: 'local-first';
@@ -11,6 +10,99 @@ export interface NomadStorageAdapter {
   clear(): NomadAppState;
   exportJSON(state: NomadAppState): string;
   importJSON(raw: string): NomadAppState;
+}
+
+export const CURRENT_SCHEMA_VERSION = 1;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Pure, backwards-compatible state migration helper.
+ * Accepts v0/v1 NomadAppState payloads (or exported backup wrappers `{ data }`),
+ * merges newly introduced preference/exchange-rate defaults safely, and strictly
+ * preserves existing record IDs and explicit empty arrays (`[]`) without ever
+ * silently overwriting user data with demo seed records.
+ */
+export function migrateAppState(raw: unknown): NomadAppState {
+  if (!isPlainObject(raw)) {
+    throw new Error('Invalid NomadHQ data payload.');
+  }
+
+  const unwrapped = isPlainObject(raw.data) ? raw.data : raw;
+  const parsed = unwrapped as Partial<NomadAppState>;
+  const fallback = createInitialAppState();
+
+  const validTheme =
+    parsed.theme === 'dark' || parsed.theme === 'light' ? parsed.theme : fallback.theme;
+
+  const migratedPlaces = Array.isArray(parsed.savedPlaces)
+    ? parsed.savedPlaces.map((place) => {
+        if (!isPlainObject(place)) return place;
+        const p = place as unknown as NomadAppState['savedPlaces'][number];
+        // Backwards-compatible provenance check: preserve every existing record intact,
+        // while flagging any legacy place whose coordinates originated from Google Places API (New)
+        // so non-Google map tiles (Leaflet/OpenStreetMap) never plot Google Places coordinates.
+        if (
+          !p.coordinatesOrigin &&
+          typeof p.source === 'string' &&
+          p.source.toLowerCase().includes('google places api')
+        ) {
+          return {
+            ...p,
+            coordinatesOrigin: 'google_places_api' as const,
+            googleReference:
+              p.googleReference ||
+              (p.googlePlaceId
+                ? {
+                    placeId: p.googlePlaceId,
+                    linkedAt: p.updatedAt || p.createdAt || new Date().toISOString(),
+                    verifiedVia: 'places_api_new' as const,
+                  }
+                : undefined),
+          };
+        }
+        return p;
+      })
+    : fallback.savedPlaces;
+
+  return {
+    ...fallback,
+    ...parsed,
+    version: CURRENT_SCHEMA_VERSION,
+    theme: validTheme,
+    preferences: {
+      ...fallback.preferences,
+      ...(isPlainObject(parsed.preferences) ? parsed.preferences : {}),
+    },
+    exchangeRates: {
+      ...fallback.exchangeRates,
+      ...(isPlainObject(parsed.exchangeRates) ? parsed.exchangeRates : {}),
+      ratesFromGBP: {
+        ...fallback.exchangeRates.ratesFromGBP,
+        ...(isPlainObject(parsed.exchangeRates?.ratesFromGBP)
+          ? parsed.exchangeRates.ratesFromGBP
+          : {}),
+      },
+    },
+    savedDestinationIds: Array.isArray(parsed.savedDestinationIds)
+      ? parsed.savedDestinationIds
+      : fallback.savedDestinationIds,
+    destinationNotes: isPlainObject(parsed.destinationNotes)
+      ? (parsed.destinationNotes as Record<string, string>)
+      : fallback.destinationNotes,
+    customDestinations: Array.isArray(parsed.customDestinations)
+      ? parsed.customDestinations
+      : [],
+    savedPlaces: migratedPlaces,
+    collections: Array.isArray(parsed.collections) ? parsed.collections : fallback.collections,
+    lifestylePlans: Array.isArray(parsed.lifestylePlans)
+      ? parsed.lifestylePlans
+      : fallback.lifestylePlans,
+    trips: Array.isArray(parsed.trips) ? parsed.trips : fallback.trips,
+    visaLogs: Array.isArray(parsed.visaLogs) ? parsed.visaLogs : fallback.visaLogs,
+  };
 }
 
 /**
@@ -28,43 +120,13 @@ export const localStorageAdapter: NomadStorageAdapter = {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) {
-        window.localStorage.removeItem(SYNC_BASE_KEY);
         const seeded = createInitialAppState();
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
         return seeded;
       }
-      const parsed = JSON.parse(raw) as Partial<NomadAppState>;
-      const fallback = createInitialAppState();
-      return {
-        ...fallback,
-        ...parsed,
-        preferences: { ...fallback.preferences, ...(parsed.preferences || {}) },
-        exchangeRates: {
-          ...fallback.exchangeRates,
-          ...(parsed.exchangeRates || {}),
-          ratesFromGBP: {
-            ...fallback.exchangeRates.ratesFromGBP,
-            ...(parsed.exchangeRates?.ratesFromGBP || {}),
-          },
-        },
-        savedDestinationIds: Array.isArray(parsed.savedDestinationIds)
-          ? parsed.savedDestinationIds
-          : fallback.savedDestinationIds,
-        destinationNotes: parsed.destinationNotes || fallback.destinationNotes,
-        customDestinations: Array.isArray(parsed.customDestinations)
-          ? parsed.customDestinations
-          : [],
-        savedPlaces: Array.isArray(parsed.savedPlaces) ? parsed.savedPlaces : fallback.savedPlaces,
-        collections: Array.isArray(parsed.collections) ? parsed.collections : fallback.collections,
-        lifestylePlans: Array.isArray(parsed.lifestylePlans)
-          ? parsed.lifestylePlans
-          : fallback.lifestylePlans,
-        trips: Array.isArray(parsed.trips) ? parsed.trips : fallback.trips,
-        visaLogs: Array.isArray(parsed.visaLogs) ? parsed.visaLogs : fallback.visaLogs,
-      };
+      const parsed: unknown = JSON.parse(raw);
+      return migrateAppState(parsed);
     } catch {
-      // Forget the sync base, or the demo fallback would look like edits and replace shared data.
-      window.localStorage.removeItem(SYNC_BASE_KEY);
       return createInitialAppState();
     }
   },
@@ -116,19 +178,17 @@ export const localStorageAdapter: NomadStorageAdapter = {
   },
 
   importJSON(raw: string): NomadAppState {
-    const parsed = JSON.parse(raw);
-    const candidate = (parsed?.data || parsed) as Partial<NomadAppState>;
-    if (!candidate || typeof candidate !== 'object' || !candidate.preferences) {
+    const parsed: unknown = JSON.parse(raw);
+    if (!isPlainObject(parsed)) {
       throw new Error('Invalid NomadHQ backup file format.');
     }
-    const base = createInitialAppState();
-    const merged: NomadAppState = {
-      ...base,
-      ...candidate,
-      preferences: { ...base.preferences, ...candidate.preferences },
-    };
-    this.save(merged);
-    return merged;
+    const candidate = isPlainObject(parsed.data) ? parsed.data : parsed;
+    if (!isPlainObject(candidate.preferences)) {
+      throw new Error('Invalid NomadHQ backup file format: missing preferences.');
+    }
+    const migrated = migrateAppState(candidate);
+    this.save(migrated);
+    return migrated;
   },
 };
 

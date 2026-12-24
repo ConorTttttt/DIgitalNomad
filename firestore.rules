@@ -1,0 +1,703 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 0: Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Hardened Primitives
+    // =========================================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerifiedOwner(userId) {
+      return isEmailVerified() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidIsoTimestamp(val) {
+      return val is string && val.size() >= 10 && val.size() <= 40;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    function isOptionalNumber(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isOptionalBoundedMap(data, key, maxKeys) {
+      return !(key in data) || (data[key] is map && data[key].keys().size() <= maxKeys);
+    }
+
+    function isBoundedStringList(arr, maxItems) {
+      return arr is list && arr.size() <= maxItems && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isBoundedMapList(arr, maxItems) {
+      return arr is list && arr.size() <= maxItems && (arr.size() == 0 || arr[0] is map);
+    }
+
+    // Pillar 1: Master Gate — verify parent /users/{userId} exists and is owned by caller
+    function hasUserProfile(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function hasUserProfileAfter(userId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId)) &&
+        getAfter(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function hasTripAfter(userId, tripId) {
+      return isValidId(tripId) && (
+        (exists(/databases/$(database)/documents/users/$(userId)/trips/$(tripId)) &&
+          get(/databases/$(database)/documents/users/$(userId)/trips/$(tripId)).data.ownerId == request.auth.uid) ||
+        (existsAfter(/databases/$(database)/documents/users/$(userId)/trips/$(tripId)) &&
+          getAfter(/databases/$(database)/documents/users/$(userId)/trips/$(tripId)).data.ownerId == request.auth.uid)
+      );
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints (Pillar 2: Anti-Update-Gap)
+    // =========================================================================
+
+    function isValidUserSyncProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'schemaVersion', 'syncEnabled', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'displayName', 'schemaVersion', 'syncEnabled',
+          'lastSyncedDevice', 'lastSyncedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 100 &&
+        data.syncEnabled is bool &&
+        isOptionalString(data, 'displayName', 120) &&
+        isOptionalString(data, 'lastSyncedDevice', 120) &&
+        (!('lastSyncedAt' in data) || isValidIsoTimestamp(data.lastSyncedAt)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserSettings(data, userId, settingId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'theme', 'schemaVersion', 'preferences',
+          'exchangeRates', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'theme', 'schemaVersion', 'preferences',
+          'exchangeRates', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == settingId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        (data.theme == 'light' || data.theme == 'dark') &&
+        data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 100 &&
+        data.preferences is map &&
+        data.preferences.keys().size() <= 30 &&
+        data.exchangeRates is map &&
+        data.exchangeRates.keys().hasAll(['mode', 'lastUpdated', 'ratesFromGBP']) &&
+        data.exchangeRates.keys().hasOnly(['mode', 'lastUpdated', 'ratesFromGBP']) &&
+        (data.exchangeRates.mode == 'demonstration' || data.exchangeRates.mode == 'manual') &&
+        data.exchangeRates.lastUpdated is string && data.exchangeRates.lastUpdated.size() <= 40 &&
+        data.exchangeRates.ratesFromGBP is map &&
+        data.exchangeRates.ratesFromGBP.keys().size() <= 30 &&
+        isValidIsoTimestamp(data.clientUpdatedAt) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDestinationMeta(data, userId, destinationId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'destinationId', 'saved', 'personalNotes',
+          'deleted', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'destinationId', 'saved', 'personalNotes',
+          'deleted', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == destinationId &&
+        data.destinationId == destinationId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.saved is bool &&
+        data.personalNotes is string && data.personalNotes.size() <= 10000 &&
+        data.deleted is bool &&
+        isValidIsoTimestamp(data.clientUpdatedAt) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomDestination(data, userId, destinationId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'city', 'country', 'continent', 'timeZone',
+          'lat', 'lng', 'summary', 'dataStatus', 'payload', 'deleted',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'city', 'country', 'continent', 'timeZone',
+          'lat', 'lng', 'summary', 'dataStatus', 'payload', 'deleted',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == destinationId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 120 &&
+        data.country is string && data.country.size() >= 1 && data.country.size() <= 120 &&
+        (data.continent == 'Asia' || data.continent == 'South America' || data.continent == 'Exploratory') &&
+        data.timeZone is string && data.timeZone.size() >= 1 && data.timeZone.size() <= 80 &&
+        data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+        data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+        data.summary is string && data.summary.size() <= 4000 &&
+        (data.dataStatus == 'demonstration' || data.dataStatus == 'awaiting_research') &&
+        data.payload is map && data.payload.keys().size() <= 50 &&
+        data.deleted is bool &&
+        isValidIsoTimestamp(data.clientUpdatedAt) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isAllowedCoordinatesOrigin(origin) {
+      return origin in [
+        'user_manual',
+        'osm_pin',
+        'url_extract',
+        'takeout_import',
+        'mymaps_import',
+        'demo_seed'
+      ];
+    }
+
+    function isValidGoogleReference(ref) {
+      return ref is map &&
+        ref.keys().hasAll(['placeId', 'linkedAt', 'verifiedVia']) &&
+        ref.keys().hasOnly(['placeId', 'googleMapsUri', 'linkedAt', 'verifiedVia']) &&
+        ref.placeId is string && ref.placeId.size() >= 1 && ref.placeId.size() <= 256 &&
+        isOptionalString(ref, 'googleMapsUri', 1000) &&
+        isValidIsoTimestamp(ref.linkedAt) &&
+        ref.verifiedVia in ['places_api_new', 'google_maps_url', 'takeout_import', 'mymaps_import', 'manual'];
+    }
+
+    // Firestore stops a request after 1,000 expressions, and a fully detailed place comes close.
+    // Checks already made by the callers are not repeated here: isVerifiedOwner() proves
+    // userId == request.auth.uid, and both timestamps are compared with trusted timestamps.
+    // Required fields are read directly, which denies the request when one is missing.
+    // matches() checks type and length in one step: it errors, and so denies, on anything
+    // but a string.
+    function isValidSavedPlace(data, userId, placeId) {
+      return data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'category', 'customCategoryLabel',
+          'country', 'city', 'destinationId', 'neighbourhood', 'address',
+          'lat', 'lng', 'coordinatesOrigin', 'googlePlaceId', 'googleReference',
+          'website', 'providerLinks', 'photoUrls', 'notes', 'price',
+          'priceCurrency', 'pricingFrequency', 'datePrices', 'openingHours',
+          'tags', 'personalRating', 'source', 'lastVerifiedDate', 'priority',
+          'status', 'collectionIds', 'tripIds', 'isDemonstration',
+          'coworkingDetails', 'gymDetails', 'accommodationDetails',
+          'deleted', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == placeId &&
+        data.ownerId == userId &&
+        data.name.matches('^(?s:.){1,200}$') &&
+        data.category.matches('^(?s:.){1,50}$') &&
+        data.get('customCategoryLabel', '').matches('^(?s:.){0,80}$') &&
+        data.country.matches('^(?s:.){0,120}$') &&
+        data.city.matches('^(?s:.){0,120}$') &&
+        data.get('destinationId', '').matches('^(?s:.){0,128}$') &&
+        data.get('neighbourhood', '').matches('^(?s:.){0,120}$') &&
+        data.get('address', '').matches('^(?s:.){0,400}$') &&
+        ('lat' in data) == ('lng' in data) &&
+        isOptionalNumber(data, 'lat', -90, 90) &&
+        isOptionalNumber(data, 'lng', -180, 180) &&
+        // Compliance Gate: Coordinates in Cloud Firestore MUST have an explicit non-Google-Places origin
+        (!('lat' in data) || 'coordinatesOrigin' in data) &&
+        (!('coordinatesOrigin' in data) || isAllowedCoordinatesOrigin(data.coordinatesOrigin)) &&
+        data.get('googlePlaceId', '').matches('^(?s:.){0,256}$') &&
+        (!('googleReference' in data) || isValidGoogleReference(data.googleReference)) &&
+        data.get('website', '').matches('^(?s:.){0,1000}$') &&
+        isBoundedMapList(data.providerLinks, 30) &&
+        isBoundedStringList(data.photoUrls, 20) &&
+        data.notes is string && data.notes.size() <= 10000 &&
+        isOptionalNumber(data, 'price', 0, 100000000) &&
+        data.priceCurrency.matches('^(?s:.){3,6}$') &&
+        data.pricingFrequency in ['night', 'day', 'week', 'month', 'one_off', 'unknown'] &&
+        isBoundedMapList(data.datePrices, 30) &&
+        data.get('openingHours', '').matches('^(?s:.){0,300}$') &&
+        isBoundedStringList(data.tags, 30) &&
+        isOptionalNumber(data, 'personalRating', 1, 5) &&
+        data.source.matches('^(?s:.){0,200}$') &&
+        data.get('lastVerifiedDate', '').matches('^(?s:.){0,40}$') &&
+        data.priority in ['high', 'medium', 'low'] &&
+        data.status in ['interested', 'shortlisted', 'contacted', 'booked', 'visited', 'favourite', 'rejected'] &&
+        isBoundedStringList(data.collectionIds, 50) &&
+        isBoundedStringList(data.tripIds, 50) &&
+        isOptionalBool(data, 'isDemonstration') &&
+        isOptionalBoundedMap(data, 'coworkingDetails', 25) &&
+        isOptionalBoundedMap(data, 'gymDetails', 25) &&
+        isOptionalBoundedMap(data, 'accommodationDetails', 30) &&
+        data.deleted is bool &&
+        isValidIsoTimestamp(data.clientUpdatedAt);
+    }
+
+    function isValidCollection(data, userId, collectionId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'deleted',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'description', 'destinationId',
+          'deleted', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == collectionId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+        isOptionalString(data, 'description', 1000) &&
+        isOptionalString(data, 'destinationId', 128) &&
+        data.deleted is bool &&
+        isValidIsoTimestamp(data.clientUpdatedAt) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLifestylePlan(data, userId, planId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'destinationId', 'city', 'country',
+          'items', 'deleted', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'destinationId', 'city', 'country',
+          'description', 'isPreferred', 'items', 'backupAccommodationPlaceId',
+          'backupCoworkingPlaceId', 'isDemonstration', 'deleted',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == planId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        data.destinationId is string && data.destinationId.size() >= 1 && data.destinationId.size() <= 128 &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 120 &&
+        data.country is string && data.country.size() >= 1 && data.country.size() <= 120 &&
+        isOptionalString(data, 'description', 2000) &&
+        isOptionalBool(data, 'isPreferred') &&
+        isBoundedMapList(data.items, 100) &&
+        isOptionalString(data, 'backupAccommodationPlaceId', 128) &&
+        isOptionalString(data, 'backupCoworkingPlaceId', 128) &&
+        isOptionalBool(data, 'isDemonstration') &&
+        data.deleted is bool &&
+        isValidIsoTimestamp(data.clientUpdatedAt) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTrip(data, userId, tripId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'stays', 'deleted',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'description', 'stays',
+          'isDemonstration', 'deleted', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == tripId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        isOptionalString(data, 'description', 2000) &&
+        isBoundedMapList(data.stays, 60) &&
+        isOptionalBool(data, 'isDemonstration') &&
+        data.deleted is bool &&
+        isValidIsoTimestamp(data.clientUpdatedAt) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data, userId, expenseId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'tripId', 'stayId', 'category', 'description',
+          'amount', 'currency', 'date', 'deleted',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'tripId', 'stayId', 'category', 'description',
+          'amount', 'currency', 'date', 'deleted',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == expenseId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        isValidId(data.tripId) &&
+        data.stayId is string && data.stayId.size() >= 1 && data.stayId.size() <= 128 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 500 &&
+        data.amount is number && data.amount >= 0 && data.amount <= 100000000 &&
+        data.currency is string && data.currency.size() >= 3 && data.currency.size() <= 6 &&
+        data.date is string && data.date.size() >= 8 && data.date.size() <= 40 &&
+        data.deleted is bool &&
+        isValidIsoTimestamp(data.clientUpdatedAt) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVisaLog(data, userId, logId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'country', 'entryDate', 'exitDate',
+          'countingRule', 'maxAllowedDays', 'deleted',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'country', 'destinationId', 'entryDate', 'exitDate',
+          'countingRule', 'maxAllowedDays', 'notes', 'deleted',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == logId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.country is string && data.country.size() >= 1 && data.country.size() <= 120 &&
+        isOptionalString(data, 'destinationId', 128) &&
+        data.entryDate is string && data.entryDate.size() >= 8 && data.entryDate.size() <= 40 &&
+        data.exitDate is string && data.exitDate.size() >= 8 && data.exitDate.size() <= 40 &&
+        data.countingRule in ['per_entry', 'rolling_180', 'calendar_year'] &&
+        data.maxAllowedDays is int && data.maxAllowedDays >= 1 && data.maxAllowedDays <= 366 &&
+        isOptionalString(data, 'notes', 2000) &&
+        data.deleted is bool &&
+        isValidIsoTimestamp(data.clientUpdatedAt) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // User Root & Record-Level Subcollections
+    // =========================================================================
+
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId) &&
+        isValidUserSyncProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId) &&
+        isValidUserSyncProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action: Update sync heartbeat or status
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'schemaVersion', 'syncEnabled',
+            'lastSyncedDevice', 'lastSyncedAt', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+
+      // 1. Settings & Preferences
+      match /settings/{settingId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(settingId) && hasUserProfile(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(settingId) &&
+          isValidUserSettings(incoming(), userId, settingId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserProfileAfter(userId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(settingId) &&
+          isValidUserSettings(incoming(), userId, settingId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasUserProfile(userId) && (
+            // Action: Update preferences, theme, or exchange rates
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'theme', 'schemaVersion', 'preferences', 'exchangeRates',
+              'clientUpdatedAt', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(settingId) &&
+          existing().ownerId == request.auth.uid && hasUserProfile(userId);
+      }
+
+      // 2. Per-Destination Saved Flag & Personal Notes
+      match /destinationMeta/{destinationId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(destinationId) && hasUserProfile(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(destinationId) &&
+          isValidDestinationMeta(incoming(), userId, destinationId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserProfileAfter(userId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(destinationId) &&
+          isValidDestinationMeta(incoming(), userId, destinationId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().destinationId == existing().destinationId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasUserProfile(userId) && (
+            // Action: Edit destination saved state or personal notes
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'saved', 'personalNotes', 'deleted', 'clientUpdatedAt', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(destinationId) &&
+          existing().ownerId == request.auth.uid && hasUserProfile(userId);
+      }
+
+      // 3. Custom Destinations
+      match /customDestinations/{destinationId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(destinationId) && hasUserProfile(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(destinationId) &&
+          isValidCustomDestination(incoming(), userId, destinationId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserProfileAfter(userId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(destinationId) &&
+          isValidCustomDestination(incoming(), userId, destinationId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasUserProfile(userId) && (
+            // Action: Edit custom destination or soft-delete tombstone
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'city', 'country', 'continent', 'timeZone', 'lat', 'lng',
+              'summary', 'dataStatus', 'payload', 'deleted', 'clientUpdatedAt', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(destinationId) &&
+          existing().ownerId == request.auth.uid && hasUserProfile(userId);
+      }
+
+      // 4. Saved Places
+      match /savedPlaces/{placeId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(placeId) && hasUserProfile(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(placeId) &&
+          isValidSavedPlace(incoming(), userId, placeId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserProfileAfter(userId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(placeId) &&
+          isValidSavedPlace(incoming(), userId, placeId) &&
+          // isValidSavedPlace() limits the other fields, so only these need protecting
+          !incoming().diff(existing()).affectedKeys().hasAny(['id', 'ownerId', 'createdAt']) &&
+          incoming().updatedAt == request.time &&
+          hasUserProfile(userId);
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(placeId) &&
+          existing().ownerId == request.auth.uid && hasUserProfile(userId);
+      }
+
+      // 5. Place Collections
+      match /collections/{collectionId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(collectionId) && hasUserProfile(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(collectionId) &&
+          isValidCollection(incoming(), userId, collectionId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserProfileAfter(userId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(collectionId) &&
+          isValidCollection(incoming(), userId, collectionId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasUserProfile(userId) && (
+            // Action: Rename, edit, or soft-delete collection
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'description', 'destinationId', 'deleted', 'clientUpdatedAt', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(collectionId) &&
+          existing().ownerId == request.auth.uid && hasUserProfile(userId);
+      }
+
+      // 6. Lifestyle Plans
+      match /lifestylePlans/{planId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(planId) && hasUserProfile(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(planId) &&
+          isValidLifestylePlan(incoming(), userId, planId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserProfileAfter(userId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(planId) &&
+          isValidLifestylePlan(incoming(), userId, planId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasUserProfile(userId) && (
+            // Action: Toggle preferred status
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'isPreferred', 'clientUpdatedAt', 'updatedAt'
+            ]) ||
+            // Action: Edit lifestyle plan items or soft-delete
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'destinationId', 'city', 'country', 'description',
+              'isPreferred', 'items', 'backupAccommodationPlaceId',
+              'backupCoworkingPlaceId', 'isDemonstration', 'deleted',
+              'clientUpdatedAt', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(planId) &&
+          existing().ownerId == request.auth.uid && hasUserProfile(userId);
+      }
+
+      // 7. Trips
+      match /trips/{tripId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(tripId) && hasUserProfile(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(tripId) &&
+          isValidTrip(incoming(), userId, tripId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserProfileAfter(userId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(tripId) &&
+          isValidTrip(incoming(), userId, tripId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasUserProfile(userId) && (
+            // Action: Edit trip metadata, stays, or soft-delete
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'description', 'stays', 'isDemonstration',
+              'deleted', 'clientUpdatedAt', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(tripId) &&
+          existing().ownerId == request.auth.uid && hasUserProfile(userId);
+      }
+
+      // 8. Individual Trip Expenses (Relational Invariant -> Parent Trip)
+      match /expenses/{expenseId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(expenseId) && hasUserProfile(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(expenseId) &&
+          isValidExpense(incoming(), userId, expenseId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserProfileAfter(userId) &&
+          hasTripAfter(userId, incoming().tripId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(expenseId) &&
+          isValidExpense(incoming(), userId, expenseId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().tripId == existing().tripId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasUserProfile(userId) && (
+            // Action: Edit expense fields or soft-delete
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'stayId', 'category', 'description', 'amount', 'currency',
+              'date', 'deleted', 'clientUpdatedAt', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(expenseId) &&
+          existing().ownerId == request.auth.uid && hasUserProfile(userId);
+      }
+
+      // 9. Visa Stay Logs
+      match /visaLogs/{logId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(logId) && hasUserProfile(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(logId) &&
+          isValidVisaLog(incoming(), userId, logId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserProfileAfter(userId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(logId) &&
+          isValidVisaLog(incoming(), userId, logId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasUserProfile(userId) && (
+            // Action: Edit visa log or soft-delete
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'country', 'destinationId', 'entryDate', 'exitDate',
+              'countingRule', 'maxAllowedDays', 'notes', 'deleted',
+              'clientUpdatedAt', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(logId) &&
+          existing().ownerId == request.auth.uid && hasUserProfile(userId);
+      }
+    }
+  }
+}

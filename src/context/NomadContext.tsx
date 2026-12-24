@@ -1,4 +1,12 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type {
   Destination,
   DestinationStay,
@@ -14,13 +22,169 @@ import type {
 } from '../types/nomad';
 import { createInitialAppState } from '../data/seedData';
 import { localStorageAdapter } from '../services/storageAdapter';
-import { useServerSync, type SyncStatus } from '../hooks/useServerSync';
-import { resolveDestinations } from '../utils/destinationOverrides';
+import { resolveDestinations } from '../utils/resolveDestinations';
+import {
+  formatFirestoreErrorMessage,
+  isFirebaseConfigured,
+} from '../services/firebase';
+import {
+  commitRecordChanges,
+  fetchCloudSnapshot,
+  signInWithGoogleAccount,
+  signOutFromGoogleAccount,
+  subscribeToAuthState,
+  subscribeToUserCloudData,
+  type CloudAuthUser,
+} from '../services/firestoreSyncService';
+import {
+  applyMigrationAndMerge,
+  buildCloudMigrationPreview,
+  createEmptyChangeSet,
+  createEmptyCloudSnapshot,
+  createEmptyTombstones,
+  reconcileLiveRemoteUpdate,
+  sanitizeCollectionForCloudSync,
+  sanitizeCustomDestinationForCloudSync,
+  sanitizeExpenseForCloudSync,
+  sanitizeLifestylePlanForCloudSync,
+  sanitizePlaceForCloudSync,
+  sanitizeSettingsForCloudSync,
+  sanitizeTripForCloudSync,
+  sanitizeVisaLogForCloudSync,
+  toValidFirestoreDocId,
+  type CloudMigrationPreview,
+  type CloudSnapshot,
+  type ConflictResolutionStrategy,
+  type LocalTombstones,
+  type SyncChangeSet,
+  type SyncConflict,
+} from '../utils/cloudSyncEngine';
+
+const SYNC_META_STORAGE_KEY = 'nomadhq_cloud_sync_meta_v1';
+
+export type CloudSyncStatus =
+  | 'local_only'
+  | 'signed_in_paused'
+  | 'migration_required'
+  | 'syncing'
+  | 'synced'
+  | 'offline_queued'
+  | 'conflict'
+  | 'error';
+
+interface PersistedSyncMeta {
+  enabledByUid: Record<string, boolean>;
+  lastSyncedAt: string | null;
+  tombstones: LocalTombstones;
+  dirtyKeys: string[];
+  pendingChanges: SyncChangeSet;
+}
+
+function createDefaultSyncMeta(): PersistedSyncMeta {
+  return {
+    enabledByUid: {},
+    lastSyncedAt: null,
+    tombstones: createEmptyTombstones(),
+    dirtyKeys: [],
+    pendingChanges: createEmptyChangeSet(),
+  };
+}
+
+function loadSyncMeta(): PersistedSyncMeta {
+  if (typeof window === 'undefined') return createDefaultSyncMeta();
+  try {
+    const raw = window.localStorage.getItem(SYNC_META_STORAGE_KEY);
+    if (!raw) return createDefaultSyncMeta();
+    const parsed = JSON.parse(raw) as Partial<PersistedSyncMeta>;
+    return {
+      enabledByUid: parsed.enabledByUid || {},
+      lastSyncedAt: parsed.lastSyncedAt || null,
+      tombstones: { ...createEmptyTombstones(), ...(parsed.tombstones || {}) },
+      dirtyKeys: Array.isArray(parsed.dirtyKeys) ? parsed.dirtyKeys : [],
+      pendingChanges: { ...createEmptyChangeSet(), ...(parsed.pendingChanges || {}) },
+    };
+  } catch {
+    return createDefaultSyncMeta();
+  }
+}
+
+function saveSyncMeta(meta: PersistedSyncMeta): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(SYNC_META_STORAGE_KEY, JSON.stringify(meta));
+  } catch {
+    // Ignore quota errors on metadata persistence
+  }
+}
+
+function countPendingChanges(changes: SyncChangeSet): number {
+  return (
+    (changes.settings ? 1 : 0) +
+    changes.destinationMeta.length +
+    changes.customDestinations.length +
+    changes.savedPlaces.length +
+    changes.collections.length +
+    changes.lifestylePlans.length +
+    changes.trips.length +
+    changes.expenses.length +
+    changes.visaLogs.length
+  );
+}
+
+function mergeChangeSets(base: SyncChangeSet, addition: SyncChangeSet): SyncChangeSet {
+  const upsertById = <T extends { id: string }>(existing: T[], incoming: T[]): T[] => {
+    const map = new Map<string, T>();
+    for (const item of existing) map.set(item.id, item);
+    for (const item of incoming) map.set(item.id, item);
+    return Array.from(map.values());
+  };
+  return {
+    settings: addition.settings || base.settings,
+    destinationMeta: upsertById(base.destinationMeta, addition.destinationMeta),
+    customDestinations: upsertById(base.customDestinations, addition.customDestinations),
+    savedPlaces: upsertById(base.savedPlaces, addition.savedPlaces),
+    collections: upsertById(base.collections, addition.collections),
+    lifestylePlans: upsertById(base.lifestylePlans, addition.lifestylePlans),
+    trips: upsertById(base.trips, addition.trips),
+    expenses: upsertById(base.expenses, addition.expenses),
+    visaLogs: upsertById(base.visaLogs, addition.visaLogs),
+  };
+}
+
+export interface CloudSyncContextValue {
+  configured: boolean;
+  authReady: boolean;
+  user: CloudAuthUser | null;
+  status: CloudSyncStatus;
+  syncEnabled: boolean;
+  isOnline: boolean;
+  lastSyncedAt: string | null;
+  pendingCount: number;
+  error: string | null;
+  conflicts: SyncConflict[];
+  migrationModalOpen: boolean;
+  migrationPreview: CloudMigrationPreview | null;
+  migrationLoading: boolean;
+  excludeDemoOnMigration: boolean;
+  setExcludeDemoOnMigration: (exclude: boolean) => void;
+  signInWithGoogle: () => Promise<void>;
+  signOutCloud: () => Promise<void>;
+  openMigrationPreview: () => Promise<void>;
+  closeMigrationPreview: () => void;
+  confirmMigrationAndEnableSync: (
+    resolutions: Record<string, ConflictResolutionStrategy>,
+    skipDuplicates: boolean
+  ) => Promise<void>;
+  pauseCloudSync: () => void;
+  syncNow: () => Promise<void>;
+  resolveConflict: (conflictKey: string, strategy: ConflictResolutionStrategy) => Promise<void>;
+  clearError: () => void;
+}
 
 interface NomadContextValue {
   state: NomadAppState;
-  syncStatus: SyncStatus;
   allDestinations: Destination[];
+  cloudSync: CloudSyncContextValue;
   updatePreferences: (patch: Partial<UserPreferences>) => void;
   toggleTheme: () => void;
   toggleSaveDestination: (destinationId: string) => void;
@@ -61,12 +225,51 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return loaded;
   });
 
-  // Persist every state transition locally
+  const stateRef = useRef<NomadAppState>(state);
+  stateRef.current = state;
+
+  // Cloud sync state (optional — defaults strictly to local-only mode)
+  const [authReady, setAuthReady] = useState(!isFirebaseConfigured);
+  const [user, setUser] = useState<CloudAuthUser | null>(null);
+  const [syncMeta, setSyncMeta] = useState<PersistedSyncMeta>(() => loadSyncMeta());
+  const syncMetaRef = useRef<PersistedSyncMeta>(syncMeta);
+  syncMetaRef.current = syncMeta;
+
+  const [isOnline, setIsOnline] = useState<boolean>(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [status, setStatus] = useState<CloudSyncStatus>('local_only');
+  const [error, setError] = useState<string | null>(null);
+  const [conflicts, setConflicts] = useState<SyncConflict[]>([]);
+
+  // Migration preview modal state
+  const [migrationModalOpen, setMigrationModalOpen] = useState(false);
+  const [migrationLoading, setMigrationLoading] = useState(false);
+  const [excludeDemoOnMigration, setExcludeDemoOnMigration] = useState(true);
+  const [remotePreviewSnapshot, setRemotePreviewSnapshot] = useState<CloudSnapshot | null>(null);
+
+  const knownDocKeysRef = useRef<Set<string>>(new Set());
+  const latestRemoteSnapshotRef = useRef<CloudSnapshot>(createEmptyCloudSnapshot());
+  const unsubscribeLiveRef = useRef<(() => void) | null>(null);
+
+  const syncEnabled = Boolean(user && syncMeta.enabledByUid[user.uid]);
+
+  const updateSyncMeta = useCallback(
+    (updater: (prev: PersistedSyncMeta) => PersistedSyncMeta) => {
+      setSyncMeta((prev) => {
+        const next = updater(prev);
+        syncMetaRef.current = next;
+        saveSyncMeta(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  // Persist every local state transition to the local-first storage adapter
   useEffect(() => {
     localStorageAdapter.save(state);
   }, [state]);
-
-  const syncStatus = useServerSync(state, setState);
 
   // Sync dark mode class on <html>
   useEffect(() => {
@@ -78,142 +281,922 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [state.theme]);
 
-  const { customDestinations, destinationOverrides, destinationNotes } = state;
+  // Listen to browser online/offline transitions
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  // Subscribe to Firebase Auth state
+  useEffect(() => {
+    if (!isFirebaseConfigured) {
+      setAuthReady(true);
+      return;
+    }
+    const unsub = subscribeToAuthState((nextUser) => {
+      setUser(nextUser);
+      setAuthReady(true);
+      if (!nextUser) {
+        if (unsubscribeLiveRef.current) {
+          unsubscribeLiveRef.current();
+          unsubscribeLiveRef.current = null;
+        }
+        setStatus('local_only');
+        setConflicts([]);
+        setMigrationModalOpen(false);
+      } else if (!syncMetaRef.current.enabledByUid[nextUser.uid]) {
+        setStatus('signed_in_paused');
+      }
+    });
+    return unsub;
+  }, []);
+
+  // Recompute migration preview whenever local state, remote preview snapshot, or demo toggle changes
+  const migrationPreview = useMemo<CloudMigrationPreview | null>(() => {
+    if (!remotePreviewSnapshot) return null;
+    return buildCloudMigrationPreview(state, remotePreviewSnapshot, {
+      excludeDemoData: excludeDemoOnMigration,
+      tombstones: syncMeta.tombstones,
+    });
+  }, [state, remotePreviewSnapshot, excludeDemoOnMigration, syncMeta.tombstones]);
+
+  // Helper: attach live Firestore listeners for an authenticated, enabled user
+  const startLiveSubscription = useCallback(
+    (uid: string, seedSnapshot: CloudSnapshot, seedKnownKeys: Set<string>) => {
+      if (unsubscribeLiveRef.current) {
+        unsubscribeLiveRef.current();
+        unsubscribeLiveRef.current = null;
+      }
+      latestRemoteSnapshotRef.current = seedSnapshot;
+      knownDocKeysRef.current = new Set(seedKnownKeys);
+
+      unsubscribeLiveRef.current = subscribeToUserCloudData(uid, seedSnapshot, seedKnownKeys, {
+        onSnapshotUpdate: (remoteSnap, meta) => {
+          latestRemoteSnapshotRef.current = remoteSnap;
+          knownDocKeysRef.current = meta.knownDocKeys;
+
+          const currentMeta = syncMetaRef.current;
+          const dirtySet = new Set(currentMeta.dirtyKeys);
+          const { nextState, conflicts: detectedConflicts } = reconcileLiveRemoteUpdate(
+            stateRef.current,
+            remoteSnap,
+            dirtySet,
+            currentMeta.tombstones
+          );
+
+          setState(nextState);
+          setConflicts(detectedConflicts);
+
+          if (detectedConflicts.length > 0) {
+            setStatus('conflict');
+          } else if (meta.hasPendingWrites || countPendingChanges(currentMeta.pendingChanges) > 0 || !navigator.onLine) {
+            setStatus('offline_queued');
+          } else {
+            const nowIso = new Date().toISOString();
+            updateSyncMeta((prev) => ({ ...prev, lastSyncedAt: nowIso }));
+            setStatus('synced');
+            setError(null);
+          }
+        },
+        onError: (err) => {
+          setError(formatFirestoreErrorMessage(err));
+          setStatus('error');
+        },
+      });
+    },
+    [updateSyncMeta]
+  );
+
+  // Push record-level changes to Cloud Firestore (or queue locally when offline)
+  const pushChangesToCloud = useCallback(
+    async (addition: SyncChangeSet, touchedKeys: string[]) => {
+      if (!user || !syncMetaRef.current.enabledByUid[user.uid]) return;
+
+      // Mark keys dirty and merge into local outbox immediately
+      let mergedOutbox = createEmptyChangeSet();
+      updateSyncMeta((prev) => {
+        mergedOutbox = mergeChangeSets(prev.pendingChanges, addition);
+        const nextDirty = Array.from(new Set([...prev.dirtyKeys, ...touchedKeys]));
+        return {
+          ...prev,
+          dirtyKeys: nextDirty,
+          pendingChanges: mergedOutbox,
+        };
+      });
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setStatus('offline_queued');
+        return;
+      }
+
+      setStatus('syncing');
+      try {
+        const nextKnown = await commitRecordChanges(
+          user.uid,
+          user.displayName,
+          mergedOutbox,
+          knownDocKeysRef.current
+        );
+        knownDocKeysRef.current = nextKnown;
+        const nowIso = new Date().toISOString();
+        updateSyncMeta((prev) => ({
+          ...prev,
+          lastSyncedAt: nowIso,
+          dirtyKeys: prev.dirtyKeys.filter((k) => !touchedKeys.includes(k)),
+          pendingChanges: createEmptyChangeSet(),
+        }));
+        setError(null);
+        setStatus((prev) => (prev === 'conflict' ? 'conflict' : 'synced'));
+      } catch (err) {
+        const msg = formatFirestoreErrorMessage(err);
+        if (
+          msg.toLowerCase().includes('offline') ||
+          (typeof navigator !== 'undefined' && !navigator.onLine)
+        ) {
+          setStatus('offline_queued');
+        } else {
+          setError(msg);
+          setStatus('error');
+        }
+      }
+    },
+    [user, updateSyncMeta]
+  );
+
+  // Resume live sync automatically on reload if this user already opted in on this device
+  useEffect(() => {
+    if (!authReady || !user || !syncEnabled) return;
+    let cancelled = false;
+
+    const resumeSync = async () => {
+      setStatus('syncing');
+      try {
+        const { snapshot, knownDocKeys } = await fetchCloudSnapshot(user.uid);
+        if (cancelled) return;
+        knownDocKeysRef.current = knownDocKeys;
+        latestRemoteSnapshotRef.current = snapshot;
+
+        // Flush any queued offline changes or reconcile first
+        const currentMeta = syncMetaRef.current;
+        const dirtySet = new Set(currentMeta.dirtyKeys);
+        const { nextState, conflicts: detectedConflicts } = reconcileLiveRemoteUpdate(
+          stateRef.current,
+          snapshot,
+          dirtySet,
+          currentMeta.tombstones
+        );
+        setState(nextState);
+        setConflicts(detectedConflicts);
+
+        if (
+          detectedConflicts.length === 0 &&
+          countPendingChanges(currentMeta.pendingChanges) > 0 &&
+          navigator.onLine
+        ) {
+          const updatedKnown = await commitRecordChanges(
+            user.uid,
+            user.displayName,
+            currentMeta.pendingChanges,
+            knownDocKeys
+          );
+          knownDocKeysRef.current = updatedKnown;
+          updateSyncMeta((prev) => ({
+            ...prev,
+            dirtyKeys: [],
+            pendingChanges: createEmptyChangeSet(),
+            lastSyncedAt: new Date().toISOString(),
+          }));
+        }
+
+        if (!cancelled) {
+          startLiveSubscription(user.uid, snapshot, knownDocKeysRef.current);
+          setStatus(
+            detectedConflicts.length > 0
+              ? 'conflict'
+              : navigator.onLine
+                ? 'synced'
+                : 'offline_queued'
+          );
+          setError(null);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        const msg = formatFirestoreErrorMessage(err);
+        if (!navigator.onLine || msg.toLowerCase().includes('offline')) {
+          setStatus('offline_queued');
+        } else {
+          setError(msg);
+          setStatus('error');
+        }
+      }
+    };
+
+    void resumeSync();
+
+    return () => {
+      cancelled = true;
+      if (unsubscribeLiveRef.current) {
+        unsubscribeLiveRef.current();
+        unsubscribeLiveRef.current = null;
+      }
+    };
+  }, [authReady, user, syncEnabled, startLiveSubscription, updateSyncMeta]);
+
+  // Automatically flush queued offline edits when reconnecting
+  useEffect(() => {
+    if (!isOnline || !user || !syncEnabled) return;
+    const pending = syncMetaRef.current.pendingChanges;
+    if (countPendingChanges(pending) === 0) return;
+
+    const flushOnReconnect = async () => {
+      setStatus('syncing');
+      try {
+        const { snapshot, knownDocKeys } = await fetchCloudSnapshot(user.uid);
+        knownDocKeysRef.current = knownDocKeys;
+        latestRemoteSnapshotRef.current = snapshot;
+
+        const dirtySet = new Set(syncMetaRef.current.dirtyKeys);
+        const { nextState, conflicts: detectedConflicts } = reconcileLiveRemoteUpdate(
+          stateRef.current,
+          snapshot,
+          dirtySet,
+          syncMetaRef.current.tombstones
+        );
+        setState(nextState);
+
+        if (detectedConflicts.length > 0) {
+          setConflicts(detectedConflicts);
+          setStatus('conflict');
+          return;
+        }
+
+        const nextKnown = await commitRecordChanges(
+          user.uid,
+          user.displayName,
+          syncMetaRef.current.pendingChanges,
+          knownDocKeys
+        );
+        knownDocKeysRef.current = nextKnown;
+        updateSyncMeta((prev) => ({
+          ...prev,
+          dirtyKeys: [],
+          pendingChanges: createEmptyChangeSet(),
+          lastSyncedAt: new Date().toISOString(),
+        }));
+        setStatus('synced');
+        setError(null);
+      } catch (err) {
+        setError(formatFirestoreErrorMessage(err));
+        setStatus('error');
+      }
+    };
+
+    void flushOnReconnect();
+  }, [isOnline, user, syncEnabled, updateSyncMeta]);
+
+  // Open Migration Preview by fetching latest remote cloud snapshot safely
+  const openMigrationPreview = useCallback(async (targetUser?: CloudAuthUser) => {
+    const activeUser = targetUser || user;
+    if (!activeUser) return;
+    setMigrationLoading(true);
+    setError(null);
+    try {
+      const { snapshot, knownDocKeys } = await fetchCloudSnapshot(activeUser.uid);
+      knownDocKeysRef.current = knownDocKeys;
+      latestRemoteSnapshotRef.current = snapshot;
+      setRemotePreviewSnapshot(snapshot);
+      // Default to excluding UK demo seed data when uploading so demo data does not pollute personal cloud storage
+      setExcludeDemoOnMigration(true);
+      setMigrationModalOpen(true);
+      setStatus('migration_required');
+    } catch (err) {
+      setError(formatFirestoreErrorMessage(err));
+      setStatus('error');
+    } finally {
+      setMigrationLoading(false);
+    }
+  }, [user]);
+
+  const signInWithGoogle = useCallback(async () => {
+    setError(null);
+    setMigrationLoading(true);
+    try {
+      const signedInUser = await signInWithGoogleAccount();
+      setUser(signedInUser);
+      if (!syncMetaRef.current.enabledByUid[signedInUser.uid]) {
+        await openMigrationPreview(signedInUser);
+      }
+    } catch (err) {
+      setError(formatFirestoreErrorMessage(err));
+      setStatus(user ? 'error' : 'local_only');
+    } finally {
+      setMigrationLoading(false);
+    }
+  }, [openMigrationPreview, user]);
+
+  const pauseCloudSync = useCallback(() => {
+    if (unsubscribeLiveRef.current) {
+      unsubscribeLiveRef.current();
+      unsubscribeLiveRef.current = null;
+    }
+    if (user) {
+      updateSyncMeta((prev) => ({
+        ...prev,
+        enabledByUid: { ...prev.enabledByUid, [user.uid]: false },
+      }));
+      setStatus('signed_in_paused');
+    } else {
+      setStatus('local_only');
+    }
+    setMigrationModalOpen(false);
+    setConflicts([]);
+  }, [user, updateSyncMeta]);
+
+  const signOutCloud = useCallback(async () => {
+    if (unsubscribeLiveRef.current) {
+      unsubscribeLiveRef.current();
+      unsubscribeLiveRef.current = null;
+    }
+    if (user) {
+      updateSyncMeta((prev) => ({
+        ...prev,
+        enabledByUid: { ...prev.enabledByUid, [user.uid]: false },
+        dirtyKeys: [],
+        pendingChanges: createEmptyChangeSet(),
+      }));
+    }
+    try {
+      await signOutFromGoogleAccount();
+    } catch (err) {
+      setError(formatFirestoreErrorMessage(err));
+    }
+    setUser(null);
+    setMigrationModalOpen(false);
+    setConflicts([]);
+    setStatus('local_only');
+  }, [user, updateSyncMeta]);
+
+  const confirmMigrationAndEnableSync = useCallback(
+    async (resolutions: Record<string, ConflictResolutionStrategy>, skipDuplicates: boolean) => {
+      if (!user || !remotePreviewSnapshot) return;
+      setMigrationLoading(true);
+      setStatus('syncing');
+      setError(null);
+
+      try {
+        const { mergedState, changesToPush, mergedSnapshot } = applyMigrationAndMerge(
+          stateRef.current,
+          remotePreviewSnapshot,
+          {
+            excludeDemoData: excludeDemoOnMigration,
+            tombstones: syncMetaRef.current.tombstones,
+            resolutions,
+            skipDetectedDuplicates: skipDuplicates,
+          }
+        );
+
+        const nextKnown = await commitRecordChanges(
+          user.uid,
+          user.displayName,
+          changesToPush,
+          knownDocKeysRef.current
+        );
+        knownDocKeysRef.current = nextKnown;
+        latestRemoteSnapshotRef.current = mergedSnapshot;
+
+        setState(mergedState);
+        const nowIso = new Date().toISOString();
+        updateSyncMeta((prev) => ({
+          ...prev,
+          enabledByUid: { ...prev.enabledByUid, [user.uid]: true },
+          lastSyncedAt: nowIso,
+          dirtyKeys: [],
+          pendingChanges: createEmptyChangeSet(),
+        }));
+        setConflicts([]);
+        setMigrationModalOpen(false);
+        startLiveSubscription(user.uid, mergedSnapshot, nextKnown);
+        setStatus('synced');
+      } catch (err) {
+        setError(formatFirestoreErrorMessage(err));
+        setStatus('error');
+      } finally {
+        setMigrationLoading(false);
+      }
+    },
+    [user, remotePreviewSnapshot, excludeDemoOnMigration, updateSyncMeta, startLiveSubscription]
+  );
+
+  const syncNow = useCallback(async () => {
+    if (!user || !syncEnabled) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setStatus('offline_queued');
+      setError('You are currently offline. Queued edits will sync automatically on reconnection.');
+      return;
+    }
+    setStatus('syncing');
+    setError(null);
+    try {
+      const { snapshot, knownDocKeys } = await fetchCloudSnapshot(user.uid);
+      knownDocKeysRef.current = knownDocKeys;
+      latestRemoteSnapshotRef.current = snapshot;
+
+      const currentMeta = syncMetaRef.current;
+      const dirtySet = new Set(currentMeta.dirtyKeys);
+      const { nextState, conflicts: detectedConflicts } = reconcileLiveRemoteUpdate(
+        stateRef.current,
+        snapshot,
+        dirtySet,
+        currentMeta.tombstones
+      );
+
+      setState(nextState);
+      if (detectedConflicts.length > 0) {
+        setConflicts(detectedConflicts);
+        setStatus('conflict');
+        return;
+      }
+
+      const nextKnown = await commitRecordChanges(
+        user.uid,
+        user.displayName,
+        currentMeta.pendingChanges,
+        knownDocKeys
+      );
+      knownDocKeysRef.current = nextKnown;
+      updateSyncMeta((prev) => ({
+        ...prev,
+        lastSyncedAt: new Date().toISOString(),
+        dirtyKeys: [],
+        pendingChanges: createEmptyChangeSet(),
+      }));
+      setStatus('synced');
+    } catch (err) {
+      setError(formatFirestoreErrorMessage(err));
+      setStatus('error');
+    }
+  }, [user, syncEnabled, updateSyncMeta]);
+
+  const resolveConflict = useCallback(
+    async (conflictKey: string, strategy: ConflictResolutionStrategy) => {
+      if (!user) return;
+      const targetConflict = conflicts.find((c) => c.key === conflictKey);
+      if (!targetConflict) return;
+
+      setStatus('syncing');
+      try {
+        const { mergedState, changesToPush, mergedSnapshot } = applyMigrationAndMerge(
+          stateRef.current,
+          latestRemoteSnapshotRef.current,
+          {
+            excludeDemoData: false,
+            tombstones: syncMetaRef.current.tombstones,
+            resolutions: { [conflictKey]: strategy },
+            skipDetectedDuplicates: false,
+          }
+        );
+
+        const nextKnown = await commitRecordChanges(
+          user.uid,
+          user.displayName,
+          changesToPush,
+          knownDocKeysRef.current
+        );
+        knownDocKeysRef.current = nextKnown;
+        latestRemoteSnapshotRef.current = mergedSnapshot;
+
+        setState(mergedState);
+        const remaining = conflicts.filter((c) => c.key !== conflictKey);
+        setConflicts(remaining);
+        updateSyncMeta((prev) => ({
+          ...prev,
+          dirtyKeys: prev.dirtyKeys.filter((k) => k !== conflictKey),
+          pendingChanges: createEmptyChangeSet(),
+          lastSyncedAt: new Date().toISOString(),
+        }));
+        setStatus(remaining.length > 0 ? 'conflict' : 'synced');
+        setError(null);
+      } catch (err) {
+        setError(formatFirestoreErrorMessage(err));
+        setStatus('error');
+      }
+    },
+    [user, conflicts, updateSyncMeta]
+  );
+
+  const { customDestinations, destinationNotes } = state;
   const allDestinations = useMemo(
-    () => resolveDestinations({ customDestinations, destinationOverrides, destinationNotes }),
-    [customDestinations, destinationOverrides, destinationNotes]
+    () => resolveDestinations({ customDestinations, destinationNotes }),
+    [customDestinations, destinationNotes]
+  );
+
+  const cloudSync = useMemo<CloudSyncContextValue>(
+    () => ({
+      configured: isFirebaseConfigured,
+      authReady,
+      user,
+      status,
+      syncEnabled,
+      isOnline,
+      lastSyncedAt: syncMeta.lastSyncedAt,
+      pendingCount: countPendingChanges(syncMeta.pendingChanges),
+      error,
+      conflicts,
+      migrationModalOpen,
+      migrationPreview,
+      migrationLoading,
+      excludeDemoOnMigration,
+      setExcludeDemoOnMigration,
+      signInWithGoogle,
+      signOutCloud,
+      openMigrationPreview: () => openMigrationPreview(),
+      closeMigrationPreview: () => {
+        setMigrationModalOpen(false);
+        if (user && !syncEnabled) setStatus('signed_in_paused');
+      },
+      confirmMigrationAndEnableSync,
+      pauseCloudSync,
+      syncNow,
+      resolveConflict,
+      clearError: () => setError(null),
+    }),
+    [
+      authReady,
+      user,
+      status,
+      syncEnabled,
+      isOnline,
+      syncMeta.lastSyncedAt,
+      syncMeta.pendingChanges,
+      error,
+      conflicts,
+      migrationModalOpen,
+      migrationPreview,
+      migrationLoading,
+      excludeDemoOnMigration,
+      signInWithGoogle,
+      signOutCloud,
+      openMigrationPreview,
+      confirmMigrationAndEnableSync,
+      pauseCloudSync,
+      syncNow,
+      resolveConflict,
+    ]
   );
 
   const value = useMemo<NomadContextValue>(
     () => ({
       state,
-      syncStatus,
       allDestinations,
-      updatePreferences: (patch) =>
-        setState((prev) => ({
-          ...prev,
+      cloudSync,
+      updatePreferences: (patch) => {
+        const now = new Date().toISOString();
+        const nextState: NomadAppState = {
+          ...stateRef.current,
           preferences: {
-            ...prev.preferences,
+            ...stateRef.current.preferences,
             ...patch,
-            updatedAt: new Date().toISOString(),
+            updatedAt: now,
           },
-        })),
-      toggleTheme: () =>
-        setState((prev) => ({
-          ...prev,
-          theme: prev.theme === 'dark' ? 'light' : 'dark',
-        })),
-      toggleSaveDestination: (destinationId) =>
-        setState((prev) => {
-          const exists = prev.savedDestinationIds.includes(destinationId);
-          return {
-            ...prev,
-            savedDestinationIds: exists
-              ? prev.savedDestinationIds.filter((id) => id !== destinationId)
-              : [...prev.savedDestinationIds, destinationId],
-          };
-        }),
-      setDestinationNote: (destinationId, note) =>
-        setState((prev) => ({
+        };
+        setState(nextState);
+        const changes = createEmptyChangeSet();
+        changes.settings = sanitizeSettingsForCloudSync(nextState, now);
+        void pushChangesToCloud(changes, ['settings:preferences']);
+      },
+      toggleTheme: () => {
+        const now = new Date().toISOString();
+        const nextState: NomadAppState = {
+          ...stateRef.current,
+          theme: stateRef.current.theme === 'dark' ? 'light' : 'dark',
+        };
+        setState(nextState);
+        const changes = createEmptyChangeSet();
+        changes.settings = sanitizeSettingsForCloudSync(nextState, now);
+        void pushChangesToCloud(changes, ['settings:preferences']);
+      },
+      toggleSaveDestination: (destinationId) => {
+        const now = new Date().toISOString();
+        const prev = stateRef.current;
+        const exists = prev.savedDestinationIds.includes(destinationId);
+        const nextSaved = !exists;
+        const nextSavedIds = exists
+          ? prev.savedDestinationIds.filter((id) => id !== destinationId)
+          : [...prev.savedDestinationIds, destinationId];
+        setState({ ...prev, savedDestinationIds: nextSavedIds });
+
+        const safeId = toValidFirestoreDocId(destinationId, 'dest');
+        const notes = prev.destinationNotes[destinationId] || '';
+        const changes = createEmptyChangeSet();
+        changes.destinationMeta.push({
+          id: safeId,
+          destinationId: safeId,
+          saved: nextSaved,
+          personalNotes: notes.slice(0, 10000),
+          deleted: !nextSaved && notes.trim().length === 0,
+          clientUpdatedAt: now,
+        });
+        void pushChangesToCloud(changes, [`destinationMeta:${safeId}`]);
+      },
+      setDestinationNote: (destinationId, note) => {
+        const now = new Date().toISOString();
+        const prev = stateRef.current;
+        setState({
           ...prev,
           destinationNotes: {
             ...prev.destinationNotes,
             [destinationId]: note,
           },
-        })),
-      importCustomDestinations: (newDests) =>
+        });
+
+        const safeId = toValidFirestoreDocId(destinationId, 'dest');
+        const saved = prev.savedDestinationIds.includes(destinationId);
+        const changes = createEmptyChangeSet();
+        changes.destinationMeta.push({
+          id: safeId,
+          destinationId: safeId,
+          saved,
+          personalNotes: note.slice(0, 10000),
+          deleted: !saved && note.trim().length === 0,
+          clientUpdatedAt: now,
+        });
+        void pushChangesToCloud(changes, [`destinationMeta:${safeId}`]);
+      },
+      importCustomDestinations: (newDests) => {
+        const now = new Date().toISOString();
         setState((prev) => ({
           ...prev,
           customDestinations: [...prev.customDestinations, ...newDests],
-        })),
-      upsertSavedPlace: (place) =>
+        }));
+        const changes = createEmptyChangeSet();
+        const keys: string[] = [];
+        for (const d of newDests) {
+          const rec = sanitizeCustomDestinationForCloudSync(d, false, now);
+          changes.customDestinations.push(rec);
+          keys.push(`customDestinations:${rec.id}`);
+        }
+        void pushChangesToCloud(changes, keys);
+      },
+      upsertSavedPlace: (place) => {
+        const now = new Date().toISOString();
+        const updated = { ...place, updatedAt: now };
         setState((prev) => {
-          const idx = prev.savedPlaces.findIndex((p) => p.id === place.id);
+          const idx = prev.savedPlaces.findIndex((p) => p.id === updated.id);
           const next = [...prev.savedPlaces];
-          const updated = { ...place, updatedAt: new Date().toISOString() };
           if (idx >= 0) next[idx] = updated;
           else next.unshift(updated);
           return { ...prev, savedPlaces: next };
-        }),
-      deleteSavedPlace: (placeId) =>
+        });
+        const { record } = sanitizePlaceForCloudSync(updated, false, now);
+        const changes = createEmptyChangeSet();
+        changes.savedPlaces.push(record);
+        void pushChangesToCloud(changes, [`savedPlaces:${record.id}`]);
+      },
+      deleteSavedPlace: (placeId) => {
+        const now = new Date().toISOString();
+        const existingPlace = stateRef.current.savedPlaces.find((p) => p.id === placeId);
         setState((prev) => ({
           ...prev,
           savedPlaces: prev.savedPlaces.filter((p) => p.id !== placeId),
-        })),
-      upsertCollection: (collection) =>
+        }));
+        const safeId = toValidFirestoreDocId(placeId, 'place');
+        updateSyncMeta((prev) => ({
+          ...prev,
+          tombstones: {
+            ...prev.tombstones,
+            savedPlaces: { ...prev.tombstones.savedPlaces, [safeId]: now },
+          },
+        }));
+        if (existingPlace) {
+          const { record } = sanitizePlaceForCloudSync(existingPlace, true, now);
+          const changes = createEmptyChangeSet();
+          changes.savedPlaces.push(record);
+          void pushChangesToCloud(changes, [`savedPlaces:${record.id}`]);
+        }
+      },
+      upsertCollection: (collection) => {
+        const now = new Date().toISOString();
+        const updated = { ...collection, updatedAt: now };
         setState((prev) => {
-          const idx = prev.collections.findIndex((c) => c.id === collection.id);
+          const idx = prev.collections.findIndex((c) => c.id === updated.id);
           const next = [...prev.collections];
-          if (idx >= 0) next[idx] = collection;
-          else next.push(collection);
+          if (idx >= 0) next[idx] = updated;
+          else next.push(updated);
           return { ...prev, collections: next };
-        }),
-      deleteCollection: (collectionId) =>
+        });
+        const rec = sanitizeCollectionForCloudSync(updated, false, now);
+        const changes = createEmptyChangeSet();
+        changes.collections.push(rec);
+        void pushChangesToCloud(changes, [`collections:${rec.id}`]);
+      },
+      deleteCollection: (collectionId) => {
+        const now = new Date().toISOString();
+        const existingCol = stateRef.current.collections.find((c) => c.id === collectionId);
+        const affectedPlaces = stateRef.current.savedPlaces
+          .filter((p) => p.collectionIds.includes(collectionId))
+          .map((p) => ({
+            ...p,
+            collectionIds: p.collectionIds.filter((id) => id !== collectionId),
+            updatedAt: now,
+          }));
+
         setState((prev) => ({
           ...prev,
           collections: prev.collections.filter((c) => c.id !== collectionId),
-          savedPlaces: prev.savedPlaces.map((p) => ({
-            ...p,
-            collectionIds: p.collectionIds.filter((id) => id !== collectionId),
-          })),
-        })),
-      upsertLifestylePlan: (plan) =>
+          savedPlaces: prev.savedPlaces.map((p) =>
+            p.collectionIds.includes(collectionId)
+              ? { ...p, collectionIds: p.collectionIds.filter((id) => id !== collectionId), updatedAt: now }
+              : p
+          ),
+        }));
+
+        const safeId = toValidFirestoreDocId(collectionId, 'col');
+        updateSyncMeta((prev) => ({
+          ...prev,
+          tombstones: {
+            ...prev.tombstones,
+            collections: { ...prev.tombstones.collections, [safeId]: now },
+          },
+        }));
+
+        const changes = createEmptyChangeSet();
+        const keys: string[] = [];
+        if (existingCol) {
+          const rec = sanitizeCollectionForCloudSync(existingCol, true, now);
+          changes.collections.push(rec);
+          keys.push(`collections:${rec.id}`);
+        }
+        for (const p of affectedPlaces) {
+          const { record } = sanitizePlaceForCloudSync(p, false, now);
+          changes.savedPlaces.push(record);
+          keys.push(`savedPlaces:${record.id}`);
+        }
+        if (keys.length > 0) void pushChangesToCloud(changes, keys);
+      },
+      upsertLifestylePlan: (plan) => {
+        const now = new Date().toISOString();
+        const updated = { ...plan, updatedAt: now };
         setState((prev) => {
-          const idx = prev.lifestylePlans.findIndex((p) => p.id === plan.id);
+          const idx = prev.lifestylePlans.findIndex((p) => p.id === updated.id);
           const next = [...prev.lifestylePlans];
-          const updated = { ...plan, updatedAt: new Date().toISOString() };
           if (idx >= 0) next[idx] = updated;
           else next.unshift(updated);
           return { ...prev, lifestylePlans: next };
-        }),
-      deleteLifestylePlan: (planId) =>
+        });
+        const rec = sanitizeLifestylePlanForCloudSync(updated, false, now);
+        const changes = createEmptyChangeSet();
+        changes.lifestylePlans.push(rec);
+        void pushChangesToCloud(changes, [`lifestylePlans:${rec.id}`]);
+      },
+      deleteLifestylePlan: (planId) => {
+        const now = new Date().toISOString();
+        const existingPlan = stateRef.current.lifestylePlans.find((p) => p.id === planId);
         setState((prev) => ({
           ...prev,
           lifestylePlans: prev.lifestylePlans.filter((p) => p.id !== planId),
-        })),
-      setPreferredLifestylePlan: (planId, destinationId) =>
+        }));
+        const safeId = toValidFirestoreDocId(planId, 'plan');
+        updateSyncMeta((prev) => ({
+          ...prev,
+          tombstones: {
+            ...prev.tombstones,
+            lifestylePlans: { ...prev.tombstones.lifestylePlans, [safeId]: now },
+          },
+        }));
+        if (existingPlan) {
+          const rec = sanitizeLifestylePlanForCloudSync(existingPlan, true, now);
+          const changes = createEmptyChangeSet();
+          changes.lifestylePlans.push(rec);
+          void pushChangesToCloud(changes, [`lifestylePlans:${rec.id}`]);
+        }
+      },
+      setPreferredLifestylePlan: (planId, destinationId) => {
+        const now = new Date().toISOString();
+        const updatedPlans: LifestylePlan[] = [];
         setState((prev) => ({
           ...prev,
-          lifestylePlans: prev.lifestylePlans.map((p) =>
-            p.destinationId === destinationId ? { ...p, isPreferred: p.id === planId } : p
-          ),
-        })),
-      upsertTrip: (trip) =>
+          lifestylePlans: prev.lifestylePlans.map((p) => {
+            if (p.destinationId !== destinationId) return p;
+            const next = { ...p, isPreferred: p.id === planId, updatedAt: now };
+            updatedPlans.push(next);
+            return next;
+          }),
+        }));
+        const changes = createEmptyChangeSet();
+        const keys: string[] = [];
+        for (const p of updatedPlans) {
+          const rec = sanitizeLifestylePlanForCloudSync(p, false, now);
+          changes.lifestylePlans.push(rec);
+          keys.push(`lifestylePlans:${rec.id}`);
+        }
+        if (keys.length > 0) void pushChangesToCloud(changes, keys);
+      },
+      upsertTrip: (trip) => {
+        const now = new Date().toISOString();
+        const updated = { ...trip, updatedAt: now };
         setState((prev) => {
-          const idx = prev.trips.findIndex((t) => t.id === trip.id);
+          const idx = prev.trips.findIndex((t) => t.id === updated.id);
           const next = [...prev.trips];
-          const updated = { ...trip, updatedAt: new Date().toISOString() };
           if (idx >= 0) next[idx] = updated;
           else next.unshift(updated);
           return { ...prev, trips: next };
-        }),
-      deleteTrip: (tripId) =>
+        });
+        const tripRec = sanitizeTripForCloudSync(updated, false, now);
+        const changes = createEmptyChangeSet();
+        changes.trips.push(tripRec);
+        const keys = [`trips:${tripRec.id}`];
+        for (const exp of updated.expenses || []) {
+          const expRec = sanitizeExpenseForCloudSync(tripRec.id, exp, false, now);
+          changes.expenses.push(expRec);
+          keys.push(`expenses:${expRec.id}`);
+        }
+        void pushChangesToCloud(changes, keys);
+      },
+      deleteTrip: (tripId) => {
+        const now = new Date().toISOString();
+        const existingTrip = stateRef.current.trips.find((t) => t.id === tripId);
         setState((prev) => ({
           ...prev,
           trips: prev.trips.filter((t) => t.id !== tripId),
-        })),
-      updateStayInTrip: (tripId, stayId, patch) =>
+        }));
+        const safeId = toValidFirestoreDocId(tripId, 'trip');
+        updateSyncMeta((prev) => ({
+          ...prev,
+          tombstones: {
+            ...prev.tombstones,
+            trips: { ...prev.tombstones.trips, [safeId]: now },
+          },
+        }));
+        if (existingTrip) {
+          const changes = createEmptyChangeSet();
+          const tripRec = sanitizeTripForCloudSync(existingTrip, true, now);
+          changes.trips.push(tripRec);
+          const keys = [`trips:${tripRec.id}`];
+          for (const exp of existingTrip.expenses || []) {
+            const expRec = sanitizeExpenseForCloudSync(tripRec.id, exp, true, now);
+            changes.expenses.push(expRec);
+            keys.push(`expenses:${expRec.id}`);
+          }
+          void pushChangesToCloud(changes, keys);
+        }
+      },
+      updateStayInTrip: (tripId, stayId, patch) => {
+        const now = new Date().toISOString();
+        let updatedTrip: Trip | null = null;
         setState((prev) => ({
           ...prev,
           trips: prev.trips.map((trip) => {
             if (trip.id !== tripId) return trip;
-            return {
+            updatedTrip = {
               ...trip,
-              updatedAt: new Date().toISOString(),
+              updatedAt: now,
               stays: trip.stays.map((s) => (s.id === stayId ? { ...s, ...patch } : s)),
             };
+            return updatedTrip;
           }),
-        })),
-      addExpenseToTrip: (tripId, expense) =>
+        }));
+        if (updatedTrip) {
+          const tripRec = sanitizeTripForCloudSync(updatedTrip, false, now);
+          const changes = createEmptyChangeSet();
+          changes.trips.push(tripRec);
+          void pushChangesToCloud(changes, [`trips:${tripRec.id}`]);
+        }
+      },
+      addExpenseToTrip: (tripId, expense) => {
+        const now = new Date().toISOString();
+        const existingTrip = stateRef.current.trips.find((t) => t.id === tripId);
         setState((prev) => ({
           ...prev,
           trips: prev.trips.map((trip) =>
             trip.id === tripId
-              ? { ...trip, expenses: [expense, ...trip.expenses], updatedAt: new Date().toISOString() }
+              ? { ...trip, expenses: [expense, ...trip.expenses], updatedAt: now }
               : trip
           ),
-        })),
-      deleteExpenseFromTrip: (tripId, expenseId) =>
+        }));
+        const changes = createEmptyChangeSet();
+        const keys: string[] = [];
+        // Ensure parent trip is included if not yet known on cloud
+        const safeTripId = toValidFirestoreDocId(tripId, 'trip');
+        if (existingTrip && !knownDocKeysRef.current.has(`trips:${safeTripId}`)) {
+          const tripRec = sanitizeTripForCloudSync(existingTrip, false, now);
+          changes.trips.push(tripRec);
+          keys.push(`trips:${tripRec.id}`);
+        }
+        const expRec = sanitizeExpenseForCloudSync(tripId, expense, false, now);
+        changes.expenses.push(expRec);
+        keys.push(`expenses:${expRec.id}`);
+        void pushChangesToCloud(changes, keys);
+      },
+      deleteExpenseFromTrip: (tripId, expenseId) => {
+        const now = new Date().toISOString();
+        const existingTrip = stateRef.current.trips.find((t) => t.id === tripId);
+        const existingExp = existingTrip?.expenses.find((e) => e.id === expenseId);
         setState((prev) => ({
           ...prev,
           trips: prev.trips.map((trip) =>
@@ -221,46 +1204,109 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               ? {
                   ...trip,
                   expenses: trip.expenses.filter((e) => e.id !== expenseId),
-                  updatedAt: new Date().toISOString(),
+                  updatedAt: now,
                 }
               : trip
           ),
-        })),
-      upsertVisaLog: (log) =>
+        }));
+        const safeExpId = toValidFirestoreDocId(expenseId, 'exp');
+        updateSyncMeta((prev) => ({
+          ...prev,
+          tombstones: {
+            ...prev.tombstones,
+            expenses: { ...prev.tombstones.expenses, [safeExpId]: now },
+          },
+        }));
+        if (existingExp) {
+          const expRec = sanitizeExpenseForCloudSync(tripId, existingExp, true, now);
+          const changes = createEmptyChangeSet();
+          changes.expenses.push(expRec);
+          void pushChangesToCloud(changes, [`expenses:${expRec.id}`]);
+        }
+      },
+      upsertVisaLog: (log) => {
+        const now = new Date().toISOString();
         setState((prev) => {
           const idx = prev.visaLogs.findIndex((l) => l.id === log.id);
           const next = [...prev.visaLogs];
           if (idx >= 0) next[idx] = log;
           else next.unshift(log);
           return { ...prev, visaLogs: next };
-        }),
-      deleteVisaLog: (logId) =>
+        });
+        const rec = sanitizeVisaLogForCloudSync(log, false, now);
+        const changes = createEmptyChangeSet();
+        changes.visaLogs.push(rec);
+        void pushChangesToCloud(changes, [`visaLogs:${rec.id}`]);
+      },
+      deleteVisaLog: (logId) => {
+        const now = new Date().toISOString();
+        const existingLog = stateRef.current.visaLogs.find((l) => l.id === logId);
         setState((prev) => ({
           ...prev,
           visaLogs: prev.visaLogs.filter((l) => l.id !== logId),
-        })),
-      updateExchangeRates: (config) =>
-        setState((prev) => ({
+        }));
+        const safeId = toValidFirestoreDocId(logId, 'visa');
+        updateSyncMeta((prev) => ({
           ...prev,
+          tombstones: {
+            ...prev.tombstones,
+            visaLogs: { ...prev.tombstones.visaLogs, [safeId]: now },
+          },
+        }));
+        if (existingLog) {
+          const rec = sanitizeVisaLogForCloudSync(existingLog, true, now);
+          const changes = createEmptyChangeSet();
+          changes.visaLogs.push(rec);
+          void pushChangesToCloud(changes, [`visaLogs:${rec.id}`]);
+        }
+      },
+      updateExchangeRates: (config) => {
+        const now = new Date().toISOString();
+        const nextState: NomadAppState = {
+          ...stateRef.current,
           exchangeRates: config,
-        })),
+        };
+        setState(nextState);
+        const changes = createEmptyChangeSet();
+        changes.settings = sanitizeSettingsForCloudSync(nextState, now);
+        void pushChangesToCloud(changes, ['settings:preferences']);
+      },
       resetToDemoData: () => {
+        // Safety guard: pause cloud sync before local demo reset so cloud records are never overwritten
+        if (syncEnabled) pauseCloudSync();
         const seeded = createInitialAppState();
         seeded.preferences.onboardingCompleted = true;
         localStorageAdapter.save(seeded);
         setState(seeded);
       },
       clearAllLocalData: () => {
+        // Safety guard: pause cloud sync before local wipe so cloud records remain protected
+        if (syncEnabled) pauseCloudSync();
         const cleared = localStorageAdapter.clear();
         setState(cleared);
       },
       importBackupJSON: (raw) => {
         const merged = localStorageAdapter.importJSON(raw);
         setState(merged);
+        // If cloud sync is active, open Migration Preview rather than silently overwriting cloud records
+        if (user && syncEnabled) {
+          pauseCloudSync();
+          void openMigrationPreview(user);
+        }
       },
       exportBackupJSON: () => localStorageAdapter.exportJSON(state),
     }),
-    [state, syncStatus, allDestinations]
+    [
+      state,
+      allDestinations,
+      cloudSync,
+      pushChangesToCloud,
+      updateSyncMeta,
+      syncEnabled,
+      pauseCloudSync,
+      user,
+      openMigrationPreview,
+    ]
   );
 
   return <NomadContext.Provider value={value}>{children}</NomadContext.Provider>;

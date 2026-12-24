@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import JSZip from 'jszip';
 import {
   Columns,
-  Download,
   Edit3,
   ExternalLink,
   FolderPlus,
@@ -23,6 +21,7 @@ import {
 } from '../shared/StatusText';
 import { InteractiveMap } from '../shared/InteractiveMap';
 import { PlaceEditorModal } from '../modals/PlaceEditorModal';
+import { GoogleMapsHubPanel } from './GoogleMapsHubPanel';
 import {
   convertCurrency,
   formatMoney,
@@ -30,15 +29,12 @@ import {
 } from '../../utils/budgetEngine';
 import {
   estimateTravelTimes,
-  exportPlacesToCSV,
-  exportPlacesToGeoJSON,
-  exportPlacesToKML,
   haversineDistanceKm,
-  parseCSVPlacesString,
-  parseGeoJSONString,
-  parseKMLString,
-  type ImportedGeoPoint,
 } from '../../utils/linkParser';
+import {
+  canPlotPlaceOnOpenStreetMap,
+  isValidGooglePlaceId,
+} from '../../utils/googleMapsIntegration';
 import { buildGoogleMapsPlaceUrl } from '../../services/accommodationProviders';
 
 interface SavedViewProps {
@@ -48,7 +44,6 @@ interface SavedViewProps {
 export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
   const {
     state,
-    upsertSavedPlace,
     deleteSavedPlace,
     upsertCollection,
   } = useNomad();
@@ -73,12 +68,6 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
   const [referencePlaceId, setReferencePlaceId] = useState<string>(
     state.savedPlaces.find((p) => p.category === 'gym')?.id || ''
   );
-
-  // Google My Maps import state
-  const [importPreview, setImportPreview] = useState<ImportedGeoPoint[]>([]);
-  const [importError, setImportError] = useState('');
-  const [importMessage, setImportMessage] = useState('');
-  const [importTargetCollection, setImportTargetCollection] = useState(state.collections[0]?.id || '');
 
   const cities = useMemo(
     () => Array.from(new Set(state.savedPlaces.map((p) => p.city))).sort(),
@@ -154,13 +143,12 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
         }
       }
       if (
-        referencePlace?.lat !== undefined &&
-        referencePlace?.lng !== undefined &&
-        p.lat !== undefined &&
-        p.lng !== undefined &&
+        canPlotPlaceOnOpenStreetMap(referencePlace) &&
+        canPlotPlaceOnOpenStreetMap(p) &&
+        referencePlace &&
         p.id !== referencePlace.id
       ) {
-        const d = haversineDistanceKm(referencePlace.lat, referencePlace.lng, p.lat, p.lng);
+        const d = haversineDistanceKm(referencePlace.lat!, referencePlace.lng!, p.lat!, p.lng!);
         if (d < closestDist) {
           closestDist = d;
           closestId = p.id;
@@ -187,89 +175,6 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
       updatedAt: now,
     });
     setNewCollectionName('');
-  };
-
-  const handleGeoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImportError('');
-    setImportMessage('');
-
-    try {
-      const lower = file.name.toLowerCase();
-      let points: ImportedGeoPoint[] = [];
-      if (lower.endsWith('.kmz')) {
-        const zip = await JSZip.loadAsync(file);
-        const kmlFile = Object.values(zip.files).find((f) => f.name.toLowerCase().endsWith('.kml'));
-        if (!kmlFile) throw new Error('No KML file found inside KMZ archive.');
-        const xml = await kmlFile.async('string');
-        points = parseKMLString(xml, state.savedPlaces);
-      } else if (lower.endsWith('.kml')) {
-        const xml = await file.text();
-        points = parseKMLString(xml, state.savedPlaces);
-      } else if (lower.endsWith('.geojson') || lower.endsWith('.json')) {
-        const text = await file.text();
-        points = parseGeoJSONString(text, state.savedPlaces);
-      } else if (lower.endsWith('.csv')) {
-        const text = await file.text();
-        points = parseCSVPlacesString(text, state.savedPlaces);
-      } else {
-        throw new Error('Supported formats: .kml, .kmz, .csv, .geojson');
-      }
-
-      if (points.length === 0) {
-        setImportError('No geographical markers found in this file.');
-      } else {
-        setImportPreview(points);
-      }
-    } catch (err) {
-      setImportError(err instanceof Error ? err.message : 'Unable to parse file.');
-    }
-  };
-
-  const handleConfirmGeoImport = () => {
-    const now = new Date().toISOString();
-    let count = 0;
-    for (const pt of importPreview) {
-      if (pt.isDuplicate) continue;
-      upsertSavedPlace({
-        id: `place-imp-${Date.now()}-${count}`,
-        name: pt.name,
-        category: pt.category,
-        city: pt.city,
-        country: pt.country,
-        lat: pt.lat,
-        lng: pt.lng,
-        providerLinks: [],
-        photoUrls: [],
-        notes: pt.description,
-        priceCurrency: state.preferences.preferredCurrency,
-        pricingFrequency: 'unknown',
-        datePrices: [],
-        tags: ['imported-map'],
-        source: 'Google My Maps / Geo File Import',
-        lastVerifiedDate: now.slice(0, 10),
-        priority: 'medium',
-        status: 'interested',
-        collectionIds: importTargetCollection ? [importTargetCollection] : [],
-        tripIds: [],
-        createdAt: now,
-        updatedAt: now,
-      });
-      count++;
-    }
-    setImportPreview([]);
-    setImportMessage(`Saved ${count} new place(s) into your collection (duplicates skipped).`);
-  };
-
-  const triggerDownload = (content: string, filename: string, mime: string) => {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   return (
@@ -314,7 +219,7 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
             { id: 'places', label: `Places (${state.savedPlaces.length})`, icon: List },
             { id: 'map', label: 'Interactive Map', icon: MapIcon },
             { id: 'compare', label: 'Compare Places', icon: Columns },
-            { id: 'mymaps', label: 'My Maps Import / Export', icon: Upload },
+            { id: 'mymaps', label: 'Google Maps & Import', icon: Upload },
           ].map((t) => {
             const Icon = t.icon;
             return (
@@ -477,14 +382,29 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
                           <span>·</span>
                           <span>{place.city}</span>
                         </div>
-                        <SemanticLabel tone={statusMeta.tone}>{statusMeta.label}</SemanticLabel>
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          {isValidGooglePlaceId(place.googlePlaceId) && (
+                            <SemanticLabel tone="green">Place ID</SemanticLabel>
+                          )}
+                          {!canPlotPlaceOnOpenStreetMap(place) && (
+                            <SemanticLabel tone="grey">Unpinned</SemanticLabel>
+                          )}
+                          <SemanticLabel tone={statusMeta.tone}>{statusMeta.label}</SemanticLabel>
+                        </div>
                       </div>
 
                       <h3 className="mt-2 text-sm font-bold text-slate-900 dark:text-white">
                         {place.name}
                       </h3>
                       <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                        {[place.neighbourhood, place.country, place.isDemonstration ? 'Demo record' : null]
+                        {[
+                          place.neighbourhood,
+                          place.country,
+                          place.providerLinks.length > 0
+                            ? `${place.providerLinks.length} saved link${place.providerLinks.length === 1 ? '' : 's'}`
+                            : null,
+                          place.isDemonstration ? 'Demo record' : null,
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </p>
@@ -534,29 +454,45 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
 
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
                       <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedMapPlaceId(place.id);
-                            setTab('map');
-                          }}
-                          className="font-medium text-teal-700 hover:underline dark:text-teal-400"
-                        >
-                          View on map
-                        </button>
+                        {canPlotPlaceOnOpenStreetMap(place) ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedMapPlaceId(place.id);
+                              setTab('map');
+                            }}
+                            className="font-medium text-teal-700 hover:underline dark:text-teal-400"
+                          >
+                            View on map
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingPlace(place);
+                              setEditorOpen(true);
+                            }}
+                            aria-label={`Pin location for ${place.name}`}
+                            className="font-medium text-amber-700 hover:underline dark:text-amber-400"
+                          >
+                            Pin location
+                          </button>
+                        )}
                         <a
                           href={buildGoogleMapsPlaceUrl({
                             name: place.name,
                             city: place.city,
                             country: place.country,
-                            lat: place.lat,
-                            lng: place.lng,
+                            lat: canPlotPlaceOnOpenStreetMap(place) ? place.lat : undefined,
+                            lng: canPlotPlaceOnOpenStreetMap(place) ? place.lng : undefined,
+                            googlePlaceId: place.googlePlaceId,
                           })}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-0.5 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                          aria-label={`Open ${place.name} in Google Maps`}
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-medium text-slate-700 hover:border-teal-300 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-teal-400"
                         >
-                          Google Maps <ExternalLink className="h-3 w-3" />
+                          Open in Google Maps <ExternalLink className="h-3 w-3" />
                         </a>
                       </div>
                       <div className="flex items-center gap-1">
@@ -598,23 +534,41 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
             </p>
             {filteredPlaces.map((p) => {
               const active = p.id === selectedMapPlaceId;
+              const isPinned = canPlotPlaceOnOpenStreetMap(p);
               return (
-                <button
+                <div
                   key={p.id}
-                  type="button"
-                  onClick={() => setSelectedMapPlaceId(p.id)}
-                  className={`w-full rounded-xl border p-3 text-left transition-colors ${
+                  className={`flex items-start justify-between gap-2 rounded-xl border p-3 transition-colors ${
                     active
                       ? 'border-teal-600 bg-teal-50/60 dark:bg-teal-950/30'
                       : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-[#111B2E]'
                   }`}
                 >
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">{p.name}</p>
-                  <p className="mt-0.5 text-[11px] text-slate-500">
-                    {PLACE_CATEGORY_META[p.category].label} · {p.city}
-                    {p.price !== undefined ? ` · ${formatMoney(p.price, p.priceCurrency)}/${p.pricingFrequency}` : ''}
-                  </p>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMapPlaceId(p.id)}
+                    className="flex-1 text-left"
+                  >
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">{p.name}</p>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      {PLACE_CATEGORY_META[p.category].label} · {p.city}
+                      {p.price !== undefined ? ` · ${formatMoney(p.price, p.priceCurrency)}/${p.pricingFrequency}` : ''}
+                      {!isPinned ? ' · Unpinned' : ''}
+                    </p>
+                  </button>
+                  {!isPinned && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPlace(p);
+                        setEditorOpen(true);
+                      }}
+                      className="shrink-0 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-amber-700 hover:bg-amber-50 dark:border-slate-700 dark:text-amber-400"
+                    >
+                      Pin
+                    </button>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -668,7 +622,7 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
               >
                 <option value="">None</option>
                 {state.savedPlaces
-                  .filter((p) => p.lat !== undefined && p.lng !== undefined)
+                  .filter((p) => canPlotPlaceOnOpenStreetMap(p))
                   .map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name} ({PLACE_CATEGORY_META[p.category].label})
@@ -724,11 +678,15 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
                       Walking time to {referencePlace ? referencePlace.name : 'selected spot'}
                     </td>
                     {comparablePlaces.map((p) => {
-                      if (!referencePlace?.lat || !referencePlace?.lng || !p.lat || !p.lng) {
-                        return <td key={p.id} className="px-3 py-2.5 text-slate-400">Unknown</td>;
+                      if (!canPlotPlaceOnOpenStreetMap(referencePlace) || !canPlotPlaceOnOpenStreetMap(p) || !referencePlace) {
+                        return (
+                          <td key={p.id} className="px-3 py-2.5 text-slate-400">
+                            {!canPlotPlaceOnOpenStreetMap(p) ? 'Unknown — pin location' : 'Unknown'}
+                          </td>
+                        );
                       }
                       const t = estimateTravelTimes(
-                        haversineDistanceKm(referencePlace.lat, referencePlace.lng, p.lat, p.lng)
+                        haversineDistanceKm(referencePlace.lat!, referencePlace.lng!, p.lat!, p.lng!)
                       );
                       return (
                         <td key={p.id} className="px-3 py-2.5 font-mono tabular-nums">
@@ -841,148 +799,16 @@ export const SavedView: React.FC<SavedViewProps> = ({ onOpenQuickSave }) => {
         </div>
       )}
 
-      {/* GOOGLE MY MAPS IMPORT / EXPORT TAB */}
+      {/* GOOGLE MAPS, TAKEOUT, SHORTLIST & MY MAPS TAB */}
       {tab === 'mymaps' && (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-[#111B2E]">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                Import Google My Maps or Geographical Files
-              </h2>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Upload <strong>.kml</strong>, <strong>.kmz</strong>, <strong>.csv</strong>, or <strong>.geojson</strong> files exported from Google My Maps. NomadHQ reads markers locally, detects cities and duplicates, and previews before saving.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-teal-600/50 bg-teal-50/40 px-4 py-3 text-xs font-semibold text-teal-800 hover:bg-teal-50 dark:bg-teal-950/20 dark:text-teal-300">
-                <Upload className="h-4 w-4" />
-                Choose KML / KMZ / CSV / GeoJSON
-                <input
-                  type="file"
-                  accept=".kml,.kmz,.csv,.geojson,.json"
-                  onChange={handleGeoFileUpload}
-                  className="sr-only"
-                />
-              </label>
-
-              <select
-                aria-label="Target collection for imported places"
-                value={importTargetCollection}
-                onChange={(e) => setImportTargetCollection(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-              >
-                <option value="">No collection</option>
-                {state.collections.map((c) => (
-                  <option key={c.id} value={c.id}>Save to: {c.name}</option>
-                ))}
-              </select>
-            </div>
-
-            {importError && <p className="text-xs text-red-600">{importError}</p>}
-            {importMessage && <p className="text-xs font-medium text-teal-700 dark:text-teal-400">{importMessage}</p>}
-
-            {importPreview.length > 0 && (
-              <div className="space-y-3 border-t border-slate-200 pt-3 dark:border-slate-800">
-                <p className="text-xs font-semibold text-slate-900 dark:text-white">
-                  Import preview ({importPreview.length} marker{importPreview.length === 1 ? '' : 's'})
-                </p>
-                <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
-                  {importPreview.map((pt, idx) => (
-                    <div key={`${pt.name}-${idx}`} className="flex items-center justify-between gap-2 p-2.5 text-xs">
-                      <div>
-                        <p className="font-semibold text-slate-900 dark:text-white">{pt.name}</p>
-                        <p className="text-slate-500">
-                          {pt.city}, {pt.country} {pt.isDuplicate ? '· Duplicate (will skip)' : ''}
-                        </p>
-                      </div>
-                      <select
-                        value={pt.category}
-                        onChange={(e) =>
-                          setImportPreview((prev) =>
-                            prev.map((item, i) =>
-                              i === idx ? { ...item, category: e.target.value as PlaceCategory } : item
-                            )
-                          )
-                        }
-                        className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                      >
-                        {Object.entries(PLACE_CATEGORY_META).map(([k, m]) => (
-                          <option key={k} value={k}>{m.label}</option>
-                        ))}
-                      </select>
-                    </div>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={handleConfirmGeoImport}
-                  className="rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
-                >
-                  Confirm &amp; Import New Places
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-[#111B2E]">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                Export Places &amp; Maps
-              </h2>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Export your currently filtered places ({filteredPlaces.length}) for Google My Maps, Notion, spreadsheets, or offline GPS apps.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  triggerDownload(
-                    exportPlacesToKML(filteredPlaces, 'NomadHQ Places'),
-                    'nomadhq-places.kml',
-                    'application/vnd.google-earth.kml+xml'
-                  )
-                }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-              >
-                <Download className="h-3.5 w-3.5 text-teal-600" /> Export KML (Google My Maps)
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  triggerDownload(
-                    exportPlacesToGeoJSON(filteredPlaces),
-                    'nomadhq-places.geojson',
-                    'application/geo+json'
-                  )
-                }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-              >
-                <Download className="h-3.5 w-3.5 text-teal-600" /> Export GeoJSON
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  triggerDownload(
-                    exportPlacesToCSV(filteredPlaces),
-                    'nomadhq-places.csv',
-                    'text/csv'
-                  )
-                }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-              >
-                <Download className="h-3.5 w-3.5 text-teal-600" /> Export CSV
-              </button>
-            </div>
-            <p className="text-[11px] text-slate-500">
-              Note: Google does not provide a public API for live syncing personal Google Maps lists or My Maps; file import/export keeps your data portable and compliant.
-            </p>
-          </div>
-        </div>
+        <GoogleMapsHubPanel
+          filteredPlaces={filteredPlaces}
+          onOpenQuickSave={onOpenQuickSave}
+        />
       )}
 
       <PlaceEditorModal
+        key={editingPlace?.id || 'new-place'}
         open={editorOpen}
         initialPlace={editingPlace}
         onClose={() => setEditorOpen(false)}

@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ExternalLink, Plus, Trash2, X } from 'lucide-react';
 import { useNomad } from '../../context/NomadContext';
 import type {
   AccommodationType,
   BookingProviderName,
   CurrencyCode,
   PlaceCategory,
+  PlaceCoordinatesOrigin,
   PlacePriority,
   PlaceStatus,
   PricingFrequency,
@@ -13,6 +14,12 @@ import type {
 } from '../../types/nomad';
 import { PLACE_CATEGORY_META, PLACE_STATUS_LABELS } from '../shared/StatusText';
 import { isSafeHttpUrl } from '../../utils/linkParser';
+import {
+  canPlotPlaceOnOpenStreetMap,
+  isValidGooglePlaceId,
+} from '../../utils/googleMapsIntegration';
+import { buildGoogleMapsPlaceUrl } from '../../services/accommodationProviders';
+import { PinPickerMap } from '../shared/PinPickerMap';
 
 interface PlaceEditorModalProps {
   open: boolean;
@@ -39,8 +46,14 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
   const [country, setCountry] = useState(initialPlace?.country || defaultCountry);
   const [neighbourhood, setNeighbourhood] = useState(initialPlace?.neighbourhood || '');
   const [address, setAddress] = useState(initialPlace?.address || '');
-  const [lat, setLat] = useState(initialPlace?.lat !== undefined ? String(initialPlace.lat) : '');
-  const [lng, setLng] = useState(initialPlace?.lng !== undefined ? String(initialPlace.lng) : '');
+  const [googlePlaceId, setGooglePlaceId] = useState(initialPlace?.googlePlaceId || '');
+  const [lat, setLat] = useState(
+    initialPlace && canPlotPlaceOnOpenStreetMap(initialPlace) ? String(initialPlace.lat) : ''
+  );
+  const [lng, setLng] = useState(
+    initialPlace && canPlotPlaceOnOpenStreetMap(initialPlace) ? String(initialPlace.lng) : ''
+  );
+  const [coordsEditedOrigin, setCoordsEditedOrigin] = useState<PlaceCoordinatesOrigin | null>(null);
   const [price, setPrice] = useState(initialPlace?.price !== undefined ? String(initialPlace.price) : '');
   const [priceCurrency, setPriceCurrency] = useState<CurrencyCode>(
     initialPlace?.priceCurrency || state.preferences.preferredCurrency
@@ -98,6 +111,104 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
 
   const [formError, setFormError] = useState('');
 
+  // Re-hydrate every form field whenever the modal opens or target place changes
+  useEffect(() => {
+    if (!open) return;
+    setName(initialPlace?.name || '');
+    setCategory(initialPlace?.category || defaultCategory);
+    setCity(initialPlace?.city || defaultCity);
+    setCountry(initialPlace?.country || defaultCountry);
+    setNeighbourhood(initialPlace?.neighbourhood || '');
+    setAddress(initialPlace?.address || '');
+    setGooglePlaceId(initialPlace?.googlePlaceId || '');
+    setLat(initialPlace && canPlotPlaceOnOpenStreetMap(initialPlace) ? String(initialPlace.lat) : '');
+    setLng(initialPlace && canPlotPlaceOnOpenStreetMap(initialPlace) ? String(initialPlace.lng) : '');
+    setCoordsEditedOrigin(null);
+    setPrice(initialPlace?.price !== undefined ? String(initialPlace.price) : '');
+    setPriceCurrency(initialPlace?.priceCurrency || state.preferences.preferredCurrency);
+    setPricingFrequency(initialPlace?.pricingFrequency || 'month');
+    setOpeningHours(initialPlace?.openingHours || '');
+    setStatus(initialPlace?.status || 'shortlisted');
+    setPriority(initialPlace?.priority || 'medium');
+    setRating(initialPlace?.personalRating ? String(initialPlace.personalRating) : '');
+    setNotes(initialPlace?.notes || '');
+    setTagsText((initialPlace?.tags || []).join(', '));
+    setCollectionIds(initialPlace?.collectionIds || []);
+    setTripIds(initialPlace?.tripIds || []);
+    setProviderLinks(initialPlace?.providerLinks || []);
+    setNewLinkProvider('Booking.com');
+    setNewLinkUrl('');
+    setNewLinkQuote('');
+
+    setCwDownload(
+      initialPlace?.coworkingDetails?.downloadMbps
+        ? String(initialPlace.coworkingDetails.downloadMbps)
+        : ''
+    );
+    setCw24h(initialPlace?.coworkingDetails?.access24Hour === true);
+    setCwCallBooths(initialPlace?.coworkingDetails?.privateCallBooths === true);
+    setCwBackupPower(initialPlace?.coworkingDetails?.backupElectricity === true);
+    setCwOpenHour(
+      initialPlace?.coworkingDetails?.openHour !== undefined
+        ? String(initialPlace.coworkingDetails.openHour)
+        : '8'
+    );
+    setCwCloseHour(
+      initialPlace?.coworkingDetails?.closeHour !== undefined
+        ? String(initialPlace.coworkingDetails.closeHour)
+        : '22'
+    );
+
+    setGym24h(initialPlace?.gymDetails?.access24Hour === true);
+    setGymFreeWeights(initialPlace?.gymDetails?.freeWeights === true);
+    setGymPool(initialPlace?.gymDetails?.swimmingPool === true);
+    setGymSauna(initialPlace?.gymDetails?.sauna === true);
+    setGymAC(initialPlace?.gymDetails?.airConditioning === true);
+
+    setAccomType(initialPlace?.accommodationDetails?.accommodationType || 'furnished_apartment');
+    setAccomWifi(
+      initialPlace?.accommodationDetails?.internetMbps
+        ? String(initialPlace.accommodationDetails.internetMbps)
+        : ''
+    );
+    setAccomDesk(initialPlace?.accommodationDetails?.dedicatedWorkspace === true);
+    setAccomKitchen(initialPlace?.accommodationDetails?.kitchen === true);
+    setAccomWasher(initialPlace?.accommodationDetails?.washingMachine === true);
+    setAccomCoworkingInc(initialPlace?.accommodationDetails?.coworkingIncluded === true);
+    setAccomGymInc(initialPlace?.accommodationDetails?.gymIncluded === true);
+    setAccomCancel(initialPlace?.accommodationDetails?.cancellationTerms || '');
+    setFormError('');
+  }, [
+    open,
+    initialPlace,
+    defaultCategory,
+    defaultCity,
+    defaultCountry,
+    state.preferences.preferredCurrency,
+  ]);
+
+  // Close modal on Escape key
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  const matchedDestination = useMemo(
+    () =>
+      allDestinations.find((d) => d.city.toLowerCase() === city.trim().toLowerCase()) || null,
+    [allDestinations, city]
+  );
+
+  const parsedLat = lat.trim() !== '' ? Number(lat) : undefined;
+  const parsedLng = lng.trim() !== '' ? Number(lng) : undefined;
+
   if (!open) return null;
 
   const isAccommodation = ['apartment', 'hotel', 'hostel', 'coliving'].includes(category);
@@ -138,17 +249,30 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
       (d) => d.city.toLowerCase() === city.trim().toLowerCase()
     );
     const now = new Date().toISOString();
-    const numericPrice = price.trim() ? Number(price) : undefined;
-    const latNum = lat.trim()
-      ? Number(lat)
-      : matchedDest
-        ? Number((matchedDest.lat + (Math.random() - 0.5) * 0.012).toFixed(5))
-        : undefined;
-    const lngNum = lng.trim()
-      ? Number(lng)
-      : matchedDest
-        ? Number((matchedDest.lng + (Math.random() - 0.5) * 0.012).toFixed(5))
-        : undefined;
+    const numericPrice = price.trim() !== '' ? Number(price) : undefined;
+
+    const hasLatInput = lat.trim() !== '';
+    const hasLngInput = lng.trim() !== '';
+    if (hasLatInput !== hasLngInput) {
+      setFormError('Please provide both latitude and longitude, or leave both blank if unpinned.');
+      return;
+    }
+
+    const latNum = hasLatInput ? Number(lat) : undefined;
+    const lngNum = hasLngInput ? Number(lng) : undefined;
+    if (
+      (latNum !== undefined && (Number.isNaN(latNum) || latNum < -90 || latNum > 90)) ||
+      (lngNum !== undefined && (Number.isNaN(lngNum) || lngNum < -180 || lngNum > 180))
+    ) {
+      setFormError('Coordinates must be valid latitude (-90 to 90) and longitude (-180 to 180).');
+      return;
+    }
+
+    const trimmedPlaceId = googlePlaceId.trim();
+    if (trimmedPlaceId && !isValidGooglePlaceId(trimmedPlaceId)) {
+      setFormError('Google Place ID must be a valid Place ID (letters, digits, hyphens, or underscores) or left blank.');
+      return;
+    }
 
     const place: SavedPlace = {
       id: initialPlace?.id || `place-${Date.now()}`,
@@ -159,8 +283,27 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
       destinationId: matchedDest?.id || initialPlace?.destinationId,
       neighbourhood: neighbourhood.trim() || undefined,
       address: address.trim() || undefined,
-      lat: latNum !== undefined && !Number.isNaN(latNum) ? latNum : undefined,
-      lng: lngNum !== undefined && !Number.isNaN(lngNum) ? lngNum : undefined,
+      lat: latNum,
+      lng: lngNum,
+      coordinatesOrigin:
+        latNum !== undefined && lngNum !== undefined
+          ? coordsEditedOrigin ||
+            (initialPlace?.coordinatesOrigin &&
+            initialPlace.coordinatesOrigin !== 'google_places_api'
+              ? initialPlace.coordinatesOrigin
+              : 'user_manual')
+          : undefined,
+      googlePlaceId: trimmedPlaceId || undefined,
+      googleReference: trimmedPlaceId
+        ? initialPlace?.googleReference?.placeId === trimmedPlaceId
+          ? initialPlace.googleReference
+          : {
+              placeId: trimmedPlaceId,
+              verifiedVia: 'manual',
+              linkedAt: now,
+            }
+        : undefined,
+      website: initialPlace?.website,
       providerLinks,
       photoUrls: initialPlace?.photoUrls || [],
       notes: notes.trim(),
@@ -184,8 +327,14 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
         category === 'coworking'
           ? {
               ...initialPlace?.coworkingDetails,
-              monthlyMembershipPrice: pricingFrequency === 'month' ? numericPrice : initialPlace?.coworkingDetails?.monthlyMembershipPrice,
-              dailyPassPrice: pricingFrequency === 'day' ? numericPrice : initialPlace?.coworkingDetails?.dailyPassPrice,
+              monthlyMembershipPrice:
+                pricingFrequency === 'month'
+                  ? numericPrice
+                  : initialPlace?.coworkingDetails?.monthlyMembershipPrice,
+              dailyPassPrice:
+                pricingFrequency === 'day'
+                  ? numericPrice
+                  : initialPlace?.coworkingDetails?.dailyPassPrice,
               downloadMbps: cwDownload ? Number(cwDownload) : undefined,
               access24Hour: cw24h,
               privateCallBooths: cwCallBooths,
@@ -198,7 +347,10 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
         category === 'gym'
           ? {
               ...initialPlace?.gymDetails,
-              monthlyPrice: pricingFrequency === 'month' ? numericPrice : initialPlace?.gymDetails?.monthlyPrice,
+              monthlyPrice:
+                pricingFrequency === 'month'
+                  ? numericPrice
+                  : initialPlace?.gymDetails?.monthlyPrice,
               access24Hour: gym24h,
               freeWeights: gymFreeWeights,
               swimmingPool: gymPool,
@@ -210,9 +362,18 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
         ? {
             ...initialPlace?.accommodationDetails,
             accommodationType: accomType,
-            monthlyPrice: pricingFrequency === 'month' ? numericPrice : initialPlace?.accommodationDetails?.monthlyPrice,
-            weeklyPrice: pricingFrequency === 'week' ? numericPrice : initialPlace?.accommodationDetails?.weeklyPrice,
-            nightlyPrice: pricingFrequency === 'night' ? numericPrice : initialPlace?.accommodationDetails?.nightlyPrice,
+            monthlyPrice:
+              pricingFrequency === 'month'
+                ? numericPrice
+                : initialPlace?.accommodationDetails?.monthlyPrice,
+            weeklyPrice:
+              pricingFrequency === 'week'
+                ? numericPrice
+                : initialPlace?.accommodationDetails?.weeklyPrice,
+            nightlyPrice:
+              pricingFrequency === 'night'
+                ? numericPrice
+                : initialPlace?.accommodationDetails?.nightlyPrice,
             internetMbps: accomWifi ? Number(accomWifi) : undefined,
             dedicatedWorkspace: accomDesk,
             kitchen: accomKitchen,
@@ -222,6 +383,7 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
             cancellationTerms: accomCancel.trim() || undefined,
           }
         : undefined,
+      isDemonstration: initialPlace?.isDemonstration,
       createdAt: initialPlace?.createdAt || now,
       updatedAt: now,
     };
@@ -238,18 +400,38 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs overflow-y-auto"
     >
       <div className="my-6 w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-[#0F172A]">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
           <h2 id="place-editor-title" className="text-base font-bold text-slate-900 dark:text-white">
             {initialPlace ? `Edit ${initialPlace.name}` : 'Add Saved Place'}
           </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close place editor"
-            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            {name.trim() && (
+              <a
+                href={buildGoogleMapsPlaceUrl({
+                  name: name.trim(),
+                  city: city.trim() || undefined,
+                  country: country.trim() || undefined,
+                  lat: parsedLat !== undefined && !Number.isNaN(parsedLat) ? parsedLat : undefined,
+                  lng: parsedLng !== undefined && !Number.isNaN(parsedLng) ? parsedLng : undefined,
+                  googlePlaceId: isValidGooglePlaceId(googlePlaceId) ? googlePlaceId.trim() : undefined,
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50 dark:border-slate-700 dark:bg-slate-800 dark:text-teal-400"
+              >
+                Open in Google Maps
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close place editor"
+              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4 max-h-[75vh] overflow-y-auto pr-1">
@@ -330,8 +512,11 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                 type="number"
                 step="any"
                 value={lat}
-                onChange={(e) => setLat(e.target.value)}
-                placeholder="Auto-placed near city if blank"
+                onChange={(e) => {
+                  setLat(e.target.value);
+                  setCoordsEditedOrigin('user_manual');
+                }}
+                placeholder="Leave blank if unpinned"
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
             </label>
@@ -341,12 +526,54 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                 type="number"
                 step="any"
                 value={lng}
-                onChange={(e) => setLng(e.target.value)}
-                placeholder="Auto-placed near city if blank"
+                onChange={(e) => {
+                  setLng(e.target.value);
+                  setCoordsEditedOrigin('user_manual');
+                }}
+                placeholder="Leave blank if unpinned"
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
             </label>
           </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2 dark:border-slate-800 dark:bg-slate-900/50">
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Google Maps Reference — Place ID (separate from your OpenStreetMap pin &amp; personal notes)
+              <input
+                type="text"
+                value={googlePlaceId}
+                onChange={(e) => setGooglePlaceId(e.target.value)}
+                placeholder="e.g. ChIJ..."
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              />
+            </label>
+            {initialPlace?.coordinatesOrigin === 'google_places_api' && (
+              <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                Legacy Google Places coordinates are hidden from OpenStreetMap for Google Maps Platform compliance. Drop a manual OpenStreetMap pin below if you want this place plotted on the local map.
+              </p>
+            )}
+          </div>
+
+          <PinPickerMap
+            lat={parsedLat !== undefined && !Number.isNaN(parsedLat) ? parsedLat : undefined}
+            lng={parsedLng !== undefined && !Number.isNaN(parsedLng) ? parsedLng : undefined}
+            fallbackCenter={
+              matchedDestination
+                ? { lat: matchedDestination.lat, lng: matchedDestination.lng }
+                : undefined
+            }
+            onChange={(coords) => {
+              if (!coords) {
+                setLat('');
+                setLng('');
+                setCoordsEditedOrigin(null);
+              } else {
+                setLat(String(coords.lat));
+                setLng(String(coords.lng));
+                setCoordsEditedOrigin('osm_pin');
+              }
+            }}
+          />
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">

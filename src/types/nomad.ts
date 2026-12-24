@@ -349,6 +349,27 @@ export interface AccommodationDetails {
   bookingStatus?: 'not_booked' | 'enquired' | 'reserved' | 'confirmed' | 'cancelled';
 }
 
+export type PlaceCoordinatesOrigin =
+  | 'user_manual'
+  | 'osm_pin'
+  | 'url_extract'
+  | 'takeout_import'
+  | 'mymaps_import'
+  | 'demo_seed'
+  | 'google_places_api';
+
+export interface GooglePlaceReference {
+  placeId: string;
+  googleMapsUri?: string;
+  linkedAt: string;
+  verifiedVia:
+    | 'places_api_new'
+    | 'google_maps_url'
+    | 'takeout_import'
+    | 'mymaps_import'
+    | 'manual';
+}
+
 export interface SavedPlace {
   id: string;
   name: string;
@@ -361,7 +382,9 @@ export interface SavedPlace {
   address?: string;
   lat?: number;
   lng?: number;
+  coordinatesOrigin?: PlaceCoordinatesOrigin;
   googlePlaceId?: string;
+  googleReference?: GooglePlaceReference;
   website?: string;
   providerLinks: PlaceProviderLink[];
   photoUrls: string[];
@@ -514,27 +537,6 @@ export interface ExchangeRatesConfig {
   ratesFromGBP: Record<CurrencyCode, number>;
 }
 
-/** Researched corrections layered over a destination's built-in data. */
-export interface DestinationOverride {
-  fields?: Partial<
-    Pick<
-      Destination,
-      | 'summary'
-      | 'internetReliability'
-      | 'typicalDownloadMbps'
-      | 'coworkingAvailability'
-      | 'touristSafety'
-      | 'safetyNotes'
-      | 'healthcareNotes'
-    >
-  >;
-  immigration?: Partial<ImmigrationInfo>;
-  costEstimate?: DestinationCostEstimate;
-  climateByMonth?: Record<string, Pick<MonthlyClimateEntry, 'status' | 'reason' | 'hazards'>>;
-  sources: SourceReference[];
-  updatedAt: string;
-}
-
 export interface NomadAppState {
   version: number;
   theme: 'light' | 'dark';
@@ -542,7 +544,6 @@ export interface NomadAppState {
   savedDestinationIds: string[];
   destinationNotes: Record<string, string>;
   customDestinations: Destination[];
-  destinationOverrides?: Record<string, DestinationOverride>;
   savedPlaces: SavedPlace[];
   collections: PlaceCollection[];
   lifestylePlans: LifestylePlan[];

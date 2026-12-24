@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { editState, loadState, undoLastEdit } from '../server/stateStore';
+import { editState, loadState, undoLastEdit } from './plannerStore';
 import { createDefaultReadinessChecklist } from '../src/data/seedData';
 import type {
   CurrencyCode,
@@ -13,7 +13,7 @@ import type {
   Trip,
 } from '../src/types/nomad';
 import { CURRENCY_SYMBOLS } from '../src/utils/budgetEngine';
-import { resolveDestinations } from '../src/utils/destinationOverrides';
+import { resolveDestinations } from '../src/utils/resolveDestinations';
 import { evaluateDestinationMatch } from '../src/utils/destinationScoring';
 import { calculateNights, validateTripAdvisories } from '../src/utils/tripValidator';
 
@@ -39,11 +39,13 @@ const date = z
   .describe('YYYY-MM-DD');
 const webUrl = z
   .string()
-  .max(2048)
+  .max(1000)
   .refine((s) => URL.canParse(s) && /^https?:$/.test(new URL(s).protocol), 'Must be an http(s) URL');
 const currency = z.enum(Object.keys(CURRENCY_SYMBOLS) as [CurrencyCode, ...CurrencyCode[]]);
-const text = z.string().trim().max(5000);
-const name = z.string().trim().min(1).max(200);
+// Limits match firestore.rules.
+const text = z.string().trim().max(2000);
+const name = z.string().trim().min(1).max(120);
+const shortText = z.string().trim().max(300);
 const rating = z.enum(['excellent', 'good', 'moderate', 'limited', 'poor', 'unknown']);
 const visaStatus = z.enum([
   'not_checked',
@@ -120,7 +122,7 @@ server.registerTool(
     annotations: READ,
   },
   async () => {
-    const s = loadState();
+    const s = await loadState();
     return reply({
       today: today(),
       preferences: s.preferences,
@@ -151,7 +153,7 @@ server.registerTool(
     annotations: READ,
   },
   async ({ query, month, limit }) => {
-    const s = loadState();
+    const s = await loadState();
     const travelMonth = month ?? new Date().getMonth() + 1;
     const q = query?.trim().toLowerCase();
     return reply(
@@ -181,7 +183,7 @@ server.registerTool(
     inputSchema: { destinationId: z.string() },
     annotations: READ,
   },
-  async ({ destinationId }) => reply(findDestination(loadState(), destinationId))
+  async ({ destinationId }) => reply(findDestination(await loadState(), destinationId))
 );
 
 server.registerTool(
@@ -192,7 +194,7 @@ server.registerTool(
     annotations: READ,
   },
   async ({ tripId }) => {
-    const s = loadState();
+    const s = await loadState();
     return reply(describeTrip(s, find(s.trips, tripId, 'trip')));
   }
 );
@@ -206,7 +208,7 @@ server.registerTool(
   },
   async ({ city, category: cat }) =>
     reply(
-      loadState().savedPlaces.filter(
+      (await loadState()).savedPlaces.filter(
         (p) => (!city || p.city.toLowerCase() === city.trim().toLowerCase()) && (!cat || p.category === cat)
       )
     )
@@ -356,7 +358,7 @@ server.registerTool(
       tripId: z.string(),
       stayId: z.string(),
       description: name,
-      category: name.describe('e.g. Accommodation, Food, Transport'),
+      category: z.string().trim().min(1).max(80).describe('e.g. Accommodation, Food, Transport'),
       amount: z.number().positive(),
       currency,
       date: date.optional().describe('Defaults to today'),
@@ -386,15 +388,15 @@ server.registerTool(
       category: category.optional(),
       city: name.optional(),
       country: name.optional(),
-      neighbourhood: text.optional(),
-      address: text.optional(),
-      lat: z.number().min(-90).max(90).optional(),
+      neighbourhood: name.optional(),
+      address: shortText.optional(),
+      lat: z.number().min(-90).max(90).optional().describe('Never pass coordinates from Google Maps or Google Places'),
       lng: z.number().min(-180).max(180).optional(),
       website: webUrl.optional(),
       price: z.number().nonnegative().optional(),
       priceCurrency: currency.optional(),
       pricingFrequency: z.enum(['night', 'day', 'week', 'month', 'one_off', 'unknown']).optional(),
-      openingHours: text.optional(),
+      openingHours: shortText.optional(),
       notes: text.optional(),
       tags: z.array(name).max(30).optional(),
       priority: z.enum(['high', 'medium', 'low']).optional(),
@@ -409,7 +411,10 @@ server.registerTool(
       await editState(`Saved place "${input.name ?? placeId}"`, (s) => {
         const now = new Date().toISOString();
         if (placeId) {
-          return Object.assign(find(s.savedPlaces, placeId, 'saved place'), given(input), { updatedAt: now });
+          return Object.assign(find(s.savedPlaces, placeId, 'saved place'), given(input), {
+            ...(input.lat !== undefined && input.lng !== undefined ? { coordinatesOrigin: 'user_manual' } : {}),
+            updatedAt: now,
+          });
         }
         const { name: placeName, category: cat, city, country } = input;
         if (!placeName || !cat || !city || !country) {
@@ -427,6 +432,7 @@ server.registerTool(
           priority: 'medium',
           status: 'interested',
           ...given(input),
+          coordinatesOrigin: input.lat !== undefined && input.lng !== undefined ? 'user_manual' : undefined,
           id: newId('place'),
           name: placeName,
           category: cat,
@@ -534,31 +540,15 @@ server.registerTool(
     if (!fields && !immigration && !costEstimate && !climate?.length) throw new Error('Nothing to update.');
     return reply(
       await editState(`Updated destination info for ${destinationIds.join(', ')}`, (s) => {
-        const overrides = (s.destinationOverrides ??= {});
         for (const id of new Set(destinationIds)) {
-          findDestination(s, id);
-          const old = overrides[id];
-          overrides[id] = {
-            fields: { ...old?.fields, ...fields },
-            immigration: immigration
-              ? {
-                  ...old?.immigration,
-                  ...immigration,
-                  officialSourceUrl: source.url,
-                  officialSourceLabel: source.label,
-                  lastVerifiedDate: source.checkedDate,
-                  confidence: source.confidence,
-                }
-              : old?.immigration,
-            costEstimate: costEstimate
-              ? { ...costEstimate, isDemonstration: false, verifiedDate: source.checkedDate }
-              : old?.costEstimate,
-            climateByMonth: {
-              ...old?.climateByMonth,
-              ...Object.fromEntries((climate ?? []).map(({ month, ...rest }) => [String(month), rest])),
-            },
+          // Saved as a custom destination with the same id, which replaces the built-in entry.
+          const { personalNotes: _notes, ...old } = findDestination(s, id);
+          const updated: Destination = {
+            ...old,
+            ...fields,
+            updatedAt: new Date().toISOString(),
             sources: [
-              ...(old?.sources ?? []).filter((x) => x.url !== source.url),
+              ...old.sources.filter((x) => x.url !== source.url),
               {
                 id: newId('src'),
                 label: source.label,
@@ -567,8 +557,29 @@ server.registerTool(
                 confidence: source.confidence,
               },
             ],
-            updatedAt: new Date().toISOString(),
           };
+          if (immigration) {
+            updated.immigration = {
+              ...old.immigration,
+              ...immigration,
+              officialSourceUrl: source.url,
+              officialSourceLabel: source.label,
+              lastVerifiedDate: source.checkedDate,
+              confidence: source.confidence,
+            };
+          }
+          if (costEstimate) {
+            updated.costEstimate = {
+              ...costEstimate,
+              isDemonstration: false,
+              verifiedDate: source.checkedDate,
+            };
+          }
+          updated.monthlyClimate = old.monthlyClimate.map((m) => ({
+            ...m,
+            ...climate?.find((c) => c.month === m.month),
+          }));
+          s.customDestinations = [...s.customDestinations.filter((d) => d.id !== id), updated];
         }
         return { updated: destinationIds };
       })

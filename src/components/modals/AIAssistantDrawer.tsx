@@ -67,8 +67,8 @@ export const AIAssistantDrawer: React.FC<{ open: boolean; onClose: () => void }>
         currency: p.priceCurrency,
         frequency: p.pricingFrequency,
         openingHours: p.openingHours,
-        lat: p.lat,
-        lng: p.lng,
+        lat: p.coordinatesOrigin === 'google_places_api' ? undefined : p.lat,
+        lng: p.coordinatesOrigin === 'google_places_api' ? undefined : p.lng,
         coworkingDetails: p.coworkingDetails,
         accommodationDetails: p.accommodationDetails,
       })),
@@ -90,7 +90,10 @@ export const AIAssistantDrawer: React.FC<{ open: boolean; onClose: () => void }>
     try {
       const res = await fetch('/api/assistant', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-NomadHQ-Client': 'web',
+        },
         body: JSON.stringify({ prompt: trimmed, context: compactContext }),
       });
       const data = await res.json();

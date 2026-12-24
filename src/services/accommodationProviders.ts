@@ -81,13 +81,28 @@ export function buildGoogleMapsPlaceUrl(params: {
   googlePlaceId?: string;
 }): string {
   const q = new URLSearchParams({ api: '1' });
-  if (params.lat !== undefined && params.lng !== undefined) {
+  const hasCoords =
+    typeof params.lat === 'number' &&
+    Number.isFinite(params.lat) &&
+    typeof params.lng === 'number' &&
+    Number.isFinite(params.lng);
+
+  const labelQuery = [params.name, params.city, params.country].filter(Boolean).join(', ');
+  const cleanPlaceId =
+    typeof params.googlePlaceId === 'string' &&
+    /^[A-Za-z0-9_-]{10,200}$/.test(params.googlePlaceId.trim())
+      ? params.googlePlaceId.trim()
+      : undefined;
+
+  if (cleanPlaceId) {
+    // Official Google Maps URLs require `query` alongside `query_place_id`
+    q.set('query', labelQuery || (hasCoords ? `${params.lat},${params.lng}` : 'Place'));
+    q.set('query_place_id', cleanPlaceId);
+  } else if (hasCoords) {
     q.set('query', `${params.lat},${params.lng}`);
   } else {
-    q.set('query', [params.name, params.city, params.country].filter(Boolean).join(', '));
-  }
-  if (params.googlePlaceId) {
-    q.set('query_place_id', params.googlePlaceId);
+    q.set('query', labelQuery || 'Saved Place');
   }
   return `https://www.google.com/maps/search/?${q.toString()}`;
 }
+

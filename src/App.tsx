@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bookmark,
   Briefcase,
@@ -12,6 +12,7 @@ import {
   Sparkles,
   Sun,
   User,
+  X,
 } from 'lucide-react';
 import { NomadProvider, useNomad } from './context/NomadContext';
 import { HomeView, type NavSection } from './components/views/HomeView';
@@ -23,7 +24,13 @@ import { DestinationProfileModal } from './components/views/DestinationProfileMo
 import { OnboardingModal } from './components/modals/OnboardingModal';
 import { QuickSaveModal } from './components/modals/QuickSaveModal';
 import { AIAssistantDrawer } from './components/modals/AIAssistantDrawer';
+import { CloudMigrationPreviewModal } from './components/modals/CloudMigrationPreviewModal';
+import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { OfflineIndicator, PWAInstallButton } from './hooks/usePWA';
+import {
+  parseWebShareTargetParams,
+  type WebShareTargetPayload,
+} from './utils/googleMapsIntegration';
 
 const NAV_ITEMS: { id: NavSection; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'home', label: 'Home', icon: Home },
@@ -34,14 +41,57 @@ const NAV_ITEMS: { id: NavSection; label: string; icon: React.ComponentType<{ cl
 ];
 
 const NomadShell: React.FC = () => {
-  const { state, syncStatus, allDestinations, toggleTheme } = useNomad();
+  const { state, allDestinations, toggleTheme, cloudSync } = useNomad();
   const [section, setSection] = useState<NavSection>('home');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const [quickSaveOpen, setQuickSaveOpen] = useState(false);
-  const [quickSaveContext, setQuickSaveContext] = useState<{ city?: string; country?: string }>({});
+  const [quickSaveContext, setQuickSaveContext] = useState<{
+    city?: string;
+    country?: string;
+    sharePayload?: WebShareTargetPayload | null;
+  }>({});
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [activeDestId, setActiveDestId] = useState<string | null>(null);
+  const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
+
+  // Listen for Tier 1 & Tier 2 Google Maps Platform quota exhaustion events
+  useEffect(() => {
+    const onQuotaExceeded = () => setGmpQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
+  }, []);
+
+  // Handle incoming PWA Web Share Target (/share-target?title=...&text=...&url=...)
+  useEffect(() => {
+    const pathname = window.location.pathname;
+    const payload = parseWebShareTargetParams(window.location.search, pathname);
+    const isShareTargetRoute = pathname.replace(/\/+$/, '').endsWith('/share-target');
+    if (payload) {
+      setSection('saved');
+      setQuickSaveContext({
+        city: payload.suggestedCity,
+        country: payload.suggestedCountry,
+        sharePayload: payload,
+      });
+      setQuickSaveOpen(true);
+      try {
+        window.history.replaceState({}, '', '/');
+      } catch {
+        // Ignore history restrictions in sandboxed frames
+      }
+    } else if (isShareTargetRoute) {
+      // Empty /share-target hit: open Quick Save in manual paste-link fallback mode and clean URL
+      setSection('saved');
+      setQuickSaveContext({ sharePayload: null });
+      setQuickSaveOpen(true);
+      try {
+        window.history.replaceState({}, '', '/');
+      } catch {
+        // Ignore history restrictions in sandboxed frames
+      }
+    }
+  }, []);
 
   const activeDestination = useMemo(
     () => (activeDestId ? allDestinations.find((d) => d.id === activeDestId) || null : null),
@@ -49,14 +99,42 @@ const NomadShell: React.FC = () => {
   );
 
   const handleOpenQuickSave = (city?: string, country?: string) => {
-    setQuickSaveContext({ city, country });
+    setQuickSaveContext({ city, country, sharePayload: null });
     setQuickSaveOpen(true);
   };
 
   const currentNavLabel = NAV_ITEMS.find((n) => n.id === section)?.label || 'Home';
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex">
+    <div className="min-h-screen bg-[#FAF9F6] text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col">
+      {gmpQuotaExceeded && (
+        <div
+          role="alert"
+          className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm flex items-center justify-center gap-3"
+        >
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-amber-950 hover:text-amber-800"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+          <button
+            type="button"
+            onClick={() => setGmpQuotaExceeded(false)}
+            aria-label="Dismiss Google Maps quota notice"
+            className="rounded p-1 text-amber-800 hover:bg-amber-100"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+      <div className="flex flex-1 min-h-0">
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={`hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen shrink-0 border-r border-slate-200 bg-[#0F1E36] text-slate-100 transition-all duration-200 dark:border-slate-800 ${
@@ -146,13 +224,24 @@ const NomadShell: React.FC = () => {
             <span className="font-display text-base font-bold text-slate-900 dark:text-white truncate">
               {currentNavLabel}
             </span>
-            <span className="hidden sm:inline-flex items-center rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-              {syncStatus === 'synced'
-                ? 'Local-First · AI Sync On'
-                : syncStatus === 'error'
-                  ? 'Local-First · Sync Problem'
-                  : 'Local-First · Demo Data Labelled'}
-            </span>
+            <button
+              type="button"
+              onClick={() => setSection('profile')}
+              className="hidden sm:inline-flex items-center rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              title="Open Profile & Sync Settings"
+            >
+              {cloudSync.status === 'synced'
+                ? 'Local-First · Cloud Synced'
+                : cloudSync.status === 'syncing'
+                  ? 'Synchronising…'
+                  : cloudSync.status === 'offline_queued'
+                    ? `Offline · ${cloudSync.pendingCount} Queued`
+                    : cloudSync.status === 'conflict'
+                      ? `Sync Conflict (${cloudSync.conflicts.length})`
+                      : cloudSync.status === 'error'
+                        ? 'Cloud Sync Error'
+                        : 'Local-First · Demo Data Labelled'}
+            </button>
           </div>
 
           <div className="flex items-center gap-2">
@@ -238,12 +327,16 @@ const NomadShell: React.FC = () => {
       </nav>
 
       {/* Modals, Drawers & Offline Banner */}
-      <OnboardingModal />
+      {!quickSaveOpen && <OnboardingModal />}
       <QuickSaveModal
         open={quickSaveOpen}
-        onClose={() => setQuickSaveOpen(false)}
+        onClose={() => {
+          setQuickSaveOpen(false);
+          setQuickSaveContext((prev) => ({ ...prev, sharePayload: null }));
+        }}
         defaultCity={quickSaveContext.city}
         defaultCountry={quickSaveContext.country}
+        initialSharePayload={quickSaveContext.sharePayload}
       />
       <DestinationProfileModal
         destination={activeDestination}
@@ -254,15 +347,19 @@ const NomadShell: React.FC = () => {
         }}
       />
       <AIAssistantDrawer open={assistantOpen} onClose={() => setAssistantOpen(false)} />
+      <CloudMigrationPreviewModal />
       <OfflineIndicator />
+      </div>
     </div>
   );
 };
 
 export default function App() {
   return (
-    <NomadProvider>
-      <NomadShell />
-    </NomadProvider>
+    <ErrorBoundary>
+      <NomadProvider>
+        <NomadShell />
+      </NomadProvider>
+    </ErrorBoundary>
   );
 }

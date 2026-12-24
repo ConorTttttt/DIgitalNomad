@@ -10,7 +10,14 @@ import {
 } from 'lucide-react';
 import type { PlaceCategory, SavedPlace } from '../../types/nomad';
 import { PLACE_CATEGORY_META } from './StatusText';
-import { estimateTravelTimes, haversineDistanceKm } from '../../utils/linkParser';
+import {
+  estimateTravelTimes,
+  haversineDistanceKm,
+} from '../../utils/linkParser';
+import {
+  canPlotPlaceOnOpenStreetMap,
+  isValidGooglePlaceId,
+} from '../../utils/googleMapsIntegration';
 import { buildGoogleMapsPlaceUrl } from '../../services/accommodationProviders';
 
 interface InteractiveMapProps {
@@ -48,7 +55,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const mappablePlaces = useMemo(
     () =>
       places.filter((p) => {
-        if (p.lat === undefined || p.lng === undefined) return false;
+        if (!canPlotPlaceOnOpenStreetMap(p)) return false;
         if (categoryFilter !== 'all' && p.category !== categoryFilter) return false;
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
@@ -63,6 +70,14 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     [places, categoryFilter, searchQuery]
   );
 
+  const googlePlaceIdOnlyCount = useMemo(
+    () =>
+      places.filter(
+        (p) => !canPlotPlaceOnOpenStreetMap(p) && isValidGooglePlaceId(p.googlePlaceId)
+      ).length,
+    [places]
+  );
+
   const selectedPlace = useMemo(
     () => places.find((p) => p.id === selectedPlaceId) || null,
     [places, selectedPlaceId]
@@ -71,14 +86,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const isAccommodationSelected =
     selectedPlace &&
     ['apartment', 'hotel', 'hostel', 'coliving'].includes(selectedPlace.category) &&
-    selectedPlace.lat !== undefined &&
-    selectedPlace.lng !== undefined;
+    canPlotPlaceOnOpenStreetMap(selectedPlace);
 
   // Walking radius in km (~4.8 km/h adjusted by 1.25 street factor => ~0.064 km/min straight-line)
   const walkRadiusKm = (walkRadiusMin / 60) * (4.8 / 1.25);
 
   const nearbyFacilities = useMemo(() => {
-    if (!isAccommodationSelected || !selectedPlace?.lat || !selectedPlace?.lng) return [];
+    if (!isAccommodationSelected || !selectedPlace || !canPlotPlaceOnOpenStreetMap(selectedPlace)) return [];
     const targetCats: PlaceCategory[] = [
       'coworking',
       'gym',
@@ -93,8 +107,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       .filter(
         (p) =>
           p.id !== selectedPlace.id &&
-          p.lat !== undefined &&
-          p.lng !== undefined &&
+          canPlotPlaceOnOpenStreetMap(p) &&
           targetCats.includes(p.category)
       )
       .map((p) => {
@@ -149,8 +162,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     layer.clearLayers();
 
     // Walking radius ring when an accommodation is focused
-    if (isAccommodationSelected && showWalkingFilter && selectedPlace?.lat && selectedPlace?.lng) {
-      L.circle([selectedPlace.lat, selectedPlace.lng], {
+    if (isAccommodationSelected && showWalkingFilter && selectedPlace && canPlotPlaceOnOpenStreetMap(selectedPlace)) {
+      L.circle([selectedPlace.lat!, selectedPlace.lng!], {
         radius: walkRadiusKm * 1000,
         color: '#0D9488',
         weight: 1.5,
@@ -164,7 +177,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     if (routePlaceIds && routePlaceIds.length >= 2) {
       const coords = routePlaceIds
         .map((id) => places.find((p) => p.id === id))
-        .filter((p): p is SavedPlace => Boolean(p && p.lat !== undefined && p.lng !== undefined))
+        .filter((p): p is SavedPlace => Boolean(p && canPlotPlaceOnOpenStreetMap(p)))
         .map((p) => [p.lat!, p.lng!] as [number, number]);
       if (coords.length >= 2) {
         L.polyline(coords, {
@@ -209,8 +222,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         .addTo(layer);
     }
 
-    if (selectedPlace?.lat !== undefined && selectedPlace?.lng !== undefined) {
-      map.setView([selectedPlace.lat, selectedPlace.lng], Math.max(map.getZoom(), 14), { animate: true });
+    if (selectedPlace && canPlotPlaceOnOpenStreetMap(selectedPlace)) {
+      map.setView([selectedPlace.lat!, selectedPlace.lng!], Math.max(map.getZoom(), 14), { animate: true });
     } else if (centerOverride) {
       map.setView([centerOverride.lat, centerOverride.lng], centerOverride.zoom ?? 13);
     } else if (bounds.length > 1) {
@@ -323,10 +336,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           data-testid="nomadhq-interactive-map"
           className={`w-full ${heightClass}`}
         />
-        <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-400">
           <span className="flex items-center gap-1.5">
-            <Compass className="h-3.5 w-3.5 text-teal-600" />
-            Local-first interactive map (OpenStreetMap) · Walking & driving times estimated via street-factor distance
+            <Compass className="h-3.5 w-3.5 text-teal-600 shrink-0" />
+            Local-first interactive map (OpenStreetMap) · Walking &amp; driving times estimated via street-factor distance
           </span>
           {selectedPlace && (
             <a
@@ -334,8 +347,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 name: selectedPlace.name,
                 city: selectedPlace.city,
                 country: selectedPlace.country,
-                lat: selectedPlace.lat,
-                lng: selectedPlace.lng,
+                lat: canPlotPlaceOnOpenStreetMap(selectedPlace) ? selectedPlace.lat : undefined,
+                lng: canPlotPlaceOnOpenStreetMap(selectedPlace) ? selectedPlace.lng : undefined,
                 googlePlaceId: selectedPlace.googlePlaceId,
               })}
               target="_blank"
@@ -347,6 +360,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             </a>
           )}
         </div>
+        {googlePlaceIdOnlyCount > 0 && (
+          <div className="border-t border-slate-200/80 bg-amber-50/70 px-3 py-1.5 text-[11px] text-amber-900 dark:border-slate-800 dark:bg-amber-950/30 dark:text-amber-200">
+            {googlePlaceIdOnlyCount} saved place{googlePlaceIdOnlyCount === 1 ? '' : 's'} hold{googlePlaceIdOnlyCount === 1 ? 's' : ''} a Google Place ID reference only — open directly in Google Maps or drop a manual OpenStreetMap pin via Edit Place to plot on this map.
+          </div>
+        )}
       </div>
 
       {/* Walking-distance discovery panel when an accommodation is selected */}

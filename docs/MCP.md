@@ -2,7 +2,9 @@
 
 The MCP server lets Claude, or another MCP client on the same computer, read and edit your planner.
 
-1. Run `bun install`, then `npm run dev` and open http://localhost:3000 once. The header shows **AI Sync On**, and your data is copied to `data/nomadhq.json`, which git ignores.
+It works on your Cloud Sync data in Firestore, signed in as you, so `firestore.rules` still apply.
+
+1. Run `bun install`, then `npm run dev`, and open http://localhost:3000. Under **Profile**, sign in, turn on Cloud Sync and choose **Connect AI assistant**.
 2. Connect your client:
    - **Claude Code:** run `claude` in this folder and approve the `nomadhq` server from `.mcp.json`.
    - **Claude Desktop:** add this to `claude_desktop_config.json`, with your real path, then restart it:
@@ -18,7 +20,7 @@ The MCP server lets Claude, or another MCP client on the same computer, read and
      }
      ```
 
-AI edits appear in an open app within a few seconds. If the app is closed, they appear next time you open it with the server running.
+AI edits appear on every device with Cloud Sync on, usually within a second or two. NomadHQ does not need to stay open.
 
 | Tools | Purpose |
 | --- | --- |
@@ -32,6 +34,12 @@ Notes:
 
 - Keep your AI client's approval prompt on for the tools that change data, so you confirm each edit.
 - The AI provider you connect can read the planner data these tools return.
-- Sync has no login, so it only works in a browser on the computer running NomadHQ. Phones and hosted copies keep using their own browser storage.
-- If two sides change the same field at once, the browser's version wins. Other changes from both sides are kept.
-- Set `NOMADHQ_DATA_DIR` to store the data elsewhere, for both the app and the MCP server.
+- **Connect AI assistant** only appears when the app runs on the same computer. It saves a sign-in key and the undo history in `~/.nomadhq`, readable only by your user account. The key gives access to your planner, so never share or commit it.
+- **Disconnect AI assistant** deletes both. Signing out of the app does not.
+- If another device changes a record at the same moment, the AI edit is retried on the new version rather than overwriting it.
+- Preferences, notes on destinations, collections, lifestyle plans and visa logs are read-only for the AI.
+- Set `NOMADHQ_DATA_DIR` to use another folder, for both the app and the MCP server.
+
+## Testing
+
+`npm test` skips the MCP integration test unless the Firebase Auth and Firestore emulators are running. Start them with the named database from `firebase-applet-config.json` using `firestore.rules`, then run it with `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080`. Restart the emulators after changing the rules: they do not reload for a named database.
