@@ -15,6 +15,7 @@ import { canPlotPlaceOnOpenStreetMap } from '../../utils/googleMapsIntegration';
 import { PlaceEditorModal } from '../modals/PlaceEditorModal';
 import { InteractiveMap } from '../shared/InteractiveMap';
 import { PLACE_CATEGORY_META, SemanticLabel } from '../shared/StatusText';
+import { CityPlaceSearch } from './CityPlaceSearch';
 
 const MUTED = 'text-[#57534E] dark:text-[#A8A29E]';
 const PRIMARY = 'text-[#1C1917] dark:text-[#F5F2EB]';
@@ -47,6 +48,7 @@ interface CityMapPanelProps {
 export const CityMapPanel: React.FC<CityMapPanelProps> = ({ destination, places }) => {
   const { state, upsertSavedPlace } = useNomad();
   const [selectedId, setSelectedId] = useState<string>();
+  const [pinTarget, setPinTarget] = useState<SavedPlace | null>(null);
   const [editing, setEditing] = useState<{ place?: SavedPlace; category?: PlaceCategory } | null>(null);
 
   const { spots, stays, unpinned } = useMemo(() => summariseCityMap(places), [places]);
@@ -64,9 +66,10 @@ export const CityMapPanel: React.FC<CityMapPanelProps> = ({ destination, places 
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className={`max-w-xl text-xs ${MUTED}`}>
-          Pin what you want to do in {destination.city}, then add hotels or hostels to see which is best placed.
+          Add what you want to do in {destination.city}, then hotels or hostels to see which is best placed.
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className={`flex flex-wrap items-center gap-2 text-xs ${MUTED}`}>
+          Add by hand:
           <button
             type="button"
             onClick={() => setEditing({ category: 'tourist_attraction' })}
@@ -77,12 +80,24 @@ export const CityMapPanel: React.FC<CityMapPanelProps> = ({ destination, places 
           <button
             type="button"
             onClick={() => setEditing({ category: 'hotel' })}
-            className="we-btn-primary inline-flex items-center gap-1.5 px-3 py-2 text-xs"
+            className="we-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={1.5} /> Place to stay
           </button>
         </div>
       </div>
+
+      <CityPlaceSearch
+        destination={destination}
+        places={places}
+        pinTarget={pinTarget}
+        onPinTargetDone={() => setPinTarget(null)}
+        onSaved={setSelectedId}
+        onEdit={(place) => {
+          setPinTarget(null);
+          setEditing({ place });
+        }}
+      />
 
       {hasPins || centre ? (
         <InteractiveMap
@@ -91,6 +106,7 @@ export const CityMapPanel: React.FC<CityMapPanelProps> = ({ destination, places 
           selectedPlaceId={selectedId}
           onSelectPlace={(p) => setSelectedId(p.id)}
           centerOverride={centre}
+          showSearch={false}
           heightClass="h-[320px] sm:h-[420px]"
         />
       ) : (
@@ -107,10 +123,10 @@ export const CityMapPanel: React.FC<CityMapPanelProps> = ({ destination, places 
               <li key={p.id}>
                 <button
                   type="button"
-                  onClick={() => setEditing({ place: p })}
+                  onClick={() => setPinTarget({ ...p })}
                   className="we-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
                 >
-                  <MapPin className="h-3.5 w-3.5" strokeWidth={1.5} /> Add pin: {p.name}
+                  <MapPin className="h-3.5 w-3.5" strokeWidth={1.5} /> Find pin: {p.name}
                 </button>
               </li>
             ))}

@@ -30,6 +30,7 @@ interface InteractiveMapProps {
   routePlaceIds?: string[];
   heightClass?: string;
   showWalkingFilter?: boolean;
+  showSearch?: boolean;
   centerOverride?: { lat: number; lng: number; zoom?: number };
 }
 
@@ -64,6 +65,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   routePlaceIds,
   heightClass = 'h-[460px]',
   showWalkingFilter = true,
+  showSearch = true,
   centerOverride,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -299,7 +301,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     <div className="space-y-3">
       {/* Map controls toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="relative flex-1 min-w-[200px]">
+        {showSearch && <div className="relative flex-1 min-w-[200px]">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#57534E] dark:text-[#A8A29E]" strokeWidth={1.5} />
           <input
             type="search"
@@ -309,7 +311,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             aria-label="Search mapped places"
             className="we-input w-full py-2 pl-9 pr-3 text-sm"
           />
-        </div>
+        </div>}
         <div className="flex items-center gap-2.5">
           <button
             type="button"
