@@ -18,6 +18,7 @@ import type {
   SavedPlace,
   Trip,
   UserPreferences,
+  ResearchItem,
   VisaStayLog,
 } from '../types/nomad';
 import { createInitialAppState } from '../data/seedData';
@@ -50,6 +51,7 @@ import {
   sanitizePlaceForCloudSync,
   sanitizeSettingsForCloudSync,
   sanitizeTripForCloudSync,
+  sanitizeResearchItemForCloudSync,
   sanitizeVisaLogForCloudSync,
   toValidFirestoreDocId,
   type CloudMigrationPreview,
@@ -127,7 +129,8 @@ function countPendingChanges(changes: SyncChangeSet): number {
     changes.lifestylePlans.length +
     changes.trips.length +
     changes.expenses.length +
-    changes.visaLogs.length
+    changes.visaLogs.length +
+    changes.researchItems.length
   );
 }
 
@@ -148,6 +151,7 @@ function mergeChangeSets(base: SyncChangeSet, addition: SyncChangeSet): SyncChan
     trips: upsertById(base.trips, addition.trips),
     expenses: upsertById(base.expenses, addition.expenses),
     visaLogs: upsertById(base.visaLogs, addition.visaLogs),
+    researchItems: upsertById(base.researchItems, addition.researchItems),
   };
 }
 
@@ -205,6 +209,8 @@ interface NomadContextValue {
   deleteExpenseFromTrip: (tripId: string, expenseId: string) => void;
   upsertVisaLog: (log: VisaStayLog) => void;
   deleteVisaLog: (logId: string) => void;
+  upsertResearchItem: (item: ResearchItem) => void;
+  deleteResearchItem: (itemId: string) => void;
   updateExchangeRates: (config: ExchangeRatesConfig) => void;
   resetToDemoData: () => void;
   clearAllLocalData: () => void;
@@ -1302,6 +1308,42 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           const changes = createEmptyChangeSet();
           changes.visaLogs.push(rec);
           void pushChangesToCloud(changes, [`visaLogs:${rec.id}`]);
+        }
+      },
+      upsertResearchItem: (item) => {
+        const now = new Date().toISOString();
+        setState((prev) => {
+          const idx = prev.researchItems.findIndex((r) => r.id === item.id);
+          const next = [...prev.researchItems];
+          if (idx >= 0) next[idx] = item;
+          else next.unshift(item);
+          return { ...prev, researchItems: next };
+        });
+        const rec = sanitizeResearchItemForCloudSync(item, false, now);
+        const changes = createEmptyChangeSet();
+        changes.researchItems.push(rec);
+        void pushChangesToCloud(changes, [`researchItems:${rec.id}`]);
+      },
+      deleteResearchItem: (itemId) => {
+        const now = new Date().toISOString();
+        const existingItem = stateRef.current.researchItems.find((r) => r.id === itemId);
+        setState((prev) => ({
+          ...prev,
+          researchItems: prev.researchItems.filter((r) => r.id !== itemId),
+        }));
+        const safeId = toValidFirestoreDocId(itemId, 'research');
+        updateSyncMeta((prev) => ({
+          ...prev,
+          tombstones: {
+            ...prev.tombstones,
+            researchItems: { ...prev.tombstones.researchItems, [safeId]: now },
+          },
+        }));
+        if (existingItem) {
+          const rec = sanitizeResearchItemForCloudSync(existingItem, true, now);
+          const changes = createEmptyChangeSet();
+          changes.researchItems.push(rec);
+          void pushChangesToCloud(changes, [`researchItems:${rec.id}`]);
         }
       },
       updateExchangeRates: (config) => {

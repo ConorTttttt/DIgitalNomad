@@ -2,13 +2,16 @@
 
 All notable changes to NomadHQ are documented in this file.
 
-## Unreleased — Country Pages
+## Unreleased — Country Pages & Research Inbox
 
 ### Added
+- **Research inbox (`ResearchPanel.tsx`, `research.ts`)**: save links and ideas under **Explore → Inbox**, from Quick Save or a phone share, then sort them into a country or city. Items also appear on those pages. Linked pages are never fetched. Adds `NomadAppState.researchItems` (older data and backups load with an empty inbox) and a `researchItems` cloud collection. **Publish `firestore.rules` before running this version with Cloud Sync on**, or sync stops with an error until you do; local data is kept.
+- **MCP tools**: `list_research` and `save_research`.
 - **Country pages in Explore (`CountriesPanel.tsx`, `countries.ts`)**: every country has a page with notes, visa details, its cities and the places saved there. Cities, islands and areas can be added without a trip, and removed again if no trip or lifestyle plan uses them. Country notes and saves reuse `destinationMeta` with a `country-…` ID, so there is no schema or rules change.
 - **MCP tools**: `get_country` and `add_destination`.
 
 ### Fixed
+- **More than 250 synced records of one type (`firestoreSyncService.ts`)**: the extra records disappeared from the device. The limit is now 5,000.
 - **Edits made after enabling Cloud Sync were not uploaded (`NomadContext.tsx`)**: the outbox was read before the edit was added to it, then cleared, while the app showed "Cloud Synced". Edits are now queued immediately and uploaded one batch at a time.
 
 ## Unreleased — AI Assistant Connection (MCP)

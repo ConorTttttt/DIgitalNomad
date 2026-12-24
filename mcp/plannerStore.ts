@@ -23,7 +23,7 @@ import {
 } from './firestoreClient';
 
 /** Records these tools can change. Preferences and notes are read-only here. */
-const EDITABLE = ['customDestinations', 'savedPlaces', 'trips', 'expenses'] as const;
+const EDITABLE = ['customDestinations', 'savedPlaces', 'trips', 'expenses', 'researchItems'] as const;
 const COLLECTIONS = [...EDITABLE, 'settings', 'destinationMeta', 'collections', 'lifestylePlans', 'visaLogs'] as const;
 const MAX_HISTORY = 20;
 const MAX_ATTEMPTS = 3;

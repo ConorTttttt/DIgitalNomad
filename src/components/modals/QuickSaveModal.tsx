@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Check, Link2, Search, Share2, Sparkles, X } from 'lucide-react';
+import { newResearchItem, parseResearchText } from '../../utils/research';
 import { useNomad } from '../../context/NomadContext';
 import type {
   BookingProviderName,
@@ -42,7 +43,7 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
   initialSharePayload,
   onSaved,
 }) => {
-  const { state, allDestinations, upsertSavedPlace } = useNomad();
+  const { state, allDestinations, upsertSavedPlace, upsertResearchItem } = useNomad();
 
   const [urlInput, setUrlInput] = useState('');
   const [extracting, setExtracting] = useState(false);
@@ -731,13 +732,25 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
             />
           </label>
 
-          <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
             <button
               type="button"
               onClick={onClose}
               className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               Cancel
+            </button>
+            <button
+              type="button"
+              disabled={!name.trim() && !urlInput.trim()}
+              onClick={() => {
+                const parsedText = parseResearchText(`${name} ${urlInput}`);
+                upsertResearchItem(newResearchItem({ ...parsedText, notes: notes.trim().slice(0, 5000) }));
+                onClose();
+              }}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              Save to research inbox
             </button>
             <button
               type="submit"

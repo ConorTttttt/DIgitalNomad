@@ -61,6 +61,7 @@ function makeEmptyUserState(name = 'Nomad Tester'): NomadAppState {
     lifestylePlans: [],
     trips: [],
     visaLogs: [],
+    researchItems: [],
   };
 }
 

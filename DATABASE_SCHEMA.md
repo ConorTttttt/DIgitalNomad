@@ -22,6 +22,7 @@ All cloud data is isolated under `/users/{userId}` where `{userId}` strictly equ
 | `/users/{userId}/trips/{tripId}` | `TripRecord` | Multi-stay trip itineraries (`name`, `description`, `stays`). Expenses are stored separately below. |
 | `/users/{userId}/expenses/{expenseId}` | `ExpenseRecord` | Individual trip expenses (`tripId`, `stayId`, `category`, `description`, `amount`, `currency`, `date`). Creating an expense requires parent `trips/{tripId}` to exist (or be created in the same batch). |
 | `/users/{userId}/visaLogs/{logId}` | `VisaLogRecord` | User-entered visa stay duration logs (`country`, `entryDate`, `exitDate`, `countingRule`, `maxAllowedDays`, `notes`). |
+| `/users/{userId}/researchItems/{itemId}` | `ResearchItemRecord` | Links and ideas to research (`title`, `url`, `notes`, `country`, `destinationId`, `addedAt`). `''` means not set. |
 
 ---
 
@@ -54,5 +55,5 @@ To comply with Google Maps Platform / Places API (New) storage and retention ter
 
 - All string fields enforce explicit maximum lengths (e.g., `name <= 200`, `notes <= 10,000`, `address <= 400`, `website <= 1,000`).
 - All arrays enforce explicit item caps (`providerLinks <= 30`, `photoUrls <= 20`, `tags <= 30`, `collectionIds <= 50`, `stays <= 60`, `items <= 100`).
-- All client queries filter by `where('ownerId', '==', uid)` and bound reads with `limit(250)`.
+- All client queries filter by `where('ownerId', '==', uid)` and bound reads with `limit(5000)`.
 - Initial migrations and multi-record edits use chunked `writeBatch` commits (`<= 350` ops/batch) to minimise Spark free-tier write usage.

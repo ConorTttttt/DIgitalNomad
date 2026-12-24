@@ -8,6 +8,7 @@ import {
   ShieldAlert,
   X,
 } from 'lucide-react';
+import { AddResearch, ResearchList } from './ResearchPanel';
 import { useNomad } from '../../context/NomadContext';
 import type { Destination } from '../../types/nomad';
 import { convertWorkingHours } from '../../utils/timezoneEngine';
@@ -88,6 +89,7 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
   if (!destination || !match || !workGMT || !workSummer) return null;
 
   const isSaved = state.savedDestinationIds.includes(destination.id);
+  const research = state.researchItems.filter((r) => r.destinationId === destination.id);
   const cityPlaces = state.savedPlaces.filter(
     (p) =>
       p.destinationId === destination.id ||
@@ -259,6 +261,12 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
                     className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm font-normal text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                   />
                 </label>
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Research ({research.length})</h3>
+                <AddResearch country={destination.country} destinationId={destination.id} />
+                <ResearchList items={research} />
               </div>
             </div>
           )}

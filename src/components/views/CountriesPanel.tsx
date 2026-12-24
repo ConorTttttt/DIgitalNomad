@@ -11,6 +11,7 @@ import {
   placeIsInCity,
   type CountryRecord,
 } from '../../utils/countries';
+import { AddResearch, ResearchList } from './ResearchPanel';
 import { PLACE_CATEGORY_META, remoteWorkPermissionMeta, SemanticLabel } from '../shared/StatusText';
 
 const CARD = 'rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111B2E]';
@@ -35,10 +36,10 @@ interface CountriesPanelProps {
 
 export const CountriesPanel: React.FC<CountriesPanelProps> = ({ selectedId, onSelect, ...actions }) => {
   const { state, allDestinations } = useNomad();
-  const { savedPlaces, savedDestinationIds, destinationNotes } = state;
+  const { savedPlaces, savedDestinationIds, destinationNotes, researchItems } = state;
   const countries = useMemo(
-    () => buildCountries({ savedPlaces, savedDestinationIds, destinationNotes }, allDestinations),
-    [savedPlaces, savedDestinationIds, destinationNotes, allDestinations]
+    () => buildCountries({ savedPlaces, savedDestinationIds, destinationNotes, researchItems }, allDestinations),
+    [savedPlaces, savedDestinationIds, destinationNotes, researchItems, allDestinations]
   );
   const selected = countries.find((c) => c.id === selectedId);
 
@@ -59,7 +60,8 @@ const CountryList: React.FC<{ countries: CountryRecord[]; onSelect: (id: string)
 }) => {
   const [search, setSearch] = useState('');
   const q = search.trim().toLowerCase();
-  const hasContent = (c: CountryRecord) => c.saved || c.notes || c.cities.length > 0 || c.places.length > 0;
+  const hasContent = (c: CountryRecord) =>
+    c.saved || c.notes || c.cities.length > 0 || c.places.length > 0 || c.research.length > 0;
   // Searching covers the whole world; otherwise only countries with something in them are listed.
   const visible = countries
     .filter((c) =>
@@ -106,6 +108,7 @@ const CountryList: React.FC<{ countries: CountryRecord[]; onSelect: (id: string)
                   </span>
                   <span className="mt-1.5 block text-xs text-slate-500 dark:text-slate-400">
                     {plural(c.cities.length, 'city', 'cities')} · {plural(c.places.length, 'saved place', 'saved places')}
+                    {c.research.length > 0 && ` · ${plural(c.research.length, 'research item', 'research items')}`}
                     {c.notes && ' · Has notes'}
                   </span>
                 </span>
@@ -313,6 +316,12 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, onBack, onOpenDestin
             );
           })}
         </ul>
+      </section>
+
+      <section className="space-y-3">
+        <h3 className={HEADING}>Research ({country.research.length})</h3>
+        <AddResearch country={country.name} />
+        <ResearchList items={country.research} />
       </section>
 
       {cityless.length > 0 && (

@@ -105,7 +105,7 @@ async function request(url: string, idToken: string, body?: unknown): Promise<un
   }
   if (status === 'NOT_FOUND') return null;
   if (status === 'PERMISSION_DENIED') {
-    throw new Error('Firestore refused this: a value is not allowed by the security rules, or the sign-in is no longer valid.');
+    throw new Error('Firestore refused this: a value is not allowed by the security rules, the latest firestore.rules have not been published, or the sign-in is no longer valid.');
   }
   if (status === 'RESOURCE_EXHAUSTED') throw new Error('The free daily Firestore quota has been reached. Try again tomorrow.');
   throw new Error(`Firestore request failed (${status}).`);

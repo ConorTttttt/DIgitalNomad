@@ -826,6 +826,7 @@ export function createInitialAppState(): NomadAppState {
     lifestylePlans: DEMO_LIFESTYLE_PLANS,
     trips: DEMO_TRIPS,
     visaLogs: DEMO_VISA_LOGS,
+    researchItems: [],
     exchangeRates: DEFAULT_DEMO_EXCHANGE_RATES,
   };
 }

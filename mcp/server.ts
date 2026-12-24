@@ -14,6 +14,7 @@ import type {
 } from '../src/types/nomad';
 import { CURRENCY_SYMBOLS } from '../src/utils/budgetEngine';
 import { buildCountries, countryId, createDestination, isCountryId } from '../src/utils/countries';
+import { newResearchItem } from '../src/utils/research';
 import { resolveDestinations } from '../src/utils/resolveDestinations';
 import { evaluateDestinationMatch } from '../src/utils/destinationScoring';
 import { calculateNights, validateTripAdvisories } from '../src/utils/tripValidator';
@@ -139,6 +140,7 @@ server.registerTool(
         .filter((c) => c.saved)
         .map((c) => c.name),
       savedPlaceCount: s.savedPlaces.length,
+      unsortedResearchCount: s.researchItems.filter((r) => !r.country).length,
       visaStayLogs: s.visaLogs,
     });
   }
@@ -199,7 +201,7 @@ server.registerTool(
   },
   async ({ country }) => {
     const s = await loadState();
-    const { name, saved, notes, cities, places } = find(
+    const { name, saved, notes, cities, places, research } = find(
       buildCountries(s, resolveDestinations(s)),
       countryId(country),
       'country'
@@ -217,6 +219,7 @@ server.registerTool(
         immigration: d.immigration,
       })),
       places: places.map((p) => ({ id: p.id, name: p.name, category: p.category, city: p.city, status: p.status })),
+      research,
     });
   }
 );
@@ -483,6 +486,53 @@ server.registerTool(
         };
         s.savedPlaces.unshift(place);
         return place;
+      })
+    )
+);
+
+server.registerTool(
+  'list_research',
+  {
+    description: 'Links and ideas the user saved to look into. Items without a country are waiting to be sorted.',
+    inputSchema: { unsortedOnly: z.boolean().default(false) },
+    annotations: READ,
+  },
+  async ({ unsortedOnly }) => reply((await loadState()).researchItems.filter((r) => !unsortedOnly || !r.country))
+);
+
+server.registerTool(
+  'save_research',
+  {
+    description:
+      'Save a link, idea or finding to the research inbox, or update one by passing researchId. Set country, and destinationId for one city, to sort it.',
+    inputSchema: {
+      researchId: z.string().optional().describe('Omit to create a new item'),
+      title: z.string().trim().min(1).max(300).optional(),
+      url: webUrl.optional(),
+      notes: z.string().trim().max(5000).optional(),
+      country: name.optional(),
+      destinationId: z.string().optional().describe('Also sets the country'),
+    },
+    annotations: DESTRUCTIVE,
+  },
+  async ({ researchId, ...input }) =>
+    reply(
+      await editState(`Saved research "${input.title ?? researchId}"`, (s) => {
+        const fields = given(input);
+        if (input.destinationId) {
+          const destination = findDestination(s, input.destinationId);
+          if (input.country && countryId(input.country) !== countryId(destination.country)) {
+            throw new Error(`${destination.city} is in ${destination.country}, not ${input.country}.`);
+          }
+          fields.country = destination.country;
+        } else if (input.country) {
+          fields.destinationId = '';
+        }
+        if (researchId) return Object.assign(find(s.researchItems, researchId, 'research item'), fields);
+        if (!input.title) throw new Error('A new research item needs a title.');
+        const item = newResearchItem({ ...fields, title: input.title });
+        s.researchItems.unshift(item);
+        return item;
       })
     )
 );

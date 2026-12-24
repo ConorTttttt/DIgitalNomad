@@ -26,6 +26,7 @@ AI edits appear on every device with Cloud Sync on, usually within a second or t
 | --- | --- |
 | `get_overview`, `search_destinations`, `get_destination`, `get_country`, `get_trip`, `list_saved_places` | Read your planner |
 | `create_trip`, `add_stay`, `update_stay`, `remove_stay`, `add_expense` | Plan trips |
+| `list_research`, `save_research` | Read, add and sort research inbox items |
 | `add_destination` | Add a city or area to any country |
 | `save_place` | Add or update a place |
 | `update_destination_info` | Correct visa, cost, season or safety facts; needs a source link and date |

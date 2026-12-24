@@ -392,6 +392,32 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    // Text fields are always present, with '' meaning none, so clearing one syncs.
+    function isValidResearchItem(data, userId, itemId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'url', 'notes', 'country', 'destinationId',
+          'addedAt', 'deleted', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'url', 'notes', 'country', 'destinationId',
+          'addedAt', 'deleted', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == itemId &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        data.url is string && data.url.size() <= 2000 &&
+        (data.url == '' || data.url.matches('^[hH][tT][tT][pP][sS]?://.*$')) &&
+        data.notes is string && data.notes.size() <= 5000 &&
+        data.country is string && data.country.size() <= 120 &&
+        data.destinationId is string && data.destinationId.size() <= 128 &&
+        isValidIsoTimestamp(data.addedAt) &&
+        data.deleted is bool &&
+        isValidIsoTimestamp(data.clientUpdatedAt) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // =========================================================================
     // User Root & Record-Level Subcollections
     // =========================================================================
@@ -696,6 +722,37 @@ service cloud.firestore {
           );
 
         allow delete: if isVerifiedOwner(userId) && isValidId(logId) &&
+          existing().ownerId == request.auth.uid && hasUserProfile(userId);
+      }
+
+      // 10. Research Inbox
+      match /researchItems/{itemId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(itemId) && hasUserProfile(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(itemId) &&
+          isValidResearchItem(incoming(), userId, itemId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserProfileAfter(userId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(itemId) &&
+          isValidResearchItem(incoming(), userId, itemId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasUserProfile(userId) && (
+            // Action: Edit, sort or soft-delete
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'url', 'notes', 'country', 'destinationId',
+              'addedAt', 'deleted', 'clientUpdatedAt', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(itemId) &&
           existing().ownerId == request.auth.uid && hasUserProfile(userId);
       }
     }

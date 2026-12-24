@@ -1,6 +1,6 @@
 import { ALL_INITIAL_DESTINATIONS } from '../data/destinations';
 import { parseDestinationResearchImport } from '../services/storageAdapter';
-import type { ConfidenceLevel, CurrencyCode, Destination, NomadAppState, SavedPlace } from '../types/nomad';
+import type { ConfidenceLevel, CurrencyCode, Destination, NomadAppState, ResearchItem, SavedPlace } from '../types/nomad';
 
 const ISO_CODES =
   'AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GF GH GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PF PG PH PK PL PR PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VN VU WS XK YE ZA ZM ZW'.split(' ');
@@ -16,6 +16,7 @@ export interface CountryRecord {
   name: string;
   cities: Destination[];
   places: SavedPlace[];
+  research: ResearchItem[];
   saved: boolean;
   notes: string;
 }
@@ -37,7 +38,7 @@ export function countryId(name: string): string {
 
 /** Every country in the world, plus any other country name already used in the planner, A to Z. */
 export function buildCountries(
-  state: Pick<NomadAppState, 'savedPlaces' | 'savedDestinationIds' | 'destinationNotes'>,
+  state: Pick<NomadAppState, 'savedPlaces' | 'savedDestinationIds' | 'destinationNotes' | 'researchItems'>,
   destinations: Destination[]
 ): CountryRecord[] {
   const byId = new Map<string, CountryRecord>();
@@ -51,6 +52,7 @@ export function buildCountries(
         name,
         cities: [],
         places: [],
+        research: [],
         saved: state.savedDestinationIds.includes(id),
         notes: state.destinationNotes[id] ?? '',
       };
@@ -61,6 +63,7 @@ export function buildCountries(
   WORLD_COUNTRIES.forEach(get);
   for (const d of destinations) get(d.country).cities.push(d);
   for (const p of state.savedPlaces) if (p.country.trim()) get(p.country).places.push(p);
+  for (const r of state.researchItems) if (r.country.trim()) get(r.country).research.push(r);
   for (const c of byId.values()) c.cities.sort((a, b) => a.city.localeCompare(b.city));
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

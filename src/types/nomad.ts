@@ -537,6 +537,17 @@ export interface ExchangeRatesConfig {
   ratesFromGBP: Record<CurrencyCode, number>;
 }
 
+/** A link or idea to look into. Text fields are '' rather than missing, so clearing one syncs. */
+export interface ResearchItem {
+  id: string;
+  title: string;
+  url: string;
+  notes: string;
+  country: string; // '' = not sorted yet
+  destinationId: string; // '' = applies to the whole country
+  addedAt: string;
+}
+
 export interface NomadAppState {
   version: number;
   theme: 'light' | 'dark';
@@ -549,5 +560,6 @@ export interface NomadAppState {
   lifestylePlans: LifestylePlan[];
   trips: Trip[];
   visaLogs: VisaStayLog[];
+  researchItems: ResearchItem[];
   exchangeRates: ExchangeRatesConfig;
 }

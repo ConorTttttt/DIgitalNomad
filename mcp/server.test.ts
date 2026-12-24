@@ -171,9 +171,26 @@ test(
     await ok('undo_last_change');
     assert.equal((await ok('get_country', { country: 'Georgia' })).cities.length, 0);
 
+    // Research inbox: save unsorted, then sort into a city.
+    const idea = await ok('save_research', { title: 'Best cafés', url: 'https://example.com/a?b=1' });
+    assert.equal((await ok('list_research', { unsortedOnly: true })).length, 1);
+    await ok('save_research', { researchId: idea.id, destinationId: 'bangkok' });
+    assert.equal((await ok('list_research', { unsortedOnly: true })).length, 0);
+    assert.equal((await ok('get_country', { country: 'Thailand' })).research[0].title, 'Best cafés');
+    await ok('save_research', { researchId: idea.id, country: 'Thailand' });
+    assert.equal((await loadState()).researchItems[0].destinationId, '');
+    assert.ok((await call('save_research', { title: 'x', country: 'Japan', destinationId: 'bangkok' })).error);
+    const { deleted: _d, clientUpdatedAt: _u, ...valid } = (await readCollection('researchItems')).get(idea.id)!.fields;
+    for (const bad of [{ url: 'javascript:alert(1)' }, { title: '' }, { notes: 'x'.repeat(5001) }, { extra: 1 }]) {
+      const fields = { ...valid, id: 'bad', deleted: false, clientUpdatedAt: new Date().toISOString(), ...bad };
+      for (const key of ['ownerId', 'createdAt', 'updatedAt'] as const) delete (fields as Record<string, unknown>)[key];
+      await assert.rejects(commitWrites([{ path: 'researchItems/bad', fields, updateTime: null }]), /refused/);
+    }
+
     // Someone else signing in sees none of it.
     await createProfile(await connectAs(`other-${Date.now()}@example.com`));
     assert.equal((await loadState()).trips.length, 0);
+    assert.equal((await loadState()).researchItems.length, 0);
     assert.match((await call('undo_last_change')).text, /different account/);
   }
 );

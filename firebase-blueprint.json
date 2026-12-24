@@ -751,6 +751,83 @@
         "updatedAt"
       ]
     },
+    "ResearchItemRecord": {
+      "title": "ResearchItemRecord",
+      "description": "A link or idea to research. Empty strings mean not set.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "destinationId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "url",
+        "notes",
+        "country",
+        "destinationId",
+        "addedAt",
+        "deleted",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "VisaLogRecord": {
       "title": "VisaLogRecord",
       "description": "User-entered visa stay duration log entry.",
@@ -871,6 +948,10 @@
     "/users/{userId}/visaLogs/{logId}": {
       "schema": { "$ref": "#/entities/VisaLogRecord" },
       "description": "User-entered visa stay logs."
+    },
+    "/users/{userId}/researchItems/{itemId}": {
+      "schema": { "$ref": "#/entities/ResearchItemRecord" },
+      "description": "Links and ideas to research, optionally attached to a country or city."
     }
   }
 }

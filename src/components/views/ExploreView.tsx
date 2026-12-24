@@ -9,6 +9,7 @@ import {
   Upload,
   Check,
   Globe2,
+  Inbox,
   AlertTriangle,
 } from 'lucide-react';
 import { useNomad } from '../../context/NomadContext';
@@ -17,6 +18,7 @@ import { evaluateDestinationMatch } from '../../utils/destinationScoring';
 import { formatMoney } from '../../utils/budgetEngine';
 import { parseDestinationResearchImport } from '../../services/storageAdapter';
 import { CountriesPanel } from './CountriesPanel';
+import { ResearchInbox } from './ResearchPanel';
 import { InteractiveMap } from '../shared/InteractiveMap';
 import {
   climateTone,
@@ -43,7 +45,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   onSavePlace,
 }) => {
   const { state, allDestinations, toggleSaveDestination, importCustomDestinations } = useNomad();
-  const [subTab, setSubTab] = useState<'countries' | 'discover' | 'calendar' | 'compare' | 'import'>('countries');
+  const [subTab, setSubTab] = useState<'countries' | 'inbox' | 'discover' | 'calendar' | 'compare' | 'import'>('countries');
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
 
   // Filter controls
@@ -71,6 +73,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   const [importText, setImportText] = useState('');
   const [importFormat, setImportFormat] = useState<'csv' | 'json'>('csv');
   const [importStatus, setImportStatus] = useState('');
+
+  const unsortedCount = state.researchItems.filter((r) => !r.country).length;
 
   const countries = useMemo(() => {
     const set = new Set(
@@ -213,6 +217,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
         <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
           {[
             { id: 'countries', label: 'Countries', icon: Globe2 },
+            { id: 'inbox', label: unsortedCount ? `Inbox (${unsortedCount})` : 'Inbox', icon: Inbox },
             { id: 'discover', label: 'Discover', icon: Search },
             { id: 'calendar', label: 'Seasonal Calendar', icon: Calendar },
             { id: 'compare', label: `Compare (${compareIds.length})`, icon: Columns },
@@ -246,6 +251,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           onSavePlace={onSavePlace}
         />
       )}
+
+      {subTab === 'inbox' && <ResearchInbox />}
 
       {/* DISCOVER TAB */}
       {subTab === 'discover' && (

@@ -60,6 +60,7 @@ const SYNC_SCOPE_ITEMS = [
   'Lifestyle plans',
   'Trips & individual expenses',
   'Visa stay logs',
+  'Research inbox',
   'Profile, theme & exchange rates',
 ];
 
