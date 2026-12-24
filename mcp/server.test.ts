@@ -162,6 +162,15 @@ test(
     assert.equal(after.name, 'Renamed on phone');
     assert.equal(after.stays[0].notes, '');
 
+    // Research a country with no trip planned.
+    const newCity = { city: 'Tbilisi', country: 'Georgia', timeZone: 'Asia/Tbilisi', localCurrency: 'USD' };
+    const added = await ok('add_destination', newCity);
+    assert.ok((await call('add_destination', newCity)).error, 'no duplicates');
+    const georgia = await ok('get_country', { country: 'georgia' });
+    assert.deepEqual(georgia.cities.map((c: { id: string }) => c.id), [added.id]);
+    await ok('undo_last_change');
+    assert.equal((await ok('get_country', { country: 'Georgia' })).cities.length, 0);
+
     // Someone else signing in sees none of it.
     await createProfile(await connectAs(`other-${Date.now()}@example.com`));
     assert.equal((await loadState()).trips.length, 0);

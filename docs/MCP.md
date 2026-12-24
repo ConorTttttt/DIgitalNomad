@@ -24,8 +24,9 @@ AI edits appear on every device with Cloud Sync on, usually within a second or t
 
 | Tools | Purpose |
 | --- | --- |
-| `get_overview`, `search_destinations`, `get_destination`, `get_trip`, `list_saved_places` | Read your planner |
+| `get_overview`, `search_destinations`, `get_destination`, `get_country`, `get_trip`, `list_saved_places` | Read your planner |
 | `create_trip`, `add_stay`, `update_stay`, `remove_stay`, `add_expense` | Plan trips |
+| `add_destination` | Add a city or area to any country |
 | `save_place` | Add or update a place |
 | `update_destination_info` | Correct visa, cost, season or safety facts; needs a source link and date |
 | `undo_last_change` | Undo recent AI edits, up to 20 |
@@ -37,7 +38,7 @@ Notes:
 - **Connect AI assistant** only appears when the app runs on the same computer. It saves a sign-in key and the undo history in `~/.nomadhq`, readable only by your user account. The key gives access to your planner, so never share or commit it.
 - **Disconnect AI assistant** deletes both. Signing out of the app does not.
 - If another device changes a record at the same moment, the AI edit is retried on the new version rather than overwriting it.
-- Preferences, notes on destinations, collections, lifestyle plans and visa logs are read-only for the AI.
+- Preferences, notes on countries and cities, collections, lifestyle plans and visa logs are read-only for the AI.
 - Set `NOMADHQ_DATA_DIR` to use another folder, for both the app and the MCP server.
 
 ## Testing

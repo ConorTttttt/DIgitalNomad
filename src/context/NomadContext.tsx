@@ -190,6 +190,7 @@ interface NomadContextValue {
   toggleSaveDestination: (destinationId: string) => void;
   setDestinationNote: (destinationId: string, note: string) => void;
   importCustomDestinations: (newDests: Destination[]) => void;
+  deleteCustomDestination: (destinationId: string) => void;
   upsertSavedPlace: (place: SavedPlace) => void;
   deleteSavedPlace: (placeId: string) => void;
   upsertCollection: (collection: PlaceCollection) => void;
@@ -256,12 +257,11 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const updateSyncMeta = useCallback(
     (updater: (prev: PersistedSyncMeta) => PersistedSyncMeta) => {
-      setSyncMeta((prev) => {
-        const next = updater(prev);
-        syncMetaRef.current = next;
-        saveSyncMeta(next);
-        return next;
-      });
+      // Applied immediately: React may defer a state updater, and callers read the outbox next.
+      const next = updater(syncMetaRef.current);
+      syncMetaRef.current = next;
+      saveSyncMeta(next);
+      setSyncMeta(next);
     },
     []
   );
@@ -374,57 +374,61 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   // Push record-level changes to Cloud Firestore (or queue locally when offline)
+  const pushQueueRef = useRef<Promise<void>>(Promise.resolve());
   const pushChangesToCloud = useCallback(
-    async (addition: SyncChangeSet, touchedKeys: string[]) => {
+    (addition: SyncChangeSet, touchedKeys: string[]) => {
       if (!user || !syncMetaRef.current.enabledByUid[user.uid]) return;
 
       // Mark keys dirty and merge into local outbox immediately
-      let mergedOutbox = createEmptyChangeSet();
-      updateSyncMeta((prev) => {
-        mergedOutbox = mergeChangeSets(prev.pendingChanges, addition);
-        const nextDirty = Array.from(new Set([...prev.dirtyKeys, ...touchedKeys]));
-        return {
-          ...prev,
-          dirtyKeys: nextDirty,
-          pendingChanges: mergedOutbox,
-        };
-      });
+      updateSyncMeta((prev) => ({
+        ...prev,
+        dirtyKeys: Array.from(new Set([...prev.dirtyKeys, ...touchedKeys])),
+        pendingChanges: mergeChangeSets(prev.pendingChanges, addition),
+      }));
 
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        setStatus('offline_queued');
-        return;
-      }
-
-      setStatus('syncing');
-      try {
-        const nextKnown = await commitRecordChanges(
-          user.uid,
-          user.displayName,
-          mergedOutbox,
-          knownDocKeysRef.current
-        );
-        knownDocKeysRef.current = nextKnown;
-        const nowIso = new Date().toISOString();
-        updateSyncMeta((prev) => ({
-          ...prev,
-          lastSyncedAt: nowIso,
-          dirtyKeys: prev.dirtyKeys.filter((k) => !touchedKeys.includes(k)),
-          pendingChanges: createEmptyChangeSet(),
-        }));
-        setError(null);
-        setStatus((prev) => (prev === 'conflict' ? 'conflict' : 'synced'));
-      } catch (err) {
-        const msg = formatFirestoreErrorMessage(err);
-        if (
-          msg.toLowerCase().includes('offline') ||
-          (typeof navigator !== 'undefined' && !navigator.onLine)
-        ) {
+      const flushOutbox = async () => {
+        const outbox = syncMetaRef.current.pendingChanges;
+        if (countPendingChanges(outbox) === 0 || !syncMetaRef.current.enabledByUid[user.uid]) return;
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
           setStatus('offline_queued');
-        } else {
-          setError(msg);
-          setStatus('error');
+          return;
         }
-      }
+
+        setStatus('syncing');
+        try {
+          knownDocKeysRef.current = await commitRecordChanges(
+            user.uid,
+            user.displayName,
+            outbox,
+            knownDocKeysRef.current
+          );
+          updateSyncMeta((prev) => ({
+            ...prev,
+            lastSyncedAt: new Date().toISOString(),
+            // Edits made during the upload stay queued for the next flush
+            ...(prev.pendingChanges === outbox && {
+              dirtyKeys: [],
+              pendingChanges: createEmptyChangeSet(),
+            }),
+          }));
+          setError(null);
+          setStatus((prev) => (prev === 'conflict' ? 'conflict' : 'synced'));
+        } catch (err) {
+          const msg = formatFirestoreErrorMessage(err);
+          if (
+            msg.toLowerCase().includes('offline') ||
+            (typeof navigator !== 'undefined' && !navigator.onLine)
+          ) {
+            setStatus('offline_queued');
+          } else {
+            setError(msg);
+            setStatus('error');
+          }
+        }
+      };
+
+      // One upload at a time, so an edit never races the creation of the same record
+      pushQueueRef.current = pushQueueRef.current.then(flushOutbox);
     },
     [user, updateSyncMeta]
   );
@@ -940,6 +944,46 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           const rec = sanitizeCustomDestinationForCloudSync(d, false, now);
           changes.customDestinations.push(rec);
           keys.push(`customDestinations:${rec.id}`);
+        }
+        void pushChangesToCloud(changes, keys);
+      },
+      deleteCustomDestination: (destinationId) => {
+        const now = new Date().toISOString();
+        const prev = stateRef.current;
+        const existing = prev.customDestinations.find((d) => d.id === destinationId);
+        if (!existing) return;
+        const { [destinationId]: _note, ...destinationNotes } = prev.destinationNotes;
+        const hadMeta = prev.savedDestinationIds.includes(destinationId) || _note !== undefined;
+        setState({
+          ...prev,
+          customDestinations: prev.customDestinations.filter((d) => d.id !== destinationId),
+          savedDestinationIds: prev.savedDestinationIds.filter((id) => id !== destinationId),
+          destinationNotes,
+        });
+        const rec = sanitizeCustomDestinationForCloudSync(existing, true, now);
+        updateSyncMeta((meta) => ({
+          ...meta,
+          tombstones: {
+            ...meta.tombstones,
+            customDestinations: { ...meta.tombstones.customDestinations, [rec.id]: now },
+            ...(hadMeta && {
+              destinationMeta: { ...meta.tombstones.destinationMeta, [rec.id]: now },
+            }),
+          },
+        }));
+        const changes = createEmptyChangeSet();
+        changes.customDestinations.push(rec);
+        const keys = [`customDestinations:${rec.id}`];
+        if (hadMeta) {
+          changes.destinationMeta.push({
+            id: rec.id,
+            destinationId: rec.id,
+            saved: false,
+            personalNotes: '',
+            deleted: true,
+            clientUpdatedAt: now,
+          });
+          keys.push(`destinationMeta:${rec.id}`);
         }
         void pushChangesToCloud(changes, keys);
       },

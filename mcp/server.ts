@@ -13,6 +13,7 @@ import type {
   Trip,
 } from '../src/types/nomad';
 import { CURRENCY_SYMBOLS } from '../src/utils/budgetEngine';
+import { buildCountries, countryId, createDestination, isCountryId } from '../src/utils/countries';
 import { resolveDestinations } from '../src/utils/resolveDestinations';
 import { evaluateDestinationMatch } from '../src/utils/destinationScoring';
 import { calculateNights, validateTripAdvisories } from '../src/utils/tripValidator';
@@ -133,7 +134,10 @@ server.registerTool(
         stays: t.stays.map((x) => `${x.city}, ${x.country}: ${x.arrivalDate} to ${x.departureDate}`),
       })),
       lifestylePlans: s.lifestylePlans.map((p) => ({ id: p.id, name: p.name, city: p.city })),
-      savedDestinationIds: s.savedDestinationIds,
+      savedDestinationIds: s.savedDestinationIds.filter((id) => !isCountryId(id)),
+      savedCountries: buildCountries(s, [])
+        .filter((c) => c.saved)
+        .map((c) => c.name),
       savedPlaceCount: s.savedPlaces.length,
       visaStayLogs: s.visaLogs,
     });
@@ -184,6 +188,37 @@ server.registerTool(
     annotations: READ,
   },
   async ({ destinationId }) => reply(findDestination(await loadState(), destinationId))
+);
+
+server.registerTool(
+  'get_country',
+  {
+    description: "One country's research: the user's notes, its cities and the places saved there. Works for any country.",
+    inputSchema: { country: z.string().trim().min(1).max(120) },
+    annotations: READ,
+  },
+  async ({ country }) => {
+    const s = await loadState();
+    const { name, saved, notes, cities, places } = find(
+      buildCountries(s, resolveDestinations(s)),
+      countryId(country),
+      'country'
+    );
+    return reply({
+      name,
+      saved,
+      notes,
+      cities: cities.map((d) => ({
+        id: d.id,
+        city: d.city,
+        summary: d.summary,
+        personalNotes: d.personalNotes,
+        dataStatus: d.dataStatus,
+        immigration: d.immigration,
+      })),
+      places: places.map((p) => ({ id: p.id, name: p.name, category: p.category, city: p.city, status: p.status })),
+    });
+  }
 );
 
 server.registerTool(
@@ -448,6 +483,30 @@ server.registerTool(
         };
         s.savedPlaces.unshift(place);
         return place;
+      })
+    )
+);
+
+server.registerTool(
+  'add_destination',
+  {
+    description:
+      'Add a city, island or area to a country so it can be researched. No trip is needed. Then record sourced facts with update_destination_info.',
+    inputSchema: {
+      city: name,
+      country: name,
+      timeZone: z.enum(Intl.supportedValuesOf('timeZone') as [string, ...string[]]).describe('IANA time zone'),
+      localCurrency: currency.describe('Local currency, or the closest one the app supports'),
+      summary: text.optional().describe('Why the user is interested'),
+    },
+    annotations: WRITE,
+  },
+  async (input) =>
+    reply(
+      await editState(`Added ${input.city}, ${input.country}`, (s) => {
+        const destination = createDestination(input, resolveDestinations(s));
+        s.customDestinations.push(destination);
+        return destination;
       })
     )
 );

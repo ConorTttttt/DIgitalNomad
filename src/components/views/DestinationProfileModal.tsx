@@ -42,12 +42,14 @@ interface DestinationProfileModalProps {
   destination: Destination | null;
   onClose: () => void;
   onQuickSaveInCity: (city: string, country: string) => void;
+  onOpenCountry: (country: string) => void;
 }
 
 export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = ({
   destination,
   onClose,
   onQuickSaveInCity,
+  onOpenCountry,
 }) => {
   const { state, toggleSaveDestination, setDestinationNote } = useNomad();
   const [tab, setTab] = useState<ProfileTab>('overview');
@@ -159,6 +161,13 @@ export const DestinationProfileModal: React.FC<DestinationProfileModalProps> = (
         {/* Status strip */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-5 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900/70">
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenCountry(destination.country)}
+              className="font-semibold text-teal-700 underline dark:text-teal-400"
+            >
+              All of {destination.country}
+            </button>
             <SemanticLabel tone={destination.dataStatus === 'demonstration' ? 'teal' : 'grey'}>
               {destination.dataStatus === 'demonstration' ? 'Demonstration data' : 'Awaiting research'}
             </SemanticLabel>

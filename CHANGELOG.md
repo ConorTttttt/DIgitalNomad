@@ -2,6 +2,15 @@
 
 All notable changes to NomadHQ are documented in this file.
 
+## Unreleased — Country Pages
+
+### Added
+- **Country pages in Explore (`CountriesPanel.tsx`, `countries.ts`)**: every country has a page with notes, visa details, its cities and the places saved there. Cities, islands and areas can be added without a trip, and removed again if no trip or lifestyle plan uses them. Country notes and saves reuse `destinationMeta` with a `country-…` ID, so there is no schema or rules change.
+- **MCP tools**: `get_country` and `add_destination`.
+
+### Fixed
+- **Edits made after enabling Cloud Sync were not uploaded (`NomadContext.tsx`)**: the outbox was read before the edit was added to it, then cleared, while the app showed "Cloud Synced". Edits are now queued immediately and uploaded one batch at a time.
+
 ## Unreleased — AI Assistant Connection (MCP)
 
 ### Added

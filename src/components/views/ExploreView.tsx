@@ -8,6 +8,7 @@ import {
   Search,
   Upload,
   Check,
+  Globe2,
   AlertTriangle,
 } from 'lucide-react';
 import { useNomad } from '../../context/NomadContext';
@@ -15,6 +16,7 @@ import type { Continent, Destination, SavedPlace } from '../../types/nomad';
 import { evaluateDestinationMatch } from '../../utils/destinationScoring';
 import { formatMoney } from '../../utils/budgetEngine';
 import { parseDestinationResearchImport } from '../../services/storageAdapter';
+import { CountriesPanel } from './CountriesPanel';
 import { InteractiveMap } from '../shared/InteractiveMap';
 import {
   climateTone,
@@ -29,11 +31,19 @@ const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'S
 
 interface ExploreViewProps {
   onOpenDestination: (destinationId: string) => void;
+  countryId: string | null;
+  onSelectCountry: (countryId: string | null) => void;
+  onSavePlace: (city: string, country: string) => void;
 }
 
-export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) => {
+export const ExploreView: React.FC<ExploreViewProps> = ({
+  onOpenDestination,
+  countryId,
+  onSelectCountry,
+  onSavePlace,
+}) => {
   const { state, allDestinations, toggleSaveDestination, importCustomDestinations } = useNomad();
-  const [subTab, setSubTab] = useState<'discover' | 'calendar' | 'compare' | 'import'>('discover');
+  const [subTab, setSubTab] = useState<'countries' | 'discover' | 'calendar' | 'compare' | 'import'>('countries');
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
 
   // Filter controls
@@ -133,7 +143,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
 
   const mapAsPlaces: SavedPlace[] = useMemo(
     () =>
-      filtered.map(({ dest }) => ({
+      // Cities added without coordinates are stored as 0,0
+      filtered.filter(({ dest }) => dest.lat !== 0 || dest.lng !== 0).map(({ dest }) => ({
         id: dest.id,
         name: `${dest.city}, ${dest.country}`,
         category: dest.hasBeaches ? 'beach' : dest.hasMountains ? 'hiking_trail' : 'tourist_attraction',
@@ -195,12 +206,13 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
             Explore Destinations
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Asia &amp; South America research database ({allDestinations.length} cities; exploratory destinations separated; unknowns clearly marked).
+            Open a country to see its cities, or research somewhere new ({allDestinations.length} cities so far; unknowns clearly marked).
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
           {[
+            { id: 'countries', label: 'Countries', icon: Globe2 },
             { id: 'discover', label: 'Discover', icon: Search },
             { id: 'calendar', label: 'Seasonal Calendar', icon: Calendar },
             { id: 'compare', label: `Compare (${compareIds.length})`, icon: Columns },
@@ -225,6 +237,15 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ onOpenDestination }) =
           })}
         </div>
       </div>
+
+      {subTab === 'countries' && (
+        <CountriesPanel
+          selectedId={countryId}
+          onSelect={onSelectCountry}
+          onOpenDestination={onOpenDestination}
+          onSavePlace={onSavePlace}
+        />
+      )}
 
       {/* DISCOVER TAB */}
       {subTab === 'discover' && (
