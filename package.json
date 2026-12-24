@@ -8,7 +8,7 @@
     "start": "node server.ts",
     "build": "vite build",
     "mcp": "tsx mcp/server.ts",
-    "test": "tsx --test src/utils/*.test.ts mcp/*.test.ts firestore.rules.test.ts",
+    "test": "tsx --test src/utils/*.test.ts src/services/*.test.ts mcp/*.test.ts firestore.rules.test.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"

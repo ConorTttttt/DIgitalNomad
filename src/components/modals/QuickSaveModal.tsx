@@ -429,19 +429,22 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="quick-save-title"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs overflow-y-auto"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-[#161513]/65 p-4 backdrop-blur-xs overflow-y-auto"
     >
-      <div className="my-6 w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-[#0F172A]">
-        <div className="flex items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
+      <div className="we-card my-6 w-full max-w-xl p-6 shadow-2xl">
+        <div className="flex items-center justify-between gap-4 border-b border-[#E2DDD5] pb-4 dark:border-[#332F2A]">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-600/10 text-teal-700 dark:text-teal-400">
-              <Link2 className="h-4 w-4" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#2F5D50]/12 text-[#2F5D50] dark:bg-[#52947E]/15 dark:text-[#52947E]">
+              <Link2 className="h-4 w-4" strokeWidth={1.5} />
             </div>
             <div>
-              <h2 id="quick-save-title" className="text-base font-bold text-slate-900 dark:text-white">
+              <h2
+                id="quick-save-title"
+                className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB]"
+              >
                 Quick Save Place or Link
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
                 Booking.com, Airbnb, Hostelworld, Agoda, Google Maps, Reddit, Instagram, or direct sites.
               </p>
             </div>
@@ -450,22 +453,25 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close Quick Save modal"
-            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+            className="rounded-[10px] p-2 text-[#57534E] hover:bg-[#EFECE6] transition-colors duration-150 dark:text-[#A8A29E] dark:hover:bg-[#2A2723]"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
 
         {initialSharePayload && (
-          <div className="mt-3 space-y-1 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-900 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-200">
+          <div className="mt-3 space-y-1 rounded-xl border border-[#2F5D50]/25 bg-[#2F5D50]/10 px-3 py-2.5 text-xs text-[#1C1917] dark:border-[#52947E]/30 dark:bg-[#52947E]/15 dark:text-[#F5F2EB]">
             <div className="flex items-start gap-2">
-              <Share2 className="h-4 w-4 shrink-0 mt-0.5 text-teal-600" />
+              <Share2
+                className="h-4 w-4 shrink-0 mt-0.5 text-[#2F5D50] dark:text-[#52947E]"
+                strokeWidth={1.5}
+              />
               <span>
                 <strong>Shared via PWA Share Target</strong> — review the extracted link, title, and notes below before saving locally.
               </span>
             </div>
             {isSharedShortGoogleMapsLink && (
-              <p className="pl-6 text-[11px] text-teal-800/90 dark:text-teal-300">
+              <p className="pl-6 text-[11px] text-[#57534E] dark:text-[#A8A29E]">
                 Short Google Maps links (maps.app.goo.gl) do not expose coordinates. Save as unpinned, use Google Places Search to attach a verified Place ID, or pin manually on OpenStreetMap later.
               </p>
             )}
@@ -475,15 +481,18 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
         {/* Step 1: URL Paste & Extract (Manual Fallback) + Optional Google Places Lookup */}
         <form onSubmit={handleExtract} className="mt-4 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor="quick-save-url-input" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="quick-save-url-input"
+              className="text-xs font-medium text-[#57534E] dark:text-[#A8A29E]"
+            >
               Paste external link (manual paste-link fallback)
             </label>
             <button
               type="button"
               onClick={() => setShowPlacesLookup((s) => !s)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline dark:text-teal-400"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#2F5D50] hover:underline dark:text-[#52947E]"
             >
-              <Search className="h-3.5 w-3.5" />
+              <Search className="h-3.5 w-3.5" strokeWidth={1.5} />
               {showPlacesLookup ? 'Hide Google Places Search' : 'Search Google Places'}
             </button>
           </div>
@@ -494,21 +503,21 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="https://www.google.com/maps/place/... or Booking.com / Airbnb link"
-              className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="we-input flex-1 px-3 py-2 text-sm"
             />
             <button
               type="submit"
               disabled={extracting}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F1E36] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-teal-600 dark:hover:bg-teal-500 whitespace-nowrap"
+              className="we-btn-secondary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:opacity-50 whitespace-nowrap"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <Sparkles className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
               {extracting ? 'Reading…' : 'Extract'}
             </button>
           </div>
         </form>
 
         {showPlacesLookup && (
-          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
+          <div className="mt-3 we-subsurface border border-[#E2DDD5] p-3.5 dark:border-[#332F2A]">
             <GooglePlacesSearchPanel
               compact
               actionLabel="Fill form"
@@ -518,22 +527,30 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
         )}
 
         {parsed && (
-          <div className="mt-3 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-2 text-xs text-teal-900 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-200">
+          <div className="mt-3 rounded-xl border border-[#2F5D50]/25 bg-[#2F5D50]/10 px-3 py-2 text-xs text-[#2F5D50] dark:border-[#52947E]/30 dark:bg-[#52947E]/15 dark:text-[#52947E]">
             <strong>{parsed.platform}</strong> detected
-            {googlePlaceId ? ` · Verified Place ID: ${googlePlaceId}` : parsed.externalId ? ` · ID: ${parsed.externalId}` : ''}. {parsed.extractionNote}
+            {googlePlaceId
+              ? ` · Verified Place ID: ${googlePlaceId}`
+              : parsed.externalId
+                ? ` · ID: ${parsed.externalId}`
+                : ''}
+            . {parsed.extractionNote}
           </div>
         )}
 
         {error && (
-          <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+          <div className="mt-3 rounded-xl border border-[#B91C1C]/25 bg-[#B91C1C]/8 px-3 py-2 text-xs text-[#B91C1C] dark:border-[#EF4444]/30 dark:bg-[#EF4444]/12 dark:text-[#EF4444]">
             {error}
           </div>
         )}
 
         {duplicates.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-start justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          <div className="mt-3 flex flex-wrap items-start justify-between gap-2 rounded-xl border border-[#B45309]/25 bg-[#B45309]/8 px-3 py-2.5 text-xs text-[#1C1917] dark:border-[#F59E0B]/30 dark:bg-[#F59E0B]/10 dark:text-[#F5F2EB]">
             <div className="flex items-start gap-2 flex-1 min-w-[200px]">
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+              <AlertTriangle
+                className="h-4 w-4 shrink-0 mt-0.5 text-[#B45309] dark:text-[#F59E0B]"
+                strokeWidth={1.5}
+              />
               <div>
                 Possible duplicate of <strong>{duplicates[0].name}</strong> ({duplicates[0].city}).{' '}
                 {canAttachToDuplicate
@@ -547,7 +564,7 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
               <button
                 type="button"
                 onClick={handleAttachLinkToExisting}
-                className="rounded-md bg-amber-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-800 whitespace-nowrap"
+                className="rounded-[10px] bg-[#B45309] px-2.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 transition-opacity duration-150 whitespace-nowrap dark:bg-[#F59E0B] dark:text-[#161513]"
               >
                 Attach link to existing place
               </button>
@@ -558,7 +575,7 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
         {/* Step 2: Editable Confirmation Form */}
         <form onSubmit={handleConfirmSave} className="mt-4 space-y-3.5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Place name *
               <input
                 type="text"
@@ -566,15 +583,15 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Nimman Loft Apartment"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               />
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Category
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as PlaceCategory)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               >
                 {Object.entries(PLACE_CATEGORY_META).map(([key, meta]) => (
                   <option key={key} value={key}>
@@ -586,38 +603,38 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               City
               <input
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               />
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Country
               <input
                 type="text"
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               />
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Neighbourhood
               <input
                 type="text"
                 value={neighbourhood}
                 onChange={(e) => setNeighbourhood(e.target.value)}
                 placeholder="e.g. Nimman"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               />
             </label>
           </div>
 
           <div className="grid grid-cols-3 gap-3">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Quoted price
               <input
                 type="number"
@@ -626,27 +643,43 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
                 placeholder="e.g. 475"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm font-mono tabular-nums"
               />
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Currency
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm font-mono"
               >
-                {(['GBP', 'USD', 'EUR', 'THB', 'VND', 'MYR', 'IDR', 'JPY', 'COP', 'ARS', 'BRL'] as CurrencyCode[]).map((c) => (
-                  <option key={c} value={c}>{c}</option>
+                {(
+                  [
+                    'GBP',
+                    'USD',
+                    'EUR',
+                    'THB',
+                    'VND',
+                    'MYR',
+                    'IDR',
+                    'JPY',
+                    'COP',
+                    'ARS',
+                    'BRL',
+                  ] as CurrencyCode[]
+                ).map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
                 ))}
               </select>
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Frequency
               <select
                 value={frequency}
                 onChange={(e) => setFrequency(e.target.value as PricingFrequency)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               >
                 <option value="month">Per month</option>
                 <option value="week">Per week</option>
@@ -659,36 +692,40 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Collection
               <select
                 value={collectionId}
                 onChange={(e) => setCollectionId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               >
                 <option value="">No collection</option>
                 {state.collections.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
                 ))}
               </select>
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Link to trip (optional)
               <select
                 value={tripId}
                 onChange={(e) => setTripId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               >
                 <option value="">Not linked to a trip</option>
                 {state.trips.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name}</option>
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
                 ))}
               </select>
             </label>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Latitude (optional)
               <input
                 type="number"
@@ -699,10 +736,10 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
                   setCoordsOrigin('user_manual');
                 }}
                 placeholder="Unpinned if blank"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm font-mono tabular-nums"
               />
             </label>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
               Longitude (optional)
               <input
                 type="number"
@@ -713,30 +750,30 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
                   setCoordsOrigin('user_manual');
                 }}
                 placeholder="Unpinned if blank"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm font-mono tabular-nums"
               />
             </label>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="text-[11px] text-[#57534E] dark:text-[#A8A29E]">
             Leave coordinates blank if unknown — NomadHQ never guesses pins. You can drop a pin on the map anytime via Edit Place.
           </p>
 
-          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+          <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
             Personal notes
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Wi-Fi speed check, noise level, desk quality, cancellation notes…"
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="we-input mt-1 w-full px-3 py-2 text-sm"
             />
           </label>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#E2DDD5] pt-4 dark:border-[#332F2A]">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="we-btn-secondary px-4 py-2 text-sm"
             >
               Cancel
             </button>
@@ -748,15 +785,15 @@ export const QuickSaveModal: React.FC<QuickSaveModalProps> = ({
                 upsertResearchItem(newResearchItem({ ...parsedText, notes: notes.trim().slice(0, 5000) }));
                 onClose();
               }}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="we-btn-secondary px-4 py-2 text-sm disabled:opacity-60"
             >
               Save to research inbox
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+              className="we-btn-primary inline-flex items-center gap-1.5 px-5 py-2 text-sm"
             >
-              <Check className="h-4 w-4" />
+              <Check className="h-4 w-4" strokeWidth={1.5} />
               Confirm &amp; Save Place
             </button>
           </div>

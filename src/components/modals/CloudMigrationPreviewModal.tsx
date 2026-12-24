@@ -73,24 +73,24 @@ export const CloudMigrationPreviewModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="cloud-migration-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161513]/65 p-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
+      <div className="we-card w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl">
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-100 bg-white/95 px-6 py-4 backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/95">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#E2DDD5] bg-[#FFFFFF]/95 px-6 py-4 backdrop-blur-xs dark:border-[#332F2A] dark:bg-[#201E1B]/95">
           <div>
             <div className="flex items-center gap-2">
-              <Cloud className="h-5 w-5 text-teal-600" />
+              <Cloud className="h-5 w-5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
               <h2
                 id="cloud-migration-title"
-                className="font-display text-lg font-bold text-slate-900 dark:text-white"
+                className="font-display text-lg font-bold text-[#1C1917] dark:text-[#F5F2EB]"
               >
                 Cloud Sync Migration Preview
               </h2>
             </div>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-xs text-[#57534E] dark:text-[#A8A29E]">
               Review exactly how your local browser data merges with{' '}
-              <span className="font-semibold text-slate-700 dark:text-slate-200">
+              <span className="font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
                 {user?.email || 'your Google account'}
               </span>
               . Nothing is overwritten until you confirm.
@@ -101,84 +101,84 @@ export const CloudMigrationPreviewModal: React.FC = () => {
             disabled={migrationLoading}
             onClick={closeMigrationPreview}
             aria-label="Close migration preview"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+            className="rounded-[10px] p-1.5 text-[#57534E] hover:bg-[#EFECE6] hover:text-[#1C1917] dark:text-[#A8A29E] dark:hover:bg-[#2A2723]"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
 
         <div className="space-y-5 p-6">
           {/* Summary Grid */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-teal-200/80 bg-teal-50/70 p-3 dark:border-teal-900 dark:bg-teal-950/30">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-teal-700 dark:text-teal-300">
-                <CloudUpload className="h-3.5 w-3.5" />
+            <div className="rounded-[12px] border border-[#2F5D50]/25 bg-[#2F5D50]/10 p-3 dark:border-[#52947E]/30 dark:bg-[#52947E]/15">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#2F5D50] dark:text-[#52947E]">
+                <CloudUpload className="h-3.5 w-3.5" strokeWidth={1.5} />
                 Upload to cloud
               </div>
-              <p className="mt-1 text-xl font-bold tabular-nums text-teal-900 dark:text-teal-100">
+              <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[#1C1917] dark:text-[#F5F2EB]">
                 {migrationPreview.totalToUpload}
               </p>
             </div>
-            <div className="rounded-xl border border-sky-200/80 bg-sky-50/70 p-3 dark:border-sky-900 dark:bg-sky-950/30">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-sky-700 dark:text-sky-300">
-                <CloudDownload className="h-3.5 w-3.5" />
+            <div className="rounded-[12px] border border-[#E2DDD5] bg-[#EFECE6]/80 p-3 dark:border-[#332F2A] dark:bg-[#2A2723]">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E]">
+                <CloudDownload className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
                 Pull to device
               </div>
-              <p className="mt-1 text-xl font-bold tabular-nums text-sky-900 dark:text-sky-100">
+              <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[#1C1917] dark:text-[#F5F2EB]">
                 {migrationPreview.totalToDownload}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+            <div className="rounded-[12px] border border-[#E2DDD5] bg-[#EFECE6]/80 p-3 dark:border-[#332F2A] dark:bg-[#2A2723]">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E]">
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
                 Already matched
               </div>
-              <p className="mt-1 text-xl font-bold tabular-nums text-slate-900 dark:text-white">
+              <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[#1C1917] dark:text-[#F5F2EB]">
                 {migrationPreview.identicalCount}
               </p>
             </div>
-            <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-3 dark:border-amber-900 dark:bg-amber-950/30">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
-                <AlertTriangle className="h-3.5 w-3.5" />
+            <div className="rounded-[12px] border border-[#B45309]/25 bg-[#B45309]/10 p-3 dark:border-[#F59E0B]/30 dark:bg-[#F59E0B]/15">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#B45309] dark:text-[#F59E0B]">
+                <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.5} />
                 Conflicts
               </div>
-              <p className="mt-1 text-xl font-bold tabular-nums text-amber-900 dark:text-amber-100">
+              <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[#1C1917] dark:text-[#F5F2EB]">
                 {migrationPreview.conflicts.length}
               </p>
             </div>
           </div>
 
           {/* Demo Data & Duplicate Prevention Options */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-2.5 dark:border-slate-800 dark:bg-slate-800/40">
-            <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+          <div className="rounded-[12px] border border-[#E2DDD5] bg-[#EFECE6]/60 p-4 space-y-2.5 dark:border-[#332F2A] dark:bg-[#2A2723]/60">
+            <label className="flex items-start gap-2.5 text-xs text-[#1C1917] dark:text-[#F5F2EB] cursor-pointer">
               <input
                 type="checkbox"
                 checked={excludeDemoOnMigration}
                 onChange={(e) => setExcludeDemoOnMigration(e.target.checked)}
-                className="mt-0.5 rounded border-slate-300 text-teal-600"
+                className="mt-0.5 h-4 w-4 rounded accent-[#2F5D50] dark:accent-[#52947E]"
               />
               <span>
                 <span className="font-semibold">
                   Exclude UK demonstration seed records from initial cloud upload
                 </span>{' '}
                 {migrationPreview.demoRecordsSkipped > 0 && (
-                  <span className="text-slate-500 dark:text-slate-400">
+                  <span className="text-[#57534E] dark:text-[#A8A29E]">
                     ({migrationPreview.demoRecordsSkipped} demo records skipped)
                   </span>
                 )}
-                <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="block text-[11px] text-[#57534E] dark:text-[#A8A29E]">
                   Prevents sample demo places and trips from cluttering your personal synced account.
                 </span>
               </span>
             </label>
 
             {migrationPreview.duplicates.length > 0 && (
-              <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-200 cursor-pointer pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
+              <label className="flex items-start gap-2.5 text-xs text-[#1C1917] dark:text-[#F5F2EB] cursor-pointer pt-2 border-t border-[#E2DDD5] dark:border-[#332F2A]">
                 <input
                   type="checkbox"
                   checked={skipDuplicates}
                   onChange={(e) => setSkipDuplicates(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-300 text-teal-600"
+                  className="mt-0.5 h-4 w-4 rounded accent-[#2F5D50] dark:accent-[#52947E]"
                 />
                 <span>
                   <span className="font-semibold">
@@ -186,7 +186,7 @@ export const CloudMigrationPreviewModal: React.FC = () => {
                     {migrationPreview.duplicates.length === 1 ? 'record' : 'records'} instead of
                     uploading copies
                   </span>
-                  <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                  <span className="block text-[11px] text-[#57534E] dark:text-[#A8A29E]">
                     Extra local notes, provider links, and collection memberships are merged
                     non-destructively into the matching cloud record.
                   </span>
@@ -198,26 +198,26 @@ export const CloudMigrationPreviewModal: React.FC = () => {
           {/* Domain Breakdown */}
           {activeDomains.length > 0 && (
             <div className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#57534E] dark:text-[#A8A29E]">
                 Record-Level Breakdown
               </h3>
-              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+              <div className="divide-y divide-[#E2DDD5] rounded-[12px] border border-[#E2DDD5] dark:divide-[#332F2A] dark:border-[#332F2A]">
                 {activeDomains.map((key) => (
                   <div
                     key={key}
                     className="flex items-center justify-between px-3.5 py-2.5 text-xs"
                   >
-                    <span className="font-medium text-slate-700 dark:text-slate-200">
+                    <span className="font-medium text-[#1C1917] dark:text-[#F5F2EB]">
                       {DOMAIN_LABELS[key]}
                     </span>
-                    <div className="flex items-center gap-3 tabular-nums">
+                    <div className="flex items-center gap-3 font-mono tabular-nums">
                       {migrationPreview.localOnlyCounts[key] > 0 && (
-                        <span className="text-teal-700 dark:text-teal-300 font-semibold">
+                        <span className="text-[#2F5D50] dark:text-[#52947E] font-semibold">
                           +{migrationPreview.localOnlyCounts[key]} upload
                         </span>
                       )}
                       {migrationPreview.remoteOnlyCounts[key] > 0 && (
-                        <span className="text-sky-700 dark:text-sky-300 font-semibold">
+                        <span className="text-[#57534E] dark:text-[#A8A29E] font-semibold">
                           +{migrationPreview.remoteOnlyCounts[key]} pull
                         </span>
                       )}
@@ -231,24 +231,24 @@ export const CloudMigrationPreviewModal: React.FC = () => {
           {/* Duplicate Details */}
           {migrationPreview.duplicates.length > 0 && (
             <div className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <Copy className="h-3.5 w-3.5 text-teal-600" />
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#57534E] dark:text-[#A8A29E] flex items-center gap-1.5">
+                <Copy className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
                 Duplicate Prevention Matches
               </h3>
               <div className="space-y-1.5">
                 {migrationPreview.duplicates.map((dup) => (
                   <div
                     key={`${dup.entityType}:${dup.localId}`}
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-800/50"
+                    className="rounded-[10px] border border-[#E2DDD5] bg-[#EFECE6]/60 px-3 py-2 text-xs dark:border-[#332F2A] dark:bg-[#2A2723]/60"
                   >
-                    <span className="font-semibold text-slate-800 dark:text-slate-100">
+                    <span className="font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
                       {dup.localLabel}
                     </span>{' '}
-                    <span className="text-slate-500">matches cloud record</span>{' '}
-                    <span className="font-semibold text-slate-800 dark:text-slate-100">
+                    <span className="text-[#57534E] dark:text-[#A8A29E]">matches cloud record</span>{' '}
+                    <span className="font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
                       {dup.cloudLabel}
                     </span>{' '}
-                    <span className="text-[11px] text-teal-700 dark:text-teal-400">
+                    <span className="text-[11px] text-[#2F5D50] dark:text-[#52947E]">
                       ({dup.reason})
                     </span>
                   </div>
@@ -260,8 +260,8 @@ export const CloudMigrationPreviewModal: React.FC = () => {
           {/* Conflict Resolution List */}
           {migrationPreview.conflicts.length > 0 && (
             <div className="space-y-2.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
-                <AlertTriangle className="h-3.5 w-3.5" />
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#B45309] dark:text-[#F59E0B] flex items-center gap-1.5">
+                <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.5} />
                 Choose Resolution for {migrationPreview.conflicts.length} Differing{' '}
                 {migrationPreview.conflicts.length === 1 ? 'Record' : 'Records'}
               </h3>
@@ -271,30 +271,30 @@ export const CloudMigrationPreviewModal: React.FC = () => {
                   return (
                     <div
                       key={conflict.key}
-                      className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 space-y-2.5 dark:border-amber-900/70 dark:bg-amber-950/20"
+                      className="rounded-[12px] border border-[#B45309]/25 bg-[#B45309]/8 p-3.5 space-y-2.5 dark:border-[#F59E0B]/30 dark:bg-[#F59E0B]/12"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-slate-900 dark:text-white">
+                        <span className="text-xs font-bold text-[#1C1917] dark:text-[#F5F2EB]">
                           {conflict.label}
                         </span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <span className="text-[11px] text-[#57534E] dark:text-[#A8A29E]">
                           {DOMAIN_LABELS[conflict.entityType]}
                         </span>
                       </div>
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
-                        <div className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
-                          <p className="font-semibold text-slate-700 dark:text-slate-200">
+                        <div className="rounded-[10px] border border-[#E2DDD5] bg-[#FFFFFF] p-2.5 dark:border-[#332F2A] dark:bg-[#201E1B]">
+                          <p className="font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
                             This device ({conflict.localUpdatedAt.slice(0, 16).replace('T', ' ')})
                           </p>
-                          <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                          <p className="mt-0.5 text-[#57534E] dark:text-[#A8A29E]">
                             {conflict.localSummary}
                           </p>
                         </div>
-                        <div className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
-                          <p className="font-semibold text-slate-700 dark:text-slate-200">
+                        <div className="rounded-[10px] border border-[#E2DDD5] bg-[#FFFFFF] p-2.5 dark:border-[#332F2A] dark:bg-[#201E1B]">
+                          <p className="font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
                             Cloud ({conflict.cloudUpdatedAt.slice(0, 16).replace('T', ' ')})
                           </p>
-                          <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                          <p className="mt-0.5 text-[#57534E] dark:text-[#A8A29E]">
                             {conflict.cloudSummary}
                           </p>
                         </div>
@@ -316,10 +316,8 @@ export const CloudMigrationPreviewModal: React.FC = () => {
                             onClick={() =>
                               setResolutions((prev) => ({ ...prev, [conflict.key]: opt.id }))
                             }
-                            className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
-                              chosen === opt.id
-                                ? 'border-teal-600 bg-teal-600 text-white'
-                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                            className={`px-3 py-1.5 text-[11px] font-semibold ${
+                              chosen === opt.id ? 'we-chip-sage' : 'we-chip-neutral'
                             }`}
                           >
                             {opt.label}
@@ -334,8 +332,8 @@ export const CloudMigrationPreviewModal: React.FC = () => {
           )}
 
           {/* Third-Party API Compliance Notice */}
-          <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-3.5 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">
-            <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600" />
+          <div className="flex items-start gap-2.5 rounded-[12px] border border-[#2F5D50]/25 bg-[#2F5D50]/10 p-3.5 text-xs text-[#2F5D50] dark:border-[#52947E]/30 dark:bg-[#52947E]/15 dark:text-[#52947E]">
+            <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.5} />
             <div>
               <p className="font-semibold">Privacy & Third-Party API Compliance Enforced</p>
               <p className="mt-0.5 text-[11px] opacity-90">
@@ -353,12 +351,12 @@ export const CloudMigrationPreviewModal: React.FC = () => {
         </div>
 
         {/* Footer Actions */}
-        <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 bg-white/95 px-6 py-4 backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/95">
+        <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2.5 border-t border-[#E2DDD5] bg-[#FFFFFF]/95 px-6 py-4 backdrop-blur-xs dark:border-[#332F2A] dark:bg-[#201E1B]/95">
           <button
             type="button"
             disabled={migrationLoading}
             onClick={closeMigrationPreview}
-            className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="we-btn-secondary px-4 py-2 text-xs font-semibold"
           >
             Cancel (Stay Local-Only)
           </button>
@@ -366,9 +364,9 @@ export const CloudMigrationPreviewModal: React.FC = () => {
             type="button"
             disabled={migrationLoading}
             onClick={() => void confirmMigrationAndEnableSync(resolutions, skipDuplicates)}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#0F1E36] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-teal-600 dark:hover:bg-teal-500"
+            className="we-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs disabled:opacity-60"
           >
-            <Cloud className="h-3.5 w-3.5" />
+            <Cloud className="h-3.5 w-3.5" strokeWidth={1.5} />
             {migrationLoading ? 'Synchronising…' : 'Confirm & Enable Cloud Sync'}
           </button>
         </div>

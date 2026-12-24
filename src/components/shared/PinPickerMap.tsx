@@ -27,7 +27,6 @@ export const PinPickerMap: React.FC<PinPickerMapProps> = ({
     !Number.isNaN(lat) &&
     !Number.isNaN(lng);
 
-  // Initialise Leaflet map once
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
@@ -66,24 +65,22 @@ export const PinPickerMap: React.FC<PinPickerMapProps> = ({
     };
   }, []);
 
-  // Re-centre when fallback city changes and no pin is placed yet
   useEffect(() => {
     const map = mapRef.current;
     if (!map || hasPin || !fallbackCenter) return;
     map.setView([fallbackCenter.lat, fallbackCenter.lng], 13, { animate: false });
   }, [fallbackCenter?.lat, fallbackCenter?.lng, hasPin]);
 
-  // Update marker position when coordinates change
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
     if (hasPin) {
       const icon = L.divIcon({
-        className: 'nomadhq-pin-picker-marker',
-        html: '<div style="width:26px;height:26px;border-radius:9999px;background:#0D9488;border:3px solid #ffffff;box-shadow:0 3px 10px rgba(15,30,54,0.35);"></div>',
-        iconSize: [26, 26],
-        iconAnchor: [13, 13],
+        className: 'we-map-marker-wrapper',
+        html: '<div class="we-map-pill we-map-pill-active"><span class="we-map-pill-dot" style="background:#FFFFFF;"></span><span>Pin</span></div>',
+        iconSize: [0, 0],
+        iconAnchor: [24, 14],
       });
 
       if (markerRef.current) {
@@ -99,21 +96,25 @@ export const PinPickerMap: React.FC<PinPickerMapProps> = ({
   }, [hasPin, lat, lng]);
 
   return (
-    <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50">
+    <div className="space-y-2 rounded-[12px] border border-[#E2DDD5] bg-[#EFECE6]/60 p-3 dark:border-[#332F2A] dark:bg-[#2A2723]/60">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
-          <MapPin className="h-3.5 w-3.5 text-teal-600" />
-          {hasPin
-            ? `Pinned at ${lat!.toFixed(5)}, ${lng!.toFixed(5)}`
-            : 'Unpinned — click anywhere on the map to set exact coordinates'}
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1C1917] dark:text-[#F5F2EB]">
+          <MapPin className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
+          {hasPin ? (
+            <span className="font-mono tabular-nums">
+              Pinned at {lat!.toFixed(5)}, {lng!.toFixed(5)}
+            </span>
+          ) : (
+            'Unpinned — click anywhere on the map to set exact coordinates'
+          )}
         </span>
         {hasPin && (
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            className="we-btn-secondary inline-flex items-center gap-1 px-2.5 py-1 text-[11px]"
           >
-            <MapPinOff className="h-3 w-3" />
+            <MapPinOff className="h-3 w-3" strokeWidth={1.5} />
             Clear pin
           </button>
         )}
@@ -121,9 +122,9 @@ export const PinPickerMap: React.FC<PinPickerMapProps> = ({
       <div
         ref={containerRef}
         data-testid="pin-picker-map"
-        className="h-44 w-full overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700"
+        className="h-44 w-full overflow-hidden rounded-[10px] border border-[#E2DDD5] dark:border-[#332F2A]"
       />
-      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+      <p className="text-[11px] text-[#57534E] dark:text-[#A8A29E]">
         Coordinates are never guessed automatically. Leave unpinned if you only want to save notes and links for now.
       </p>
     </div>

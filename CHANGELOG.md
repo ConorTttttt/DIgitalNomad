@@ -2,6 +2,21 @@
 
 All notable changes to NomadHQ are documented in this file.
 
+## Unreleased — Google Calendar, Live Exchange Rates & Redesign
+
+### Added
+- **Calendar (`CalendarView.tsx`, `PushTripToCalendarModal.tsx`, `googleCalendarService.ts`)**: month and agenda views of trips, `.ics` export, and an optional Google Calendar connection (`calendar.events` scope) that lists, adds and deletes events. The access token stays in memory. Fetched events are cached in `localStorage` only, and cleared on disconnect or **Delete All Local Data**.
+- **Live exchange rates (`exchangeRatesService.ts`)**: refreshed at most daily from the public `fawazahmed0/currency-api` files on jsDelivr, falling back to Cloudflare Pages. Manual rates are never overwritten. Live rates are not labelled as live in the cloud, because `firestore.rules` accepts only demonstration and manual modes.
+
+### Changed
+- **Warm editorial design** (`index.css`, all views), including the country pages and research inbox.
+
+### Fixed
+- **An empty cloud database could clear a device (`NomadContext.tsx`)**: with sync on, a missing cloud profile was read as every record having been deleted. Sync now pauses and leaves the device unchanged.
+- **The Firestore database ID was missing from `firebase-applet-config.json`**: the app would have used the `(default)` database instead of the one holding existing synced data. It has been restored.
+- **Changing the city on an existing record did not sync (`firestoreSyncService.ts`)**: `destinationId` was dropped from every update.
+- **Refreshed exchange rates were not always queued for Cloud Sync.**
+
 ## Unreleased — Country Pages & Research Inbox
 
 ### Added

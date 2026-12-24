@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { PlaceCategory, SavedPlace } from '../../types/nomad';
 import { PLACE_CATEGORY_META } from './StatusText';
+import { formatMoney } from '../../utils/budgetEngine';
 import {
   estimateTravelTimes,
   haversineDistanceKm,
@@ -25,10 +26,32 @@ interface InteractiveMapProps {
   theme: 'light' | 'dark';
   selectedPlaceId?: string;
   onSelectPlace?: (place: SavedPlace) => void;
-  routePlaceIds?: string[]; // Optional ordered route polyline (e.g., lifestyle plan or trip)
+  routePlaceIds?: string[];
   heightClass?: string;
   showWalkingFilter?: boolean;
   centerOverride?: { lat: number; lng: number; zoom?: number };
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildMarkerPillLabel(place: SavedPlace): string {
+  const matchTag = place.tags.find((t) => t.toLowerCase().includes('% match'));
+  if (place.price !== undefined && place.price > 0) {
+    const formatted = formatMoney(place.price, place.priceCurrency);
+    return matchTag ? `${formatted} · ${matchTag.replace(' match', '')}` : formatted;
+  }
+  if (matchTag) {
+    return `${place.city || place.name.split(',')[0]} · ${matchTag.replace(' match', '')}`;
+  }
+  const shortName = place.name.length > 16 ? `${place.name.slice(0, 15)}…` : place.name;
+  return shortName;
 }
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
@@ -48,7 +71,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
   const [categoryFilter, setCategoryFilter] = useState<PlaceCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [walkRadiusMin, setWalkRadiusMin] = useState<number>(15); // 5, 10, 15, 20 min
+  const [walkRadiusMin, setWalkRadiusMin] = useState<number>(15);
   const [geoMessage, setGeoMessage] = useState<string>('');
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
 
@@ -88,7 +111,6 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     ['apartment', 'hotel', 'hostel', 'coliving'].includes(selectedPlace.category) &&
     canPlotPlaceOnOpenStreetMap(selectedPlace);
 
-  // Walking radius in km (~4.8 km/h adjusted by 1.25 street factor => ~0.064 km/min straight-line)
   const walkRadiusKm = (walkRadiusMin / 60) * (4.8 / 1.25);
 
   const nearbyFacilities = useMemo(() => {
@@ -154,26 +176,26 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     }).addTo(map);
   }, [theme]);
 
-  // Render markers, walking circle, user pin, and optional route lines
+  // Render Warm Editorial floating price/match pill markers, walking circle, user pin, and optional route lines
   useEffect(() => {
     const map = mapInstanceRef.current;
     const layer = markersLayerRef.current;
     if (!map || !layer) return;
     layer.clearLayers();
 
-    // Walking radius ring when an accommodation is focused
+    const sageHex = theme === 'dark' ? '#52947E' : '#2F5D50';
+
     if (isAccommodationSelected && showWalkingFilter && selectedPlace && canPlotPlaceOnOpenStreetMap(selectedPlace)) {
       L.circle([selectedPlace.lat!, selectedPlace.lng!], {
         radius: walkRadiusKm * 1000,
-        color: '#0D9488',
+        color: sageHex,
         weight: 1.5,
         dashArray: '6 4',
-        fillColor: '#14B8A6',
+        fillColor: sageHex,
         fillOpacity: 0.1,
       }).addTo(layer);
     }
 
-    // Optional route polyline (e.g., Lifestyle Plan or Trip itinerary)
     if (routePlaceIds && routePlaceIds.length >= 2) {
       const coords = routePlaceIds
         .map((id) => places.find((p) => p.id === id))
@@ -181,29 +203,39 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         .map((p) => [p.lat!, p.lng!] as [number, number]);
       if (coords.length >= 2) {
         L.polyline(coords, {
-          color: '#0D9488',
-          weight: 3,
+          color: sageHex,
+          weight: 2.5,
           opacity: 0.85,
           dashArray: '6 6',
         }).addTo(layer);
       }
     }
 
-    // Category-specific markers
     const bounds: [number, number][] = [];
     for (const p of mappablePlaces) {
       if (p.lat === undefined || p.lng === undefined) continue;
       const meta = PLACE_CATEGORY_META[p.category];
       const isSelected = p.id === selectedPlaceId;
-      const size = isSelected ? 34 : 26;
+      const isSavedOrPriority = ['shortlisted', 'booked', 'visited', 'favourite'].includes(p.status);
+      const pillVariant = isSelected
+        ? 'we-map-pill-active'
+        : isSavedOrPriority
+          ? 'we-map-pill-saved'
+          : 'we-map-pill-surface';
+      const dotColor = isSelected ? '#FFFFFF' : isSavedOrPriority ? '#F5F2EB' : meta.hex;
+      const pillLabel = escapeHtml(buildMarkerPillLabel(p));
+
       const icon = L.divIcon({
-        className: 'nomadhq-marker',
-        html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${meta.hex};border:${isSelected ? '3px solid #FAF9F6' : '2px solid #ffffff'};box-shadow:0 3px 10px rgba(15,30,54,0.35);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;">${meta.label.slice(0, 1)}</div>`,
-        iconSize: [size, size],
-        iconAnchor: [size / 2, size / 2],
+        className: 'we-map-marker-wrapper',
+        html: `<div class="we-map-pill ${pillVariant}"><span class="we-map-pill-dot" style="background:${dotColor};"></span><span>${pillLabel}</span></div>`,
+        iconSize: [0, 0],
+        iconAnchor: [0, 14],
       });
-      const marker = L.marker([p.lat, p.lng], { icon }).addTo(layer);
-      marker.bindTooltip(`${p.name} (${meta.label})`, { direction: 'top', offset: [0, -12] });
+      const marker = L.marker([p.lat, p.lng], {
+        icon,
+        zIndexOffset: isSelected ? 600 : isSavedOrPriority ? 200 : 0,
+      }).addTo(layer);
+      marker.bindTooltip(`${p.name} (${meta.label})`, { direction: 'top', offset: [0, -14] });
       marker.on('click', () => {
         onSelectPlace?.(p);
       });
@@ -212,11 +244,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
     if (userCoords) {
       L.circleMarker([userCoords.lat, userCoords.lng], {
-        radius: 8,
-        color: '#2563EB',
-        fillColor: '#3B82F6',
-        fillOpacity: 0.9,
-        weight: 2,
+        radius: 7,
+        color: '#FFFFFF',
+        fillColor: theme === 'dark' ? '#EA580C' : '#C2410C',
+        fillOpacity: 1,
+        weight: 2.5,
       })
         .bindTooltip('Your current location')
         .addTo(layer);
@@ -227,7 +259,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     } else if (centerOverride) {
       map.setView([centerOverride.lat, centerOverride.lng], centerOverride.zoom ?? 13);
     } else if (bounds.length > 1) {
-      map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+      map.fitBounds(bounds, { padding: [44, 44], maxZoom: 15 });
     } else if (bounds.length === 1) {
       map.setView(bounds[0], 14);
     }
@@ -240,6 +272,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     routePlaceIds,
     userCoords,
     centerOverride,
+    theme,
   ]);
 
   const handleRequestLocation = () => {
@@ -278,67 +311,77 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       {/* Map controls toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#57534E] dark:text-[#A8A29E]" strokeWidth={1.5} />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search mapped places or neighbourhoods…"
             aria-label="Search mapped places"
-            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="we-input w-full py-2 pl-9 pr-3 text-sm"
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={handleRequestLocation}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap"
+            className="we-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap"
           >
-            <LocateFixed className="h-3.5 w-3.5 text-teal-600" />
+            <LocateFixed className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
             My Location
           </button>
-          <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+          <span className="font-mono text-xs text-[#57534E] dark:text-[#A8A29E] tabular-nums">
             {mappablePlaces.length} mapped
           </span>
         </div>
       </div>
 
-      {/* Category filters */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {quickCategories.map((cat) => {
-          const active = categoryFilter === cat;
-          const label = cat === 'all' ? 'All categories' : PLACE_CATEGORY_META[cat].label;
-          return (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategoryFilter(cat)}
-              className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                active
-                  ? 'bg-[#0F1E36] text-white dark:bg-teal-600'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-              }`}
-            >
-              {label}
-            </button>
-          );
-        })}
+      {/* Category filters & legend */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {quickCategories.map((cat) => {
+            const active = categoryFilter === cat;
+            const label = cat === 'all' ? 'All categories' : PLACE_CATEGORY_META[cat].label;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategoryFilter(cat)}
+                className={`px-3 py-1.5 text-xs font-medium whitespace-nowrap ${
+                  active ? 'we-chip-sage font-semibold' : 'we-chip-neutral'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex items-center gap-3 text-[11px] text-[#57534E] dark:text-[#A8A29E]">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#C2410C] dark:bg-[#EA580C]" />
+            Selected
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#2F5D50] dark:bg-[#52947E]" />
+            Saved / Shortlisted
+          </span>
+        </div>
       </div>
 
       {geoMessage && (
-        <p className="text-xs text-slate-500 dark:text-slate-400">{geoMessage}</p>
+        <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">{geoMessage}</p>
       )}
 
       {/* Map canvas */}
-      <div className="relative overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+      <div className="we-card relative overflow-hidden">
         <div
           ref={mapContainerRef}
           data-testid="nomadhq-interactive-map"
           className={`w-full ${heightClass}`}
         />
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2DDD5] bg-[#EFECE6]/60 px-3.5 py-2 text-[11px] text-[#57534E] dark:border-[#332F2A] dark:bg-[#2A2723]/70 dark:text-[#A8A29E]">
           <span className="flex items-center gap-1.5">
-            <Compass className="h-3.5 w-3.5 text-teal-600 shrink-0" />
+            <Compass className="h-3.5 w-3.5 text-[#2F5D50] dark:text-[#52947E] shrink-0" strokeWidth={1.5} />
             Local-first interactive map (OpenStreetMap) · Walking &amp; driving times estimated via street-factor distance
           </span>
           {selectedPlace && (
@@ -353,15 +396,15 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               })}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-teal-700 hover:underline dark:text-teal-400 whitespace-nowrap"
+              className="inline-flex items-center gap-1 font-medium text-[#2F5D50] hover:underline dark:text-[#52947E] whitespace-nowrap"
             >
               Open in Google Maps
-              <ExternalLink className="h-3 w-3" />
+              <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
             </a>
           )}
         </div>
         {googlePlaceIdOnlyCount > 0 && (
-          <div className="border-t border-slate-200/80 bg-amber-50/70 px-3 py-1.5 text-[11px] text-amber-900 dark:border-slate-800 dark:bg-amber-950/30 dark:text-amber-200">
+          <div className="border-t border-[#B45309]/25 bg-[#B45309]/10 px-3.5 py-2 text-[11px] text-[#B45309] dark:border-[#F59E0B]/30 dark:bg-[#F59E0B]/15 dark:text-[#F59E0B]">
             {googlePlaceIdOnlyCount} saved place{googlePlaceIdOnlyCount === 1 ? '' : 's'} hold{googlePlaceIdOnlyCount === 1 ? 's' : ''} a Google Place ID reference only — open directly in Google Maps or drop a manual OpenStreetMap pin via Edit Place to plot on this map.
           </div>
         )}
@@ -369,27 +412,27 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       {/* Walking-distance discovery panel when an accommodation is selected */}
       {isAccommodationSelected && showWalkingFilter && selectedPlace && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="we-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h4 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                <Footprints className="h-4 w-4 text-teal-600" />
+              <h4 className="font-display text-sm font-semibold text-[#1C1917] dark:text-[#F5F2EB] flex items-center gap-2">
+                <Footprints className="h-4 w-4 text-[#2F5D50] dark:text-[#52947E]" strokeWidth={1.5} />
                 Nearby facilities around {selectedPlace.name}
               </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-[#57534E] dark:text-[#A8A29E] mt-0.5">
                 Filter your saved coworking spaces, gyms, supermarkets, cafés, and hospitals by walking radius.
               </p>
             </div>
-            <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+            <div className="flex items-center gap-1 rounded-full bg-[#EFECE6] p-1 dark:bg-[#2A2723]">
               {[5, 10, 15, 20].map((mins) => (
                 <button
                   key={mins}
                   type="button"
                   onClick={() => setWalkRadiusMin(mins)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium tabular-nums transition-colors ${
+                  className={`rounded-full px-2.5 py-1 font-mono text-xs font-medium tabular-nums transition-colors duration-150 ease-out ${
                     walkRadiusMin === mins
-                      ? 'bg-white text-slate-900 shadow-xs dark:bg-teal-600 dark:text-white'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                      ? 'we-chip-sage font-semibold'
+                      : 'text-[#57534E] hover:text-[#1C1917] dark:text-[#A8A29E] dark:hover:text-[#F5F2EB]'
                   }`}
                 >
                   {mins} min
@@ -399,11 +442,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           </div>
 
           {nearbyFacilities.length === 0 ? (
-            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-3 text-xs text-[#57534E] dark:text-[#A8A29E]">
               No saved facilities within a {walkRadiusMin}-minute walk. Increase the walking radius or save more nearby places in {selectedPlace.city}.
             </p>
           ) : (
-            <div className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="mt-3 divide-y divide-[#E2DDD5] dark:divide-[#332F2A]">
               {nearbyFacilities.map(({ place, walkingMinutes, drivingMinutes, transitMinutes, distanceKm }) => (
                 <div
                   key={place.id}
@@ -412,29 +455,31 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   <button
                     type="button"
                     onClick={() => onSelectPlace?.(place)}
-                    className="text-left hover:text-teal-700 dark:hover:text-teal-400"
+                    className="text-left group"
                   >
-                    <span className="font-semibold text-slate-900 dark:text-white">{place.name}</span>
-                    <span className="mx-1.5 text-slate-400">·</span>
-                    <span className="text-slate-500 dark:text-slate-400">
+                    <span className="font-semibold text-[#1C1917] group-hover:text-[#2F5D50] dark:text-[#F5F2EB] dark:group-hover:text-[#52947E]">
+                      {place.name}
+                    </span>
+                    <span className="mx-1.5 text-[#57534E] dark:text-[#A8A29E]">·</span>
+                    <span className="text-[#57534E] dark:text-[#A8A29E]">
                       {PLACE_CATEGORY_META[place.category].label}
                     </span>
                   </button>
-                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-300 tabular-nums">
-                    <span className="font-medium text-teal-700 dark:text-teal-400">
+                  <div className="flex items-center gap-3 font-mono text-[#57534E] dark:text-[#A8A29E] tabular-nums">
+                    <span className="font-semibold text-[#2F5D50] dark:text-[#52947E]">
                       {walkingMinutes} min walk
                     </span>
                     <span>{drivingMinutes} min drive</span>
                     <span>{transitMinutes} min transit</span>
-                    <span className="text-slate-400">{distanceKm} km</span>
+                    <span>{distanceKm} km</span>
                     <a
                       href={`https://www.google.com/maps/dir/?api=1&origin=${selectedPlace.lat},${selectedPlace.lng}&destination=${place.lat},${place.lng}&travelmode=walking`}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`Directions to ${place.name}`}
-                      className="inline-flex items-center gap-1 text-teal-700 hover:underline dark:text-teal-400"
+                      className="inline-flex items-center gap-1 font-sans font-medium text-[#2F5D50] hover:underline dark:text-[#52947E]"
                     >
-                      <Navigation className="h-3 w-3" />
+                      <Navigation className="h-3 w-3" strokeWidth={1.5} />
                       Route
                     </a>
                   </div>

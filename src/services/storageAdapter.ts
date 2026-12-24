@@ -76,16 +76,41 @@ export function migrateAppState(raw: unknown): NomadAppState {
       ...fallback.preferences,
       ...(isPlainObject(parsed.preferences) ? parsed.preferences : {}),
     },
-    exchangeRates: {
-      ...fallback.exchangeRates,
-      ...(isPlainObject(parsed.exchangeRates) ? parsed.exchangeRates : {}),
-      ratesFromGBP: {
-        ...fallback.exchangeRates.ratesFromGBP,
-        ...(isPlainObject(parsed.exchangeRates?.ratesFromGBP)
-          ? parsed.exchangeRates.ratesFromGBP
-          : {}),
-      },
-    },
+    exchangeRates: (() => {
+      const rawFx = isPlainObject(parsed.exchangeRates)
+        ? (parsed.exchangeRates as Partial<NomadAppState['exchangeRates']>)
+        : {};
+      const inferredSource =
+        rawFx.exchangeRateSource === 'demo' ||
+        rawFx.exchangeRateSource === 'live' ||
+        rawFx.exchangeRateSource === 'manual'
+          ? rawFx.exchangeRateSource
+          : rawFx.mode === 'manual'
+            ? 'manual'
+            : rawFx.mode === 'live'
+              ? 'live'
+              : 'demo';
+      const normalizedMode: NomadAppState['exchangeRates']['mode'] =
+        inferredSource === 'manual'
+          ? 'manual'
+          : inferredSource === 'live'
+            ? 'live'
+            : 'demonstration';
+      return {
+        ...fallback.exchangeRates,
+        ...rawFx,
+        mode: normalizedMode,
+        exchangeRateSource: inferredSource,
+        exchangeRatesUpdatedAt:
+          typeof rawFx.exchangeRatesUpdatedAt === 'string'
+            ? rawFx.exchangeRatesUpdatedAt
+            : null,
+        ratesFromGBP: {
+          ...fallback.exchangeRates.ratesFromGBP,
+          ...(isPlainObject(rawFx.ratesFromGBP) ? rawFx.ratesFromGBP : {}),
+        },
+      };
+    })(),
     savedDestinationIds: Array.isArray(parsed.savedDestinationIds)
       ? parsed.savedDestinationIds
       : fallback.savedDestinationIds,

@@ -40,13 +40,16 @@ export const VisaTrackerPanel: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Legal Verification Notice */}
-      <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-        <ShieldAlert className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+      <div className="flex items-start gap-3 rounded-2xl border border-[#B45309]/25 bg-[#B45309]/8 p-4 text-xs text-[#1C1917] dark:border-[#F59E0B]/30 dark:bg-[#F59E0B]/10 dark:text-[#F5F2EB]">
+        <ShieldAlert
+          className="h-5 w-5 shrink-0 text-[#B45309] dark:text-[#F59E0B] mt-0.5"
+          strokeWidth={1.5}
+        />
         <div className="space-y-1">
-          <p className="font-semibold">
+          <p className="font-semibold text-[#B45309] dark:text-[#F59E0B]">
             Immigration, remote-working legality, and tax residency disclaimer
           </p>
-          <p>
+          <p className="text-[#57534E] dark:text-[#A8A29E] leading-relaxed">
             Visa-free entry does not automatically grant legal permission to work remotely. Always separate entry permission, remote-working permission, local employment prohibition, tax residency thresholds, and employer overseas approval. Verify every stay against official embassy or government immigration sources for your passport ({preferences.passportNationality || 'not set'}).
           </p>
         </div>
@@ -54,18 +57,21 @@ export const VisaTrackerPanel: React.FC = () => {
 
       {/* Configurable Visa Day Tracker */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="we-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB]">
                 Visa Day Allowance Tracker
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
                 Supports per-entry, rolling 180-day, and calendar-year counting rules.
               </p>
             </div>
             <div>
-              <label htmlFor="visa-ref-date" className="block text-[11px] text-slate-500">
+              <label
+                htmlFor="visa-ref-date"
+                className="block text-[11px] font-medium text-[#57534E] dark:text-[#A8A29E]"
+              >
                 Evaluate on date
               </label>
               <input
@@ -73,13 +79,13 @@ export const VisaTrackerPanel: React.FC = () => {
                 type="date"
                 value={refDate}
                 onChange={(e) => setRefDate(e.target.value)}
-                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 px-2.5 py-1 text-xs font-mono tabular-nums"
               />
             </div>
           </div>
 
           {progressList.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
               No stay logs recorded yet. Add an entry/exit log to track remaining allowance.
             </p>
           ) : (
@@ -89,14 +95,14 @@ export const VisaTrackerPanel: React.FC = () => {
                 return (
                   <div
                     key={item.country}
-                    className="rounded-xl border border-slate-200 p-3.5 dark:border-slate-800"
+                    className="rounded-xl border border-[#E2DDD5] bg-[#F7F5F0]/50 p-3.5 dark:border-[#332F2A] dark:bg-[#161513]/50"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <p className="text-sm font-bold text-slate-900 dark:text-white">
+                        <p className="font-display text-sm font-bold text-[#1C1917] dark:text-[#F5F2EB]">
                           {item.country}
                         </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="text-[11px] text-[#57534E] dark:text-[#A8A29E]">
                           {item.ruleDescription}
                         </p>
                       </div>
@@ -114,21 +120,24 @@ export const VisaTrackerPanel: React.FC = () => {
                           : `${item.daysRemaining}d remaining`}
                       </SemanticLabel>
                     </div>
-                    <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div className="mt-3 we-progress-track">
                       <div
                         style={{ width: `${pct}%` }}
-                        className={`h-full rounded-full ${
+                        className={`we-progress-fill ${
                           item.exceedsAllowance
-                            ? 'bg-red-600'
+                            ? 'bg-[#B91C1C] dark:bg-[#EF4444]'
                             : pct >= 80
-                              ? 'bg-amber-500'
-                              : 'bg-teal-600'
+                              ? 'bg-[#B45309] dark:bg-[#F59E0B]'
+                              : 'bg-[#2F5D50] dark:bg-[#52947E]'
                         }`}
                       />
                     </div>
-                    <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
-                      {item.daysUsed} of {item.maxAllowedDays} days used
-                    </p>
+                    <div className="mt-2 flex items-center justify-between text-xs text-[#57534E] dark:text-[#A8A29E] font-mono tabular-nums">
+                      <span>
+                        {item.daysUsed} / {item.maxAllowedDays} days used
+                      </span>
+                      <span>{pct}%</span>
+                    </div>
                   </div>
                 );
               })}
@@ -137,31 +146,32 @@ export const VisaTrackerPanel: React.FC = () => {
 
           {/* Logged Stays */}
           {visaLogs.length > 0 && (
-            <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
-              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+            <div className="border-t border-[#E2DDD5] pt-3 dark:border-[#332F2A]">
+              <p className="text-xs font-semibold text-[#1C1917] dark:text-[#F5F2EB] mb-2">
                 Recorded Stay Entries
               </p>
-              <div className="divide-y divide-slate-100 text-xs dark:divide-slate-800">
+              <div className="divide-y divide-[#E2DDD5] text-xs dark:divide-[#332F2A]">
                 {visaLogs.map((log) => (
-                  <div key={log.id} className="flex items-center justify-between py-2">
-                    <div>
-                      <span className="font-semibold text-slate-900 dark:text-white">
+                  <div key={log.id} className="flex items-center justify-between py-2 gap-2">
+                    <div className="min-w-0">
+                      <span className="font-semibold text-[#1C1917] dark:text-[#F5F2EB]">
                         {log.country}
                       </span>{' '}
-                      <span className="tabular-nums text-slate-500">
+                      <span className="font-mono tabular-nums text-[#57534E] dark:text-[#A8A29E]">
                         {log.entryDate} → {log.exitDate}
                       </span>
-                      <span className="ml-1.5 text-slate-400">
-                        ({log.countingRule.replace('_', ' ')}, max {log.maxAllowedDays}d)
+                      <span className="ml-1.5 text-[#57534E] dark:text-[#A8A29E]">
+                        ({log.countingRule.replace('_', ' ')}, max{' '}
+                        <span className="font-mono tabular-nums">{log.maxAllowedDays}d</span>)
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => deleteVisaLog(log.id)}
                       aria-label={`Delete ${log.country} stay log`}
-                      className="text-red-600 hover:underline dark:text-red-400"
+                      className="rounded-[10px] p-1.5 text-[#B91C1C] hover:bg-[#B91C1C]/10 transition-colors duration-150 dark:text-[#EF4444] dark:hover:bg-[#EF4444]/15"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                     </button>
                   </div>
                 ))}
@@ -171,16 +181,13 @@ export const VisaTrackerPanel: React.FC = () => {
         </div>
 
         {/* Add Stay Log Form */}
-        <form
-          onSubmit={handleAddLog}
-          className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900"
-        >
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+        <form onSubmit={handleAddLog} className="we-card p-5 space-y-4">
+          <h3 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB]">
             Log Entry / Planned Stay
           </h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                 Country
               </label>
               <input
@@ -188,17 +195,17 @@ export const VisaTrackerPanel: React.FC = () => {
                 required
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                 Counting rule
               </label>
               <select
                 value={countingRule}
                 onChange={(e) => setCountingRule(e.target.value as VisaStayLog['countingRule'])}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               >
                 <option value="per_entry">Per entry</option>
                 <option value="rolling_180">Rolling 180-day window</option>
@@ -206,7 +213,7 @@ export const VisaTrackerPanel: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                 Entry date
               </label>
               <input
@@ -214,11 +221,11 @@ export const VisaTrackerPanel: React.FC = () => {
                 required
                 value={entryDate}
                 onChange={(e) => setEntryDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm font-mono tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                 Exit date
               </label>
               <input
@@ -226,11 +233,11 @@ export const VisaTrackerPanel: React.FC = () => {
                 required
                 value={exitDate}
                 onChange={(e) => setExitDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm font-mono tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                 Configured max allowed days
               </label>
               <input
@@ -238,11 +245,11 @@ export const VisaTrackerPanel: React.FC = () => {
                 min={1}
                 value={maxAllowedDays}
                 onChange={(e) => setMaxAllowedDays(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm font-mono tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-medium text-[#57534E] dark:text-[#A8A29E]">
                 Notes (optional)
               </label>
               <input
@@ -250,41 +257,41 @@ export const VisaTrackerPanel: React.FC = () => {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="e.g. DTV or visa-exempt entry"
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="we-input mt-1 w-full px-3 py-2 text-sm"
               />
             </div>
           </div>
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F1E36] px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-teal-600 dark:hover:bg-teal-500"
+            className="we-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-sm"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" strokeWidth={1.5} />
             Add Visa Stay Log
           </button>
         </form>
       </div>
 
       {/* 5-Way Immigration Reference Matrix */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="we-card p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Destination Immigration & Remote-Work Matrix (Demonstration Summary)
+            <h3 className="font-display text-base font-bold text-[#1C1917] dark:text-[#F5F2EB]">
+              Destination Immigration &amp; Remote-Work Matrix (Demonstration Summary)
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
               Separating entry allowance, remote-working permission, local employment, and dedicated nomad visas.
             </p>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
-            <AlertTriangle className="h-3.5 w-3.5" />
+          <SemanticLabel tone="amber">
+            <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.5} />
             Verify official embassy rules before travel
-          </span>
+          </SemanticLabel>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
+              <tr className="border-b border-[#E2DDD5] text-[#57534E] dark:border-[#332F2A] dark:text-[#A8A29E]">
                 <th className="py-2.5 pr-4 font-semibold">Destination</th>
                 <th className="py-2.5 pr-4 font-semibold">Entry Allowance</th>
                 <th className="py-2.5 pr-4 font-semibold">Remote Work Status</th>
@@ -293,15 +300,18 @@ export const VisaTrackerPanel: React.FC = () => {
                 <th className="py-2.5 font-semibold">Confidence</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-[#E2DDD5] dark:divide-[#332F2A]">
               {allDestinations.slice(0, 14).map((d) => {
                 const rw = remoteWorkPermissionMeta(d.immigration.remoteWorkingPermission);
                 return (
-                  <tr key={d.id}>
-                    <td className="py-2.5 pr-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">
+                  <tr
+                    key={d.id}
+                    className="hover:bg-[#EFECE6]/50 transition-colors duration-150 dark:hover:bg-[#2A2723]/50"
+                  >
+                    <td className="py-2.5 pr-4 font-semibold text-[#1C1917] dark:text-[#F5F2EB] whitespace-nowrap">
                       {d.city}, {d.country}
                     </td>
-                    <td className="py-2.5 pr-4 text-slate-600 dark:text-slate-300 tabular-nums">
+                    <td className="py-2.5 pr-4 text-[#57534E] dark:text-[#A8A29E] font-mono tabular-nums">
                       {d.immigration.visaFreeDays !== undefined
                         ? `${d.immigration.visaFreeDays} days`
                         : 'Unknown'}
@@ -309,14 +319,14 @@ export const VisaTrackerPanel: React.FC = () => {
                     <td className="py-2.5 pr-4">
                       <SemanticLabel tone={rw.tone}>{rw.label}</SemanticLabel>
                     </td>
-                    <td className="py-2.5 pr-4 text-slate-600 dark:text-slate-300">
+                    <td className="py-2.5 pr-4 text-[#57534E] dark:text-[#A8A29E]">
                       {d.immigration.digitalNomadVisaAvailable === true
                         ? d.immigration.digitalNomadVisaName || 'Available'
                         : d.immigration.digitalNomadVisaAvailable === false
                           ? 'None'
                           : 'Unknown'}
                     </td>
-                    <td className="py-2.5 pr-4 text-slate-500 capitalize">
+                    <td className="py-2.5 pr-4 text-[#57534E] dark:text-[#A8A29E] capitalize">
                       {d.immigration.countingRule.replace('_', ' ')}
                     </td>
                     <td className="py-2.5">

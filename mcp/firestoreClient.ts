@@ -20,7 +20,9 @@ export interface DocWrite {
 export class StaleDataError extends Error {}
 
 const { FIRESTORE_EMULATOR_HOST, FIREBASE_AUTH_EMULATOR_HOST } = process.env;
-const database = `projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents`;
+// Must match the app's choice in src/services/firebase.ts
+const databaseId = (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId?.trim() || '(default)';
+const database = `projects/${firebaseConfig.projectId}/databases/${databaseId}/documents`;
 const firestoreUrl = `${FIRESTORE_EMULATOR_HOST ? `http://${FIRESTORE_EMULATOR_HOST}` : 'https://firestore.googleapis.com'}/v1/${database}`;
 const tokenUrl = `${FIREBASE_AUTH_EMULATOR_HOST ? `http://${FIREBASE_AUTH_EMULATOR_HOST}/` : 'https://'}securetoken.googleapis.com/v1/token?key=${firebaseConfig.apiKey}`;
 

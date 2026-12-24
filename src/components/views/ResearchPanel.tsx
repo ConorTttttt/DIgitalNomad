@@ -6,13 +6,13 @@ import { buildCountries, countryId } from '../../utils/countries';
 import { isSafeHttpUrl } from '../../utils/linkParser';
 import { newResearchItem, parseResearchText } from '../../utils/research';
 
-const CARD = 'rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111B2E]';
+const CARD = 'we-card';
 const FIELD =
-  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white';
-const LABEL = 'block text-xs font-semibold text-slate-700 dark:text-slate-200';
-const PRIMARY = 'rounded-lg bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700';
+  'mt-1 w-full we-input px-3 py-2 text-sm font-normal';
+const LABEL = 'block text-xs font-semibold text-[#1C1917] dark:text-[#F5F2EB]';
+const PRIMARY = 'we-btn-primary px-3.5 py-2 text-xs';
 const SECONDARY =
-  'rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200';
+  'we-btn-secondary px-3.5 py-2 text-xs font-semibold';
 
 type Location = Pick<ResearchItem, 'country' | 'destinationId'>;
 
@@ -68,21 +68,21 @@ export const ResearchList: React.FC<{ items: ResearchItem[] }> = ({ items }) => 
         const city = allDestinations.find((d) => d.id === item.destinationId)?.city;
         return (
           <li key={item.id} className={`${CARD} flex items-start justify-between gap-3 p-3`}>
-            <div className="min-w-0 text-xs text-slate-600 dark:text-slate-300">
+            <div className="min-w-0 text-xs text-[#57534E] dark:text-[#A8A29E]">
               {isSafeHttpUrl(item.url) ? (
                 <a
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="break-words text-sm font-semibold text-teal-700 hover:underline dark:text-teal-400"
+                  className="break-words text-sm font-semibold text-[#2F5D50] hover:underline dark:text-[#52947E]"
                 >
                   {item.title} <ExternalLink aria-hidden className="inline h-3 w-3" />
                 </a>
               ) : (
-                <p className="break-words text-sm font-semibold text-slate-900 dark:text-white">{item.title}</p>
+                <p className="break-words text-sm font-semibold text-[#1C1917] dark:text-white">{item.title}</p>
               )}
               {item.notes && <p className="mt-0.5 whitespace-pre-wrap break-words">{item.notes}</p>}
-              <p className="mt-1 text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-[#57534E] dark:text-[#A8A29E]">
                 {[city, item.country].filter(Boolean).join(', ') || 'Not sorted'} · Added{' '}
                 {new Date(item.addedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
               </p>
@@ -91,7 +91,7 @@ export const ResearchList: React.FC<{ items: ResearchItem[] }> = ({ items }) => 
               <button
                 type="button"
                 onClick={() => setEditingId(item.id)}
-                className="inline-flex items-center gap-1 rounded p-1.5 text-xs font-semibold text-teal-700 hover:underline dark:text-teal-400"
+                className="inline-flex items-center gap-1 rounded p-1.5 text-xs font-semibold text-[#2F5D50] hover:underline dark:text-[#52947E]"
               >
                 <Pencil className="h-3.5 w-3.5" /> {item.country ? 'Edit' : 'Sort'}
                 <span className="sr-only">{item.title}</span>
@@ -102,7 +102,7 @@ export const ResearchList: React.FC<{ items: ResearchItem[] }> = ({ items }) => 
                 onClick={() => {
                   if (window.confirm(`Delete “${item.title}”?`)) deleteResearchItem(item.id);
                 }}
-                className="rounded p-1.5 text-slate-400 hover:text-red-600"
+                className="rounded p-1.5 text-[#57534E] hover:text-[#B91C1C]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -178,7 +178,7 @@ const EditResearch: React.FC<{ item: ResearchItem; onClose: () => void }> = ({ i
         <textarea rows={3} maxLength={5000} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} className={FIELD} />
       </label>
       {error && (
-        <p role="alert" className="text-xs text-red-700 dark:text-red-300">
+        <p role="alert" className="text-xs text-[#B91C1C] dark:text-[#EF4444]">
           {error}
         </p>
       )}
@@ -204,7 +204,7 @@ export const ResearchInbox: React.FC = () => {
   );
   const unsorted = items.filter((r) => !r.country);
   const sorted = items.filter((r) => r.country);
-  const heading = 'text-sm font-bold text-slate-900 dark:text-white';
+  const heading = 'text-sm font-bold text-[#1C1917] dark:text-white';
 
   return (
     <div className="space-y-5">
@@ -212,7 +212,7 @@ export const ResearchInbox: React.FC = () => {
         <AddResearch />
       </div>
       {state.researchItems.length === 0 ? (
-        <p className={`${CARD} p-8 text-center text-sm text-slate-600 dark:text-slate-300`}>
+        <p className={`${CARD} p-8 text-center text-sm text-[#57534E] dark:text-[#A8A29E]`}>
           Nothing saved yet. Add anything that catches your eye, then sort it into a country when you’re ready.
         </p>
       ) : (
@@ -225,7 +225,7 @@ export const ResearchInbox: React.FC = () => {
             onChange={(e) => setSearch(e.target.value)}
             className={FIELD}
           />
-          {items.length === 0 && <p className="text-sm text-slate-600 dark:text-slate-300">Nothing matches “{search}”.</p>}
+          {items.length === 0 && <p className="text-sm text-[#57534E] dark:text-[#A8A29E]">Nothing matches “{search}”.</p>}
           {unsorted.length > 0 && (
             <section className="space-y-2">
               <h2 className={heading}>To sort ({unsorted.length})</h2>

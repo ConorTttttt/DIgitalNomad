@@ -14,12 +14,12 @@ import {
 import { AddResearch, ResearchList } from './ResearchPanel';
 import { PLACE_CATEGORY_META, remoteWorkPermissionMeta, SemanticLabel } from '../shared/StatusText';
 
-const CARD = 'rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111B2E]';
+const CARD = 'we-card';
 const FIELD =
-  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white';
-const LABEL = 'block text-xs font-semibold text-slate-700 dark:text-slate-200';
-const HEADING = 'text-sm font-bold text-slate-900 dark:text-white';
-const PRIMARY = 'rounded-lg bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700';
+  'mt-1 w-full we-input px-3 py-2 text-sm font-normal';
+const LABEL = 'block text-xs font-semibold text-[#1C1917] dark:text-[#F5F2EB]';
+const HEADING = 'text-sm font-bold text-[#1C1917] dark:text-white';
+const PRIMARY = 'we-btn-primary px-3.5 py-2 text-xs';
 const TIME_ZONES = Intl.supportedValuesOf('timeZone');
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -74,19 +74,19 @@ const CountryList: React.FC<{ countries: CountryRecord[]; onSelect: (id: string)
   return (
     <div className="space-y-4">
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#57534E]" />
         <input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Search countries and cities"
           placeholder="Search any country in the world, or a city in your library…"
-          className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          className="w-full we-input py-2.5 pl-9 pr-3 text-sm"
         />
       </div>
 
       {visible.length === 0 ? (
-        <p className={`${CARD} p-8 text-center text-sm text-slate-600 dark:text-slate-300`}>
+        <p className={`${CARD} p-8 text-center text-sm text-[#57534E] dark:text-[#A8A29E]`}>
           No country or city matches “{search}”. To add a new city, open its country first.
         </p>
       ) : (
@@ -96,23 +96,23 @@ const CountryList: React.FC<{ countries: CountryRecord[]; onSelect: (id: string)
               <button
                 type="button"
                 onClick={() => onSelect(c.id)}
-                className={`${CARD} flex h-full w-full items-center justify-between gap-3 p-4 text-left transition-colors hover:border-teal-500/50`}
+                className={`${CARD} flex h-full w-full items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[#2F5D50]/50`}
               >
                 <span className="min-w-0">
-                  <span className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
+                  <span className="flex items-center gap-1.5 text-sm font-bold text-[#1C1917] dark:text-white">
                     {c.name}
-                    {c.saved && <Bookmark aria-label="Saved" className="h-3.5 w-3.5 fill-teal-600 text-teal-600" />}
+                    {c.saved && <Bookmark aria-label="Saved" className="h-3.5 w-3.5 fill-[#2F5D50] text-[#2F5D50]" />}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-slate-600 dark:text-slate-300">
+                  <span className="mt-0.5 block truncate text-xs text-[#57534E] dark:text-[#A8A29E]">
                     {c.cities.map((d) => d.city).join(', ') || 'No cities yet'}
                   </span>
-                  <span className="mt-1.5 block text-xs text-slate-500 dark:text-slate-400">
+                  <span className="mt-1.5 block text-xs text-[#57534E] dark:text-[#A8A29E]">
                     {plural(c.cities.length, 'city', 'cities')} · {plural(c.places.length, 'saved place', 'saved places')}
                     {c.research.length > 0 && ` · ${plural(c.research.length, 'research item', 'research items')}`}
                     {c.notes && ' · Has notes'}
                   </span>
                 </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#57534E]" />
               </button>
             </li>
           ))}
@@ -145,9 +145,9 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, onBack, onOpenDestin
       {places.map((p) => (
         <li
           key={p.id}
-          className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          className="rounded-md bg-[#EFECE6] px-2 py-1 text-xs text-[#1C1917] dark:bg-[#2A2723] dark:text-[#F5F2EB]"
         >
-          {p.name} <span className="text-slate-500 dark:text-slate-400">· {p.customCategoryLabel || PLACE_CATEGORY_META[p.category].label}</span>
+          {p.name} <span className="text-[#57534E] dark:text-[#A8A29E]">· {p.customCategoryLabel || PLACE_CATEGORY_META[p.category].label}</span>
         </li>
       ))}
     </ul>
@@ -158,21 +158,21 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, onBack, onOpenDestin
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:underline dark:text-teal-400"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2F5D50] hover:underline dark:text-[#52947E]"
       >
         <ArrowLeft className="h-3.5 w-3.5" /> All countries
       </button>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">{country.name}</h2>
+        <h2 className="font-display text-2xl font-bold text-[#1C1917] dark:text-white">{country.name}</h2>
         <button
           type="button"
           aria-pressed={country.saved}
           onClick={() => toggleSaveDestination(country.id)}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ${
             country.saved
-              ? 'bg-teal-600 text-white hover:bg-teal-700'
-              : 'border border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
+              ? 'bg-[#2F5D50] text-white hover:bg-[#2F5D50]/90'
+              : 'border border-[#E2DDD5] text-[#1C1917] hover:bg-[#EFECE6] dark:border-[#332F2A] dark:text-[#F5F2EB] dark:hover:bg-[#2A2723]'
           }`}
         >
           <Bookmark className="h-3.5 w-3.5" />
@@ -199,7 +199,7 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, onBack, onOpenDestin
           </label>
         </section>
 
-        <section className={`${CARD} space-y-2 p-4 text-xs text-slate-600 dark:text-slate-300`}>
+        <section className={`${CARD} space-y-2 p-4 text-xs text-[#57534E] dark:text-[#A8A29E]`}>
           <h3 className={HEADING}>Visa and remote work</h3>
           {!visa || visa.immigration.confidence === 'awaiting_research' ? (
             <p>Not yet researched. Check the official government website before relying on anything.</p>
@@ -227,21 +227,21 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, onBack, onOpenDestin
                     : 'None'}
               </p>
               <p>{visa.immigration.touristVisaNotes}</p>
-              <p className="text-slate-500 dark:text-slate-400">
+              <p className="text-[#57534E] dark:text-[#A8A29E]">
                 For {visa.immigration.passportScope}. Taken from the {visa.city} record.{' '}
                 {visa.immigration.officialSourceUrl && (
                   <a
                     href={visa.immigration.officialSourceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-teal-700 underline dark:text-teal-400"
+                    className="font-semibold text-[#2F5D50] underline dark:text-[#52947E]"
                   >
                     {visa.immigration.officialSourceLabel || 'Official source'}
                   </a>
                 )}
               </p>
               {visa.conflicting && (
-                <p className="flex items-start gap-1.5 text-amber-700 dark:text-amber-400">
+                <p className="flex items-start gap-1.5 text-[#B45309] dark:text-[#F59E0B]">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                   Cities in this country have different visa details recorded. Check which is right.
                 </p>
@@ -266,7 +266,7 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, onBack, onOpenDestin
         )}
 
         {country.cities.length === 0 && adding === null && (
-          <p className={`${CARD} p-6 text-center text-sm text-slate-600 dark:text-slate-300`}>
+          <p className={`${CARD} p-6 text-center text-sm text-[#57534E] dark:text-[#A8A29E]`}>
             Nothing here yet. Add a city, island or area to start researching it.
           </p>
         )}
@@ -280,13 +280,13 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, onBack, onOpenDestin
                   <button
                     type="button"
                     onClick={() => onOpenDestination(d.id)}
-                    className="flex items-center gap-1 text-left text-sm font-bold text-slate-900 hover:underline dark:text-white"
+                    className="flex items-center gap-1 text-left text-sm font-bold text-[#1C1917] hover:underline dark:text-white"
                   >
                     {d.city}
                     {state.savedDestinationIds.includes(d.id) && (
-                      <Bookmark aria-label="Saved" className="h-3.5 w-3.5 fill-teal-600 text-teal-600" />
+                      <Bookmark aria-label="Saved" className="h-3.5 w-3.5 fill-[#2F5D50] text-[#2F5D50]" />
                     )}
-                    <ChevronRight className="h-4 w-4 text-slate-400" />
+                    <ChevronRight className="h-4 w-4 text-[#57534E]" />
                   </button>
                   {!isBuiltInDestination(d.id) && !inUse(d.id) && (
                     <button
@@ -297,18 +297,18 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, onBack, onOpenDestin
                           deleteCustomDestination(d.id);
                         }
                       }}
-                      className="rounded p-1 text-slate-400 hover:text-red-600"
+                      className="rounded p-1 text-[#57534E] hover:text-[#B91C1C]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>
-                <p className="mt-1 line-clamp-2 text-xs text-slate-600 dark:text-slate-300">{d.personalNotes || d.summary}</p>
+                <p className="mt-1 line-clamp-2 text-xs text-[#57534E] dark:text-[#A8A29E]">{d.personalNotes || d.summary}</p>
                 {places.length > 0 && placeList(places)}
                 <button
                   type="button"
                   onClick={() => onSavePlace(d.city, d.country)}
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline dark:text-teal-400"
+                  className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#2F5D50] hover:underline dark:text-[#52947E]"
                 >
                   <MapPin className="h-3.5 w-3.5" /> Save a place here
                 </button>
@@ -334,7 +334,7 @@ const CountryPage: React.FC<CountryPageProps> = ({ country, onBack, onOpenDestin
                 key={city}
                 type="button"
                 onClick={() => setAdding(city)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline dark:text-teal-400"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#2F5D50] hover:underline dark:text-[#52947E]"
               >
                 <Plus className="h-3.5 w-3.5" /> Add {city} as a city
               </button>
@@ -405,7 +405,7 @@ const AddCityForm: React.FC<{ country: CountryRecord; initialCity: string; onClo
         <textarea rows={2} maxLength={2000} value={summary} onChange={(e) => setSummary(e.target.value)} className={FIELD} />
       </label>
       {error && (
-        <p role="alert" className="text-xs text-red-700 dark:text-red-300">
+        <p role="alert" className="text-xs text-[#B91C1C] dark:text-[#EF4444]">
           {error}
         </p>
       )}
@@ -416,7 +416,7 @@ const AddCityForm: React.FC<{ country: CountryRecord; initialCity: string; onClo
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+          className="we-btn-secondary px-3.5 py-2 text-xs font-semibold"
         >
           Cancel
         </button>

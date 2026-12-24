@@ -190,6 +190,16 @@ export async function fetchCloudSnapshot(uid: string): Promise<{
   return { snapshot, knownDocKeys };
 }
 
+/** Drops the fields that `firestore.rules` never allow to change after creation. */
+export function withoutImmutableFields(
+  subcol: SyncEntityType,
+  { id: _id, ...fields }: Record<string, unknown>
+): Record<string, unknown> {
+  if (subcol === 'expenses') delete fields.tripId;
+  if (subcol === 'destinationMeta') delete fields.destinationId;
+  return fields;
+}
+
 interface QueuedWriteOp {
   subcol: SyncEntityType;
   id: string;
@@ -278,7 +288,7 @@ export async function commitRecordChanges(
       const cleanPayload = stripUndefinedDeep(op.payload);
       if (nextKnown.has(key)) {
         // Update preserves immutable createdAt & ownerId
-        const { id: _id, tripId: _tripId, destinationId: _destId, ...mutableFields } = cleanPayload;
+        const mutableFields = withoutImmutableFields(op.subcol, cleanPayload);
         batch.update(ref, {
           ...mutableFields,
           updatedAt: serverTimestamp(),
@@ -329,7 +339,7 @@ export async function upsertSingleCloudRecord(
   const cleanPayload = stripUndefinedDeep(payload);
 
   const tryUpdate = async () => {
-    const { id: _id, tripId: _tripId, destinationId: _destId, ...mutableFields } = cleanPayload;
+    const mutableFields = withoutImmutableFields(subcol, cleanPayload);
     await updateDoc(ref, {
       ...mutableFields,
       updatedAt: serverTimestamp(),

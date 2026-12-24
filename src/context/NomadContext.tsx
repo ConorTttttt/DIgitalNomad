@@ -22,6 +22,13 @@ import type {
   VisaStayLog,
 } from '../types/nomad';
 import { createInitialAppState } from '../data/seedData';
+import {
+  applyLiveRatesToConfig,
+  fetchLiveExchangeRates,
+  getExchangeRateSource,
+  shouldAutoRefreshExchangeRates,
+} from '../services/exchangeRatesService';
+import { clearCachedGoogleCalendarEvents } from '../services/googleCalendarService';
 import { localStorageAdapter } from '../services/storageAdapter';
 import { resolveDestinations } from '../utils/resolveDestinations';
 import {
@@ -119,6 +126,9 @@ function saveSyncMeta(meta: PersistedSyncMeta): void {
   }
 }
 
+const EMPTY_CLOUD_MESSAGE =
+  'Your account has no data in this cloud database, so Cloud Sync was paused. Nothing on this device was changed. Turn sync on again to upload it.';
+
 function countPendingChanges(changes: SyncChangeSet): number {
   return (
     (changes.settings ? 1 : 0) +
@@ -212,6 +222,9 @@ interface NomadContextValue {
   upsertResearchItem: (item: ResearchItem) => void;
   deleteResearchItem: (itemId: string) => void;
   updateExchangeRates: (config: ExchangeRatesConfig) => void;
+  refreshExchangeRates: () => Promise<{ ok: boolean; error?: string }>;
+  exchangeRatesLoading: boolean;
+  exchangeRatesError: string | null;
   resetToDemoData: () => void;
   clearAllLocalData: () => void;
   importBackupJSON: (raw: string) => void;
@@ -248,6 +261,10 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [status, setStatus] = useState<CloudSyncStatus>('local_only');
   const [error, setError] = useState<string | null>(null);
   const [conflicts, setConflicts] = useState<SyncConflict[]>([]);
+
+  // Live exchange rate fetch status
+  const [exchangeRatesLoading, setExchangeRatesLoading] = useState(false);
+  const [exchangeRatesError, setExchangeRatesError] = useState<string | null>(null);
 
   // Migration preview modal state
   const [migrationModalOpen, setMigrationModalOpen] = useState(false);
@@ -296,6 +313,42 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  // 24-hour background auto-cache for live exchange rates (never overwrites manual edits)
+  useEffect(() => {
+    if (!shouldAutoRefreshExchangeRates(stateRef.current.exchangeRates)) {
+      return;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return;
+    }
+
+    let cancelled = false;
+    setExchangeRatesLoading(true);
+
+    void fetchLiveExchangeRates({
+      base: 'GBP',
+      fallbackRates: stateRef.current.exchangeRates.ratesFromGBP,
+    })
+      .then((result) => {
+        if (cancelled) return;
+        if (result.ok) {
+          setState((prev) => {
+            const nextFx = applyLiveRatesToConfig(prev.exchangeRates, result, { force: false });
+            if (nextFx === prev.exchangeRates) return prev;
+            return { ...prev, exchangeRates: nextFx };
+          });
+          setExchangeRatesError(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setExchangeRatesLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
     };
   }, []);
 
@@ -439,6 +492,56 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [user, updateSyncMeta]
   );
 
+  // Explicit user-triggered live exchange rate refresh
+  const refreshExchangeRates = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    setExchangeRatesLoading(true);
+    setExchangeRatesError(null);
+    try {
+      const result = await fetchLiveExchangeRates({
+        base: 'GBP',
+        fallbackRates: stateRef.current.exchangeRates.ratesFromGBP,
+      });
+
+      if (result.ok) {
+        // Built outside the updater, which can run after the upload below is queued
+        const nextState: NomadAppState = {
+          ...stateRef.current,
+          exchangeRates: applyLiveRatesToConfig(stateRef.current.exchangeRates, result, { force: true }),
+        };
+        setState(nextState);
+        const changes = createEmptyChangeSet();
+        changes.settings = sanitizeSettingsForCloudSync(nextState, result.fetchedAt);
+        void pushChangesToCloud(changes, ['settings:preferences']);
+        return { ok: true };
+      }
+
+      const message =
+        result.error || 'Unable to refresh live exchange rates. Retaining saved rates.';
+      setExchangeRatesError(message);
+      return { ok: false, error: message };
+    } finally {
+      setExchangeRatesLoading(false);
+    }
+  }, [pushChangesToCloud]);
+
+  const pauseCloudSync = useCallback(() => {
+    if (unsubscribeLiveRef.current) {
+      unsubscribeLiveRef.current();
+      unsubscribeLiveRef.current = null;
+    }
+    if (user) {
+      updateSyncMeta((prev) => ({
+        ...prev,
+        enabledByUid: { ...prev.enabledByUid, [user.uid]: false },
+      }));
+      setStatus('signed_in_paused');
+    } else {
+      setStatus('local_only');
+    }
+    setMigrationModalOpen(false);
+    setConflicts([]);
+  }, [user, updateSyncMeta]);
+
   // Resume live sync automatically on reload if this user already opted in on this device
   useEffect(() => {
     if (!authReady || !user || !syncEnabled) return;
@@ -449,6 +552,12 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       try {
         const { snapshot, knownDocKeys } = await fetchCloudSnapshot(user.uid);
         if (cancelled) return;
+        if (!snapshot.hasRemoteProfile) {
+          // An empty cloud means a new or wrong database, not that everything was deleted
+          pauseCloudSync();
+          setError(EMPTY_CLOUD_MESSAGE);
+          return;
+        }
         knownDocKeysRef.current = knownDocKeys;
         latestRemoteSnapshotRef.current = snapshot;
 
@@ -516,7 +625,7 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         unsubscribeLiveRef.current = null;
       }
     };
-  }, [authReady, user, syncEnabled, startLiveSubscription, updateSyncMeta]);
+  }, [authReady, user, syncEnabled, startLiveSubscription, updateSyncMeta, pauseCloudSync]);
 
   // Automatically flush queued offline edits when reconnecting
   useEffect(() => {
@@ -528,6 +637,12 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setStatus('syncing');
       try {
         const { snapshot, knownDocKeys } = await fetchCloudSnapshot(user.uid);
+        if (!snapshot.hasRemoteProfile) {
+          // An empty cloud means a new or wrong database, not that everything was deleted
+          pauseCloudSync();
+          setError(EMPTY_CLOUD_MESSAGE);
+          return;
+        }
         knownDocKeysRef.current = knownDocKeys;
         latestRemoteSnapshotRef.current = snapshot;
 
@@ -568,7 +683,7 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
 
     void flushOnReconnect();
-  }, [isOnline, user, syncEnabled, updateSyncMeta]);
+  }, [isOnline, user, syncEnabled, updateSyncMeta, pauseCloudSync]);
 
   // Open Migration Preview by fetching latest remote cloud snapshot safely
   const openMigrationPreview = useCallback(async (targetUser?: CloudAuthUser) => {
@@ -609,24 +724,6 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setMigrationLoading(false);
     }
   }, [openMigrationPreview, user]);
-
-  const pauseCloudSync = useCallback(() => {
-    if (unsubscribeLiveRef.current) {
-      unsubscribeLiveRef.current();
-      unsubscribeLiveRef.current = null;
-    }
-    if (user) {
-      updateSyncMeta((prev) => ({
-        ...prev,
-        enabledByUid: { ...prev.enabledByUid, [user.uid]: false },
-      }));
-      setStatus('signed_in_paused');
-    } else {
-      setStatus('local_only');
-    }
-    setMigrationModalOpen(false);
-    setConflicts([]);
-  }, [user, updateSyncMeta]);
 
   const signOutCloud = useCallback(async () => {
     if (unsubscribeLiveRef.current) {
@@ -1348,15 +1445,28 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       },
       updateExchangeRates: (config) => {
         const now = new Date().toISOString();
+        const source = getExchangeRateSource(config);
+        const normalizedConfig: ExchangeRatesConfig = {
+          ...config,
+          mode: source === 'manual' ? 'manual' : source === 'live' ? 'live' : 'demonstration',
+          exchangeRateSource: source,
+          exchangeRatesUpdatedAt:
+            source === 'demo' ? null : (config.exchangeRatesUpdatedAt ?? now),
+          lastUpdated: config.lastUpdated || now.slice(0, 10),
+        };
         const nextState: NomadAppState = {
           ...stateRef.current,
-          exchangeRates: config,
+          exchangeRates: normalizedConfig,
         };
         setState(nextState);
+        setExchangeRatesError(null);
         const changes = createEmptyChangeSet();
         changes.settings = sanitizeSettingsForCloudSync(nextState, now);
         void pushChangesToCloud(changes, ['settings:preferences']);
       },
+      refreshExchangeRates,
+      exchangeRatesLoading,
+      exchangeRatesError,
       resetToDemoData: () => {
         // Safety guard: pause cloud sync before local demo reset so cloud records are never overwritten
         if (syncEnabled) pauseCloudSync();
@@ -1364,16 +1474,20 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         seeded.preferences.onboardingCompleted = true;
         localStorageAdapter.save(seeded);
         setState(seeded);
+        setExchangeRatesError(null);
       },
       clearAllLocalData: () => {
         // Safety guard: pause cloud sync before local wipe so cloud records remain protected
         if (syncEnabled) pauseCloudSync();
         const cleared = localStorageAdapter.clear();
+        clearCachedGoogleCalendarEvents();
         setState(cleared);
+        setExchangeRatesError(null);
       },
       importBackupJSON: (raw) => {
         const merged = localStorageAdapter.importJSON(raw);
         setState(merged);
+        setExchangeRatesError(null);
         // If cloud sync is active, open Migration Preview rather than silently overwriting cloud records
         if (user && syncEnabled) {
           pauseCloudSync();
@@ -1392,6 +1506,9 @@ export const NomadProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       pauseCloudSync,
       user,
       openMigrationPreview,
+      refreshExchangeRates,
+      exchangeRatesLoading,
+      exchangeRatesError,
     ]
   );
 
